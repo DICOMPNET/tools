@@ -7,9 +7,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="toolbox" content="cat=chemistry,industry=chemistry,icon=🧮,bg=from-emerald-500 to-teal-600">
-<title>非標準狀態下的電極電勢 - 轉移電子數 n</title>
+<title>能斯特方程計算器 - 非標準電極電勢</title>
 <link rel="canonical" href="https://tools.dicomp.net/zh-tw/tools/chemistry/nernst-equation.html">
-<meta property="og:title" content="非標準狀態下的電極電勢 - 轉移電子數 n">
+<meta property="og:title" content="能斯特方程計算器 - 非標準電極電勢">
 <meta property="og:description" content="能斯特方程計算器是一款免費的線上化學工具，輸入標準電極電勢、轉移電子數 n、反應商 Q 與溫度，按能斯特方程求非標準狀態下的實際電極電勢，用於電化學分析">
 <meta property="og:url" content="https://tools.dicomp.net/zh-tw/tools/chemistry/nernst-equation.html">
 <meta name="twitter:card" content="summary">
@@ -26,7 +26,7 @@
 <meta name="twitter:image" content="https://tools.dicomp.net/og-image.png">
 <meta name="twitter:image:alt" content="ToolBox - 5000+免費線上工具">
     <meta property="og:type" content="website">
-    <meta name="twitter:title" content="非標準狀態下的電極電勢 - 轉移電子數 n">
+    <meta name="twitter:title" content="能斯特方程計算器 - 非標準電極電勢">
     <meta name="twitter:description" content="能斯特方程計算器是一款免費的線上化學工具，輸入標準電極電勢、轉移電子數 n、反應商 Q 與溫度，按能斯特方程求非標準狀態下的實際電極電勢，用於電化學分析">
 <!-- TOOLBOX-WEBAPP-LD -->
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"能斯特方程計算器","url":"https://tools.dicomp.net/zh-tw/tools/chemistry/nernst-equation.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":"zh-TW","description":"能斯特方程計算器是一款免費的線上化學工具，輸入標準電極電勢、轉移電子數 n、反應商 Q 與溫度，按能斯特方程求非標準狀態下的實際電極電勢，用於電化學分析","image":"https://tools.dicomp.net/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}</script>
@@ -434,7 +434,7 @@ else document.addEventListener('DOMContentLoaded', __nernst_equationBoot);
 </section>
 <script>
 function __neSweep(){
-  var E0=num('E0'), n=num('n'), T=num('T');
+  var E0=__nernst_equationNum('E0'), n=__nernst_equationNum('n'), T=__nernst_equationNum('T');
   if(!isFinite(E0)||!isFinite(n)||!isFinite(T)||n<=0||T<=0)return null;
   var R=NERNST_R, F=NERNST_F;
   var labels=[],dE=[],dStd=[],rows=[];
@@ -450,8 +450,9 @@ function __neSweep(){
 }
 function __neChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__neSweep(); if(!s)return;
+  var s=__neSweep();
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
+  if(!s){ document.getElementById('neChart').innerHTML='<p style="color:var(--text-muted);">'+(en?'Enter a finite standard potential, positive electron count and positive temperature to draw the curve.':'请输入有效的标准电势、正电子转移数与正温度后绘制曲线。')+'</p>'; return; }
   TBKit.chart.line('#neChart',{title:en?'Cell Potential vs Reaction Quotient (logarithmic Nernst)':'电极电势随反应商对数下降（Nernst 方程 E=E°-RT/nF·lnQ）',labels:s.labels,series:[{name:en?'Potential E (V)':'电极电势 (V)',data:s.dE},{name:en?'Standard E° (V)':'标准电势 (V)',data:s.dStd}],min:Math.min.apply(null,s.dE.concat(s.dStd,[0]))-0.05});
 }
 

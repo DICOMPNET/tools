@@ -114,11 +114,12 @@
 </div>
 <div class="card tool-card-accent" style="--tool-accent:#B91C1C;">
     <h2 data-zh="🧮 油耗計算器">Fuel Economy</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="輸入加油量、行駛里程與油價，計算百公里油耗、單次油費、可續航里程與碳排放">Input refuel amount, distance traveled, and fuel price to compute L/100 km consumption, trip fuel cost, range, and carbon emissions.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="輸入加油量、行駛里程與油價，計算百公里油耗、單次油費、可續航里程，並按汽油/柴油或自定義燃燒係數估算碳排放">Input refuel amount, distance traveled, and fuel price to compute L/100 km consumption, trip fuel cost, range, and carbon emissions.</p>
     <div class="input-row">
       <div><div data-tb="preset" data-tb-presets='[{"label":"本次加油量(L)40·本次行驶里程(km)560·油价(元…","labelEn":"fuelL=40 · dist=560 · price=8 · tank=50…","values":{"fuelL":"40","dist":"560","price":"8","tank":"50","remain":"10","monthKm":"1500"}}]'></div>
-<label for="fuelL">本次加油量 (L)</label><input type="number" id="fuelL" value="40" oninput="calc()" min="0" step="any" placeholder="如 40"></div>
-      <div><label for="dist">本次行駛里程 (km)</label><input type="number" id="dist" value="560" oninput="calc()" min="0" step="any" placeholder="如 560"></div>
+<label for="fuelL">本次加滿量 (L，加滿至跳槍)</label><input type="number" id="fuelL" value="40" oninput="calc()" min="0" step="any" placeholder="如 40"></div>
+      <div><label for="dist">上次加滿至本次加滿里程 (km)</label><input type="number" id="dist" value="560" oninput="calc()" min="0" step="any" placeholder="如 560"></div>
+      <div><label for="fillMode">加油方式</label><select id="fillMode" onchange="calc()"><option value="full">加滿至跳槍（滿箱法）</option><option value="partial">未加滿（累計到下次）</option></select></div>
     </div>
     <div class="input-row">
       <div><label for="price">油價 (元/L)</label><input type="number" id="price" value="8" oninput="calc()" min="0" step="any" placeholder="如 8"></div>
@@ -128,9 +129,17 @@
       <div><label for="remain">當前剩餘油量 (L)</label><input type="number" id="remain" value="10" oninput="calc()" min="0" step="any" placeholder="如 10"></div>
       <div><label for="monthKm">月度行駛里程 (km/月)</label><input type="number" id="monthKm" value="1500" oninput="calc()" min="0" step="any" placeholder="如 1500"></div>
     </div>
+    <div class="input-row">
+      <div><label for="fuelType">碳排放燃料口徑</label><select id="fuelType" onchange="calc()">
+        <option value="2.31">汽油（2.31 kg CO₂/L）</option>
+        <option value="2.68">柴油（2.68 kg CO₂/L）</option>
+        <option value="custom">自定義係數</option>
+      </select></div>
+      <div><label for="co2Factor">自定義燃燒排放係數 (kg CO₂/L)</label><input type="number" id="co2Factor" value="2.31" oninput="calc()" min="0" step="0.01" placeholder="僅在自定義口徑使用"></div>
+    </div>
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__fuel_economyExport()">匯出明細 CSV</button></div><div class="safe-main" id="result"></div> <div id="fuel_economyTable"></div> <div id="fuel_economyDiff"></div> <div id="fuel_economyChart"></div> <div id="fuel_economyHist"></div>
     <div class="dist-grid" id="distGrid"></div>
-    <div class="formula-box" id="formulaBox"><div class="formula-eq">百公里油耗 = 加油量(L) ÷ 行駛里程(km) × 100；總油費 = 加油量 × 單價；月油費 = 月里程 ÷ 100 × 百公里油耗 × 單價；剩餘可行駛里程 = 剩餘油量 ÷ 百公里油耗 × 100。</div></div>
+    <div class="formula-box" id="formulaBox"><div class="formula-eq">百公里油耗 = 兩次加滿之間的加油量(L) ÷ 兩次加滿里程差(km) × 100（滿箱法）；總油費 = 加油量 × 單價；月油費 = 月里程 ÷ 100 × 百公里油耗 × 單價；剩餘可行駛里程 = 剩餘油量 ÷ 百公里油耗 × 100；月度燃燒碳排放 = 月里程 ÷ 100 × 百公里油耗 × 所選燃料係數（僅燃燒口徑）。</div></div>
     <div id="adviceBox"></div>
   </div>
   <div class="card">
@@ -233,7 +242,7 @@
     </a>
     <a href="/zh-tw/tools/automotive/calc-2.html" class="related-tool-card">
       <span class="rt-icon">⚡</span>
-      <span class="rt-info"><span class="rt-name">發動機功率/扭矩換算</span><span class="rt-desc">根據功率、扭矩與轉速之間的物理關係進行換算，支援 kW 與 PS（公制馬力）互轉</span></span>
+      <span class="rt-info"><span class="rt-name">發動機功率/扭矩換算</span><span class="rt-desc">以 kW 為功率輸入，換算 PS/hp；也可由扭矩與轉速計算功率或由功率反推扭矩。</span></span>
     </a>
     <a href="/zh-tw/tools/automotive/countdown-engine-oil.html" class="related-tool-card">
       <span class="rt-icon">📅</span>
@@ -246,12 +255,12 @@
     </a>
     <a href="/zh-tw/tools/automotive/transport-calculator.html" class="related-tool-card">
       <span class="rt-icon">🚚</span>
-      <span class="rt-info"><span class="rt-name">交通物流計算器</span><span class="rt-desc">涵蓋剎車距離、油耗成本、貨物換算、燃油效率、行駛時間、輪胎尺寸等多種交通物流常用計算</span></span>
+      <span class="rt-info"><span class="rt-name">交通物流計算器</span><span class="rt-desc">按里程、油耗、載重/裝載率或貨物重量拆分燃油噸公里成本，並可錄入其他成本檢視總成本；</span></span>
     </a>
   </div>
 </div>
 <script>
-var CO2_PER_L=2.31;
+var CO2_DEFAULT=2.31;
 // 此名不得与 common.js 全局 fmtNum 同名（保真模式会重绑，见 be1ead4b9b）
 function fmtLocal(n,d){d=d==null?2:d;if(!isFinite(n))return '--';return parseFloat(n.toFixed(d)).toString();}
 function calc(){
@@ -259,10 +268,29 @@ function calc(){
   var tr=function(zh,enText){return en?enText:zh;};
   var fuelL=parseFloat(document.getElementById('fuelL').value);
   var dist=parseFloat(document.getElementById('dist').value);
+  var fillMode=(document.getElementById('fillMode')||{}).value||'full';
+  var tankEl=document.getElementById('tank');
+  var tankCap=tankEl?parseFloat(tankEl.value):NaN;
   var price=parseFloat(document.getElementById('price').value);
   var tank=parseFloat(document.getElementById('tank').value);
   var remain=parseFloat(document.getElementById('remain').value);
   var monthKm=parseFloat(document.getElementById('monthKm').value);
+  var priceRaw=String(document.getElementById('price').value||'').trim();
+  var tankRaw=String(document.getElementById('tank').value||'').trim();
+  var remainRaw=String(document.getElementById('remain').value||'').trim();
+  var monthRaw=String(document.getElementById('monthKm').value||'').trim();
+  var fuelSel=String((document.getElementById('fuelType')||{}).value||'2.31');
+  var co2= fuelSel==='custom' ? parseFloat(document.getElementById('co2Factor').value) : parseFloat(fuelSel);
+  var co2Bad= fuelSel==='custom' && (!Number.isFinite(co2)||co2<=0);
+  if(!Number.isFinite(co2)||co2<=0) co2=CO2_DEFAULT;
+  if(fillMode!=='full'){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠️ 本页满箱法只适用于「加满至跳枪」的记录：本次加油量与上次加满到本次加满的里程必须对应。未加满时请把油量累计到下一次加满后再算，不能直接用本次油量除以本段里程，否则油耗会偏低。</p>';
+    document.getElementById('distGrid').innerHTML='';document.getElementById('formulaBox').innerHTML='';document.getElementById('adviceBox').innerHTML='';return;
+  }
+  if(Number.isFinite(tankCap)&&tankCap>0&&fuelL>tankCap){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠️ 本次加油量 '+fmtLocal(fuelL,1)+' L 大于油箱容量 '+fmtLocal(tankCap,1)+' L，加油量与里程前提不成立。请核对是否把多次未加满的累计油量记成了单次加满，或修改油箱容量。</p>';
+    document.getElementById('distGrid').innerHTML='';document.getElementById('formulaBox').innerHTML='';document.getElementById('adviceBox').innerHTML='';return;
+  }
   if(!(fuelL>0)||!(dist>0)){
     document.getElementById('result').innerHTML='<div class="safe-val">--</div><div class="safe-sub">'+tr('请输入有效数值','Enter valid values')+'</div>';
     document.getElementById('distGrid').innerHTML='';
@@ -271,28 +299,41 @@ function calc(){
     return;
   }
   var L100=fuelL/dist*100;
-  var costOnce=fuelL*price;
-  var range=(remain>0&&L100>0)?remain/L100*100:0;
-  var fullRange=(tank>0&&L100>0)?tank/L100*100:0;
-  var monthCost=(monthKm>0)?monthKm/100*L100*price:0;
-  var monthCarbon=(monthKm>0&&L100>0)?monthKm/100*L100*CO2_PER_L:0;
-  const __g5='<div class="safe-val">'+fmtLocal(L100,2)+' L/100km</div><div class="safe-sub">'+tr('本次油费 ','Fuel cost ')+''+fmtLocal(costOnce,1)+' '+tr('元','CNY')+'</div>';document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+  var priceOk=priceRaw!==''&&Number.isFinite(price)&&price>=0;
+  var tankOk=tankRaw!==''&&Number.isFinite(tank)&&tank>0;
+  var remainOk=remainRaw!==''&&Number.isFinite(remain)&&remain>=0;
+  var monthOk=monthRaw!==''&&Number.isFinite(monthKm)&&monthKm>=0;
+  var showNum=function(v,d){return v==null?'—':fmtLocal(v,d);};
+  var costOnce=priceOk?fuelL*price:null;
+  var range=(remainOk&&L100>0)?remain/L100*100:null;
+  var fullRange=(tankOk&&L100>0)?tank/L100*100:null;
+  var monthCost=(monthOk&&priceOk)?monthKm/100*L100*price:null;
+  var monthCarbon=(monthOk&&L100>0&&!co2Bad)?monthKm/100*L100*co2:null;
+  const __g5='<div class="safe-val">'+fmtLocal(L100,2)+' L/100km</div><div class="safe-sub">'+tr('本次油费 ','Fuel cost ')+''+showNum(costOnce,1)+' '+tr('元','CNY')+'</div>';document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
   const __g6='<div class="dist-card"><div class="v">'+fmtLocal(L100,2)+'</div><div class="l">'+tr('百公里油耗 (L)','Consumption (L/100 km)')+'</div></div>'+
-    '<div class="dist-card"><div class="v">'+fmtLocal(costOnce,1)+'</div><div class="l">'+tr('本次油费 (元)','Fuel cost (CNY)')+'</div></div>'+
-    '<div class="dist-card"><div class="v">'+fmtLocal(range,0)+'</div><div class="l">'+tr('可续航 (km)','Remaining range (km)')+'</div></div>'+
-    '<div class="dist-card"><div class="v">'+fmtLocal(fullRange,0)+'</div><div class="l">'+tr('满油续航 (km)','Full-tank range (km)')+'</div></div>'+
-    '<div class="dist-card"><div class="v">'+fmtLocal(monthCost,0)+'</div><div class="l">'+tr('月度油费 (元)','Monthly fuel cost (CNY)')+'</div></div>'+
-    '<div class="dist-card"><div class="v">'+fmtLocal(monthCarbon,1)+'</div><div class="l">'+tr('月度碳排放 (kg CO₂)','Monthly carbon emissions (kg CO₂)')+'</div></div>';document.getElementById('distGrid').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+    '<div class="dist-card"><div class="v">'+showNum(costOnce,1)+'</div><div class="l">'+tr('本次油费 (元)','Fuel cost (CNY)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+showNum(range,0)+'</div><div class="l">'+tr('可续航 (km)','Remaining range (km)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+showNum(fullRange,0)+'</div><div class="l">'+tr('满油续航 (km)','Full-tank range (km)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+showNum(monthCost,0)+'</div><div class="l">'+tr('月度油费 (元)','Monthly fuel cost (CNY)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+(co2Bad?'—':showNum(monthCarbon,1))+'</div><div class="l">'+tr('月度燃烧碳排放 (kg CO₂)','Monthly combustion CO₂ (kg CO₂)')+'</div></div>';document.getElementById('distGrid').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   const __g7='<div class="fb-title">'+tr('核心公式','Formulas')+'</div>'+
-    '<div class="fb-row">'+tr('百公里油耗 = 加油量 ÷ 里程 × 100','Consumption = fuel ÷ distance × 100')+'</div>'+
+    '<div class="fb-row">'+tr('百公里油耗 = 两次加满之间加油量 ÷ 两次加满里程差 × 100（满箱法）','Consumption = fuel between full fills ÷ distance between full fills × 100 (tank-to-tank)')+'</div>'+
     '<div class="fb-row">'+tr('可续航 = 剩余油量 ÷ 百公里油耗 × 100','Remaining range = remaining fuel ÷ consumption × 100')+'</div>'+
     '<div class="fb-row">'+tr('满油续航 = 油箱容量 ÷ 百公里油耗 × 100','Full-tank range = tank capacity ÷ consumption × 100')+'</div>'+
     '<div class="fb-row">'+tr('月度油费 = 月里程 ÷ 100 × 百公里油耗 × 油价','Monthly fuel cost = monthly distance ÷ 100 × consumption × fuel price')+'</div>'+
-    '<div class="fb-row">'+tr('月度碳排放 ≈ 月里程 ÷ 100 × 百公里油耗 × ','Monthly carbon emissions ≈ monthly distance ÷ 100 × consumption × ')+''+CO2_PER_L+' kg CO₂/L</div>';document.getElementById('formulaBox').innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
+    '<div class="fb-row">'+tr('月度燃烧碳排放 ≈ 月里程 ÷ 100 × 百公里油耗 × ','Monthly combustion CO₂ ≈ monthly distance ÷ 100 × consumption × ')+(co2Bad?'—':fmtLocal(co2,2))+' kg CO₂/L（仅燃料燃烧口径，不含全生命周期）</div>';document.getElementById('formulaBox').innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
   var advice='';
   if(L100>12){advice='<div class="tip-warn">⚠️ '+tr('油耗偏高','High fuel consumption')+' ('+fmtLocal(L100,1)+' L/100km). '+tr('建议检查胎压、空滤与驾驶习惯。','Check tire pressure, the air filter, and driving habits.')+'</div>';}
   else if(L100<=6){advice='<div class="tip-success">✅ '+tr('油耗表现优秀','Low fuel consumption')+' ('+fmtLocal(L100,1)+' L/100km).</div>';}
   else{advice='<div class="tip-info">ℹ️ '+tr('油耗处于常态区间','Typical fuel consumption')+' ('+fmtLocal(L100,1)+' L/100km). '+tr('保持平稳驾驶即可。','Drive smoothly.')+'</div>';}
+  advice+='<div class="tip-info">ℹ️ '+tr('碳排放按所选燃料的燃烧系数估算，仅含燃料燃烧，不含开采、炼制、运输等生命周期排放；来源请以当地排放清单为准。','CO₂ uses the selected fuel combustion factor only; it excludes extraction, refining and transport, so follow local emission inventories for authoritative values.')+'</div>';
+  if(priceRaw==='') advice+='<div class="tip-info">ℹ️ '+tr('未填写油价，已隐藏本次油费与月度油费；填写 ≥0 的油价后再显示费用，不用 0 元代替。','Fuel price is blank, so trip and monthly cost are hidden instead of showing zero.')+'</div>';
+  else if(!priceOk) advice+='<div class="tip-warn">⚠️ '+tr('油价须为 ≥0 的数值；负值或非数值不产生油费，已隐藏相关费用卡。','Fuel price must be ≥0; negative or invalid values hide the cost cards.')+'</div>';
+  if(tankRaw!==''&&!tankOk) advice+='<div class="tip-warn">⚠️ '+tr('油箱容量须为大于 0 的数值；无效值不推算满油续航。','Tank capacity must be >0; invalid values suppress full-tank range.')+'</div>';
+  if(remainRaw!==''&&!remainOk) advice+='<div class="tip-warn">⚠️ '+tr('剩余油量须为 ≥0 的数值；无效值不推算可续航里程（0 为合法空箱）。','Remaining fuel must be ≥0; invalid values suppress range, while 0 is valid.')+'</div>';
+  if(monthRaw!==''&&!monthOk) advice+='<div class="tip-warn">⚠️ '+tr('月行驶里程须为 ≥0 的数值；无效值不推算月度油费与碳排放（0 为合法）。','Monthly distance must be ≥0; invalid values suppress monthly cost and CO₂, while 0 is valid.')+'</div>';
+  if(co2Bad) advice+='<div class="tip-warn">⚠️ '+tr('自定义燃烧排放系数无效，已隐藏月度碳排放；请填写大于 0 的系数并注明来源。','Invalid custom combustion factor; monthly CO₂ is hidden. Enter a positive factor and cite its source.')+'</div>';
+  else if(fuelSel==='custom') advice+='<div class="tip-info">ℹ️ '+tr('当前使用自定义系数 '+fmtLocal(co2,2)+' kg CO₂/L，请自行核对来源与适用范围。','Using custom factor '+fmtLocal(co2,2)+' kg CO₂/L; verify its source and scope.')+'</div>';
   const __g8=advice;document.getElementById('adviceBox').innerHTML=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
 }
 calc();

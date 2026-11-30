@@ -107,7 +107,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="用中點法計算需求對價格的彈性，避免端點依賴。">Compute the midpoint price elasticity of demand and classify the good as elastic, inelastic, or unit-elastic.</p>
     <div class="formula-box">
       <div class="formula-title">📐 計算公式</div>
-      <div class="formula-eq">需求價格彈性（中點弧彈性）：ΔQ = (q₂−q₁) ÷ ((q₁+q₂)÷2)、ΔP = (p₂−p₁) ÷ ((p₁+p₂)÷2)，彈性 E_d = ΔQ ÷ ΔP，保留 3 位小數。校驗：q₁、q₂、p₁、p₂ 四項非空合法數值守衛。判據：|E_d| &gt;1 富有彈性、|E_d| &lt;1 缺乏彈性、其餘為單位彈性。</div>
+      <div class="formula-eq">需求價格彈性採用中點（弧彈性）：E_d = [(Q₂−Q₁)/((Q₁+Q₂)/2)] ÷ [(P₂−P₁)/((P₁+P₂)/2)]。數量須 ≥0、價格須 &gt;0，價格不變時不可計算；數量未變化（E=0）標“完全無彈性”。判據：|E_d| &gt;1 富有彈性、&lt;1 缺乏彈性、=1 單位彈性，均需結合商品與市場判斷。</div>
       <p class="formula-desc">用中點法計算需求對價格的彈性，避免端點依賴。</p>
     </div>
 
@@ -280,10 +280,12 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['q1', 'q2', 'p1', 'p2'],["原数量 Q₁", "新数量 Q₂", "原价格 P₁", "新价格 P₂"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const q1 = num('q1'), q2 = num('q2'), p1 = num('p1'), p2 = num('p2');
+            if(q1<0||q2<0||p1<=0||p2<=0||q1+q2===0||p1+p2===0){ToolBox.setResult('result','<div class="tip-box tip-error">数量须 ≥0 且两者和不等于 0；价格须 >0 且两者和不等于 0。</div>');return;}
             const dQ = (q2 - q1) / ((q1 + q2) / 2);
             const dP = (p2 - p1) / ((p1 + p2) / 2);
+            if(dP===0){ToolBox.setResult('result','<div class="tip-box tip-error">价格未变化，需求价格弹性无法计算。</div>');return;}
             const e = dQ / dP;
-            const type = Math.abs(e) > 1 ? '富有弹性' : (Math.abs(e) < 1 ? '缺乏弹性' : '单位弹性');
+            const type = !isFinite(e) ? '不可计算' : (dQ===0 ? '完全无弹性（需求不变）' : (Math.abs(e) > 1 ? '富有弹性' : (Math.abs(e) < 1 ? '缺乏弹性' : '单位弹性')));
             const __g2=dataGrid([
                 [e.toFixed(3), '需求价格弹性 E_d'],
                 [type, '弹性类型']
@@ -384,7 +386,7 @@ function __edSweep(){
   var labels=[],dE=[],rows=[];
   var mults=[0.25,0.5,0.75,1,1.5,2,4];
   for(var k=0;k<mults.length;k++){
-    var q2=q20*mults[k], e=((q2-q1)/q1)/((p2-p1)/p1);
+    var q2=q20*mults[k], dQ=(q2-q1)/((q1+q2)/2), dP=(p2-p1)/((p1+p2)/2), e=dQ/dP;
     labels.push((Math.round(q2*100)/100).toFixed(0));
     dE.push(Math.round(e*10000)/10000);
     rows.push([(Math.round(q2*100)/100).toFixed(0),(Math.round(e*10000)/10000).toFixed(4)]);

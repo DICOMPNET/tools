@@ -193,15 +193,15 @@
     </a>
     <a href="/zh-tw/tools/transport/estimate-speed-time.html" class="related-tool-card">
       <span class="rt-icon">🔮</span>
-      <span class="rt-info"><span class="rt-name">行駛時間估算</span><span class="rt-desc">輸入距離、平均速度與中途休息，計算駕駛時長、休息時長、總耗時及預計到達時間</span></span>
+      <span class="rt-info"><span class="rt-name">行駛時間估算</span><span class="rt-desc">輸入距離、平均速度、出發日期與中途休息，計算純駕駛、休息、總耗時及跨日到達日期時間</span></span>
     </a>
     <a href="/zh-tw/tools/transport/convert-volume-weight.html" class="related-tool-card">
       <span class="rt-icon">🧊</span>
-      <span class="rt-info"><span class="rt-name">貨物體積重量換算（實際重 vs 體積重）</span><span class="rt-desc">貨物體積重量換算器：按體積重與實際重對比，取較大者作為計費重量，用於物流運費核算</span></span>
+      <span class="rt-info"><span class="rt-name">貨物體積重量換算（實際重 vs 體積重）</span><span class="rt-desc">按實重與體積重取較大值給出未進位參考重量，可按自定義進位單位與件數估算；實際計費以承運商規則為準</span></span>
     </a>
     <a href="/zh-tw/tools/transport/cycle-signal.html" class="related-tool-card">
       <span class="rt-icon">📡</span>
-      <span class="rt-info"><span class="rt-name">交叉口（訊號週期）配時方案</span><span class="rt-desc">基於 Webster 法計算最佳週期、分配有效綠燈時間，並繪製訊號時序圖</span></span>
+      <span class="rt-info"><span class="rt-name">交叉口（訊號週期）配時方案</span><span class="rt-desc">基於 Webster 法計算訊號週期與綠信比分配，並按各相位實際飽和度給出可行性提示；</span></span>
     </a>
     <a href="/zh-tw/tools/transport/calculator-calc-speed.html" class="related-tool-card">
       <span class="rt-icon">📏</span>
@@ -209,21 +209,23 @@
     </a>
     <a href="/zh-tw/tools/transport/noise.html" class="related-tool-card">
       <span class="rt-icon">🔊</span>
-      <span class="rt-info"><span class="rt-name">交通噪聲（Leq）預測</span><span class="rt-desc">基於 FHWA 簡化模型，由交通量、車速、重型車比例、距離與地面型別估算等效連續聲級 Leq</span></span>
+      <span class="rt-info"><span class="rt-name">交通噪聲（Leq）預測</span><span class="rt-desc">按交通量、車速、重車比例、距離、地面型別、聲環境功能區與晝夜時段估算交通噪聲 Leq，並與參考限值對…</span></span>
     </a>
   </div>
 </div>
 <script>
-function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function numRaw(id){return String((document.getElementById(id)||{}).value==null?'':document.getElementById(id).value).trim();}
 function money(n){return '¥'+n.toLocaleString('zh-CN',{maximumFractionDigits:2});}
 function calc(){
-  var cost=num('cost'),life=Math.min(num('life'),1000),sr=num('salvageRate');
+  var costRaw=numRaw('cost'),lifeRaw=numRaw('life'),srRaw=numRaw('salvageRate');
+  var problems=[];
+  var cost=costRaw===''?NaN:Number(costRaw),life=lifeRaw===''?NaN:Number(lifeRaw),sr=srRaw===''?NaN:Number(srRaw);
+  if(costRaw==='')problems.push('购车价格未填写'); else if(!isFinite(cost)||cost<=0)problems.push('购车价格须大于 0');
+  if(lifeRaw==='')problems.push('使用年限未填写'); else if(!Number.isInteger(life)||life<1||life>100)problems.push('使用年限须为 1–100 的整数（不静默改写）');
+  if(srRaw==='')problems.push('残值率未填写（可为 0）'); else if(!isFinite(sr)||sr<0||sr>100)problems.push('残值率须在 0–100%');
   var method=document.getElementById('method').value;
-  if(cost<=0||life<=0||life!==Math.floor(life)){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效的购车价格（>0）和整数年限。</p>';
-    document.getElementById('schedule').innerHTML='';
-    return;
-  }
+  if(problems.length){document.getElementById('res').innerHTML='<p style="color:var(--danger);">⚠ '+problems.join('；')+'。参数未通过校验，不输出折旧表。</p>';document.getElementById('schedule').innerHTML='';return;}
+
   var salvage=cost*Math.min(100,Math.max(0,sr))/100;
   var rows=[];
   if(method==='straight'){

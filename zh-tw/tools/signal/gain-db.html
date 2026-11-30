@@ -108,7 +108,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 計算公式</div>
-      <div class="formula-eq">電壓增益（分貝）：G = 20·log₁₀(V_out ÷ V_in)（dB）；聯動量：電壓比 = 10^(G÷20)、功率比 = 10^(G÷10)、原始電壓比 = V_out ÷ V_in。校驗：V_out、V_in 兩項必填守衛，V_in 作為分母不得為 0。判據：無固定分級，G&gt;0 放大、G=0 無衰減、G&lt;0 衰減，每 ±20dB 對應電壓比 10 倍變化。</div>
+      <div class="formula-eq">電壓增益（分貝）：G = 20·log₁₀(V_out ÷ V_in)（dB）；聯動量：電壓比 = 10^(G÷20)、功率比 = 10^(G÷10)（僅在輸入、輸出阻抗相等時）、原始電壓比 = V_out ÷ V_in。校驗：V_in>0、V_out≥0；V_out=0 時 G=−∞，功率比按等阻抗假設為 0。判據：無固定分級，G&gt;0 放大、G=0 無衰減、G&lt;0 衰減，每 ±20dB 對應電壓比 10 倍變化。</div>
       <p class="formula-desc">放大器或網路的電壓增益用分貝表示。</p>
     </div>
 
@@ -275,13 +275,15 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['vout', 'vin'],["输出幅度 (V)", "输入幅度 (V)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+              var __rawOut=document.getElementById('vout').value.trim(), __rawIn=document.getElementById('vin').value.trim();
+              if(__rawOut==='' || __rawIn==='' || !isFinite(parseFloat(__rawOut)) || !isFinite(parseFloat(__rawIn))){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 请填写「输出幅度 (V)」和「输入幅度 (V)」后再计算。</p>');return;}
 const vout = num('vout'), vin = num('vin');
-            const G = 20 * Math.log10(vout / vin);
+            if(!(vin>0) || vout<0){var tb=document.getElementById('gain_dbTable');if(tb)tb.innerHTML='';var df=document.getElementById('gain_dbDiff');if(df)df.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 输入幅度必须大于 0，输出幅度应为非负值；幅度量不使用负值。</p>');return;}
+            const G = vout===0 ? -Infinity : 20 * Math.log10(vout / vin);
             const __g2=dataGrid([
-                [G.toFixed(2), '增益 G (dB)'],
+                [isFinite(G)?G.toFixed(2):'−∞', '增益 G (dB)'],
                 [Math.pow(10, G / 20).toFixed(3), '电压比 V_out/V_in'],
-                [Math.pow(10,G/10).toFixed(4), '功率比 P_out/P_in'],
+                [Math.pow(10,G/10).toFixed(4), '功率比（等阻抗假设）'],
                 [(vout/vin).toFixed(5), '原始电压比']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
@@ -301,9 +303,9 @@ function __gain_dbExtras(){
     TBKit.matrix.table('#gain_dbTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['增益 G (dB)', G.toFixed(2)],
+            ['增益 G (dB)', isFinite(G)?G.toFixed(2):'−∞'],
             ['电压比 V_out/V_in', Math.pow(10, G / 20).toFixed(3)],
-            ['功率比 P_out/P_in', Math.pow(10,G/10).toFixed(4)],
+            ['功率比（等阻抗假设）', Math.pow(10,G/10).toFixed(4)],
             ['原始电压比', (vout/vin).toFixed(5)],
         ]
     });

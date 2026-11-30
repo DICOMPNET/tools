@@ -63,7 +63,7 @@
 
 <script src="../../../js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"整體轉化率為什麼比環節轉化率小很多？","acceptedAnswer":{"@type":"Answer","text":"整體轉化率 = 末環節人數 ÷ 首環節人數，是多級轉化率連乘的結果（本例 0.5×0.4×0.3=0.06），每一級都會淘汰一部分，累計衰減很快，因此遠低於單級轉化率。"}},{"@type":"Question","name":"環節轉化率和流失率怎麼看？","acceptedAnswer":{"@type":"Answer","text":"環節轉化率 = 當前環節人數 ÷ 上一環節人數，反映該步的通過效率；流失人數 = 上一環節 − 當前環節，流失率 = 流失 ÷ 上一環節。流失率最高的環節即優先最佳化的瓶頸。"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"整體轉化率為什麼比環節轉化率小很多？","acceptedAnswer":{"@type":"Answer","text":"整體轉化率=末環節÷首環節，是多級轉化率連乘的結果；每一級都會淘汰一部分，累計衰減快，所以遠低於單級轉化率。"}},{"@type":"Question","name":"某環節人數為 0 怎麼算轉化率？","acceptedAnswer":{"@type":"Answer","text":"上一環節為 0 時，轉化率與流失率的分母都是 0，頁面顯示“無法計算”，不會用 0% 或破折號硬填；該環節之後的整體轉化率仍按末/首計算。"}},{"@type":"Question","name":"熱圖會上傳我的座標嗎？","acceptedAnswer":{"@type":"Answer","text":"不會。座標只在當前頁面的 canvas 繪製，下載也是瀏覽器本地生成 PNG；頁面不連線後端、不採集站點點選行為。"}}]}</script>
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
 <!-- TOOLBOX-HREFLANG -->
@@ -138,14 +138,17 @@
 <h2>📚 深度解析：轉化漏斗與熱圖分析</h2>
 <h3>💡 常見使用場景</h3>
 <ul class="dd-list">
-<li>電商<a class="term-link" href="/zh-tw/tools/sales/conversion-funnel.html">轉化漏斗</a>：把曝光→點選→加購→下單各環節人數錄入，用環節<a class="term-link" href="/zh-tw/tools/marketing/marketing-conversion-rate-calculator.html">轉化率</a>定位流失最大的環節，針對性最佳化。</li>
-<li>落地頁 A/B 測試：兩組同環節資料分別算整體轉化率，對比哪版漏斗更優。</li>
+<li>電商<a class="term-link" href="/zh-tw/tools/sales/conversion-funnel.html">轉化漏斗</a>：錄入曝光→點選→加購→下單各環節人數，算相鄰<a class="term-link" href="/zh-tw/tools/marketing/marketing-conversion-rate-calculator.html">轉化率</a>、流失人數/流失率與整體轉化率，定位流失最大的環節。</li>
+<li>點選熱圖：按“x,y,權重”每行一個點，設定區域寬高，在本地 canvas 繪製熱點並可下載 PNG；不上傳、不採集站點行為。</li>
+<li>異常口徑排查：人數須為非負整數；某環節為 0 時轉化率顯示“無法計算”；後一環節高於前一環節會提示負流失，要求確認是否為非巢狀/獨立計數口徑。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">算例（4 環節漏斗：2000→1000→400→120）</div><div class="dd-ex-body">環節轉化率依次為 50.00%、40.00%、30.00%；整體轉化率 = 末/首 = 120/2000 = 6.00%；流失最多在環節 1→2（流失 1000 人、流失率 50%）。工具按公式逐項輸出，定位瓶頸環節。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例（4 環節漏斗：2000→1000→400→120）</div><div class="dd-ex-body">環節轉化率依次 50.00%、40.00%、30.00%；整體=120÷2000=6.00%；流失最多在環節 1→2（1000 人、50%）。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例（1000→0→10，非巢狀告警）</div><div class="dd-ex-body">環節 2 人數為 0，環節 2→3 轉化率顯示“無法計算”；環節 3 人數 10 高於環節 2 的 0，頁面提示負流失並詢問是否獨立計數口徑；整體=10÷1000=1.00%。</div></div>
 <h3>❓ 常見問題（FAQ）</h3>
 <dl class="dd-faq">
-<dt>整體轉化率為什麼比環節轉化率小很多？</dt><dd>整體轉化率 = 末環節人數 ÷ 首環節人數，是多級轉化率連乘的結果（本例 0.5×0.4×0.3=0.06），每一級都會淘汰一部分，累計衰減很快，因此遠低於單級轉化率。</dd>
-<dt>環節轉化率和流失率怎麼看？</dt><dd>環節轉化率 = 當前環節人數 ÷ 上一環節人數，反映該步的通過效率；流失人數 = 上一環節 − 當前環節，流失率 = 流失 ÷ 上一環節。流失率最高的環節即優先最佳化的瓶頸。</dd>
+<dt>整體轉化率為什麼比環節轉化率小很多？</dt><dd>整體轉化率=末環節÷首環節，是多級轉化率連乘的結果；每一級都會淘汰一部分，累計衰減快，所以遠低於單級轉化率。</dd>
+<dt>某環節人數為 0 怎麼算轉化率？</dt><dd>上一環節為 0 時，轉化率與流失率的分母都是 0，頁面顯示“無法計算”，不會用 0% 或破折號硬填；該環節之後的整體轉化率仍按末/首計算。</dd>
+<dt>熱圖會上傳我的座標嗎？</dt><dd>不會。座標只在當前頁面的 canvas 繪製，下載也是瀏覽器本地生成 PNG；頁面不連線後端、不採集站點點選行為。</dd>
 </dl>
 </div>
 </section>
@@ -177,6 +180,19 @@
   </div>
 </div>
 
+  <div class="tool-notes-title">🔥 點選熱圖（可選，純本地）</div>
+  <p style="font-size:13px;color:var(--text-muted);margin-bottom:8px;">每行一條“x,y,權重”，座標以左上角為原點；只在本頁 canvas 繪製，不上傳、不採集站點行為。權重越大，熱點越強。</p>
+  <div class="input-row">
+    <div><label for="heatW">區域寬度（px）</label><input type="number" id="heatW" value="800" min="100" max="2000" step="1"></div>
+    <div><label for="heatH">區域高度（px）</label><input type="number" id="heatH" value="450" min="100" max="2000" step="1"></div>
+  </div>
+  <div style="margin:8px 0;"><label for="heatData">座標資料（x,y,weight，每行一條）</label><textarea id="heatData" rows="5" placeholder="120,80,1&#10;260,140,3&#10;430,210,2">120,80,1
+260,140,3
+430,210,2</textarea></div>
+  <div class="toolbar"><button type="button" class="btn primary" onclick="renderHeatmap()">生成熱圖</button><button type="button" class="btn" onclick="downloadHeatmap()">下載 PNG</button></div>
+  <div id="heatInfo" style="font-size:13px;color:var(--text-muted);margin:6px 0;"></div>
+  <canvas id="heatmap" width="800" height="450" style="width:100%;max-width:800px;border:1px solid var(--border);border-radius:8px;background:#fff;"></canvas>
+
   <div class="tool-notes-title">⚠️ 使用說明與注意事項</div>
   <ul>
       <li>本工具純前端執行，資料不會上傳到伺服器</li>
@@ -188,24 +204,61 @@
 </div>
 <script>
 function calc(){
-  const raw=document.getElementById("data").value.split(/[,\n\s]+/).map(s=>parseFloat(s.trim())).filter(v=>!isNaN(v));
-  if(raw.length<2){document.getElementById("res").innerHTML='<p>请至少输入两个环节的人数</p>';return;}
-  const top=raw[0];
-  let html='<table><thead><tr><th>环节</th><th>人数</th><th>环节转化率</th><th>流失人数</th><th>流失率</th></tr></thead><tbody>';
-  for(let i=0;i<raw.length;i++){
-    const v=raw[i];
-    const conv=i===0?'—':(v/raw[i-1]*100).toFixed(2)+'%';
-    const lost=i===0?0:raw[i-1]-v;
-    const lostRate=i===0?'—':(lost/raw[i-1]*100).toFixed(2)+'%';
-    html+='<tr><td>'+(i+1)+'</td><td>'+v.toFixed(0)+'</td><td>'+conv+'</td><td>'+lost+'</td><td>'+lostRate+'</td></tr>';
+  const el=document.getElementById("data");
+  const raw=el.value.trim();
+  if(!raw){document.getElementById("res").innerHTML='<p>请至少输入两个环节的人数</p>';return;}
+  const tokens=raw.split(/[,\n\s]+/).filter(function(x){return x!=='';});
+  const vals=[],bad=[];
+  tokens.forEach(function(t,i){const n=Number(t);if(!Number.isInteger(n)||n<0)bad.push(i+1);else vals.push(n);});
+  if(bad.length){document.getElementById("res").innerHTML='<p style="color:var(--danger)">第 '+bad.join('、')+' 项不是非负整数；请逐项改正，已清除旧结论。</p>';return;}
+  if(vals.length<2){document.getElementById("res").innerHTML='<p>请至少输入两个环节的人数</p>';return;}
+  let html='',nonNested=[];
+  const top=vals[0];
+  html='<table><thead><tr><th>环节</th><th>人数</th><th>环节转化率</th><th>流失人数</th><th>流失率</th></tr></thead><tbody>';
+  for(let i=0;i<vals.length;i++){
+    const v=vals[i];let conv='—',lost=0,lostRate='—';
+    if(i>0){
+      const prev=vals[i-1];lost=prev-v;
+      if(prev===0){conv='无法计算';lostRate='无法计算';}
+      else{conv=(v/prev*100).toFixed(2)+'%';lostRate=(lost/prev*100).toFixed(2)+'%';}
+      if(v>prev)nonNested.push(i+1);
+    }
+    html+='<tr><td>'+(i+1)+'</td><td>'+v+'</td><td>'+conv+'</td><td>'+(i===0?'0':lost)+'</td><td>'+lostRate+'</td></tr>';
   }
   html+='</tbody></table>';
-  const overall=raw[raw.length-1]/top*100;
-  html+='<p>整体转化率（末环节/首环节）：<strong style="color:var(--primary);">'+overall.toFixed(2)+'%</strong></p>';
-  const __g2=html;document.getElementById("res").innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  if(top===0){html+='<p>整体转化率：<strong>无法计算</strong>（首环节为 0，不能作分母）</p>';}
+  else{html+='<p>整体转化率（末环节/首环节）：<strong style="color:var(--primary);">'+(vals[vals.length-1]/top*100).toFixed(2)+'%</strong></p>';}
+  if(nonNested.length)html+='<div class="tip-box tip-warn">第 '+nonNested.join('、')+' 环节人数高于上一环节。若各环节是同一批用户的嵌套口径，这会产生负流失；请确认是否为非嵌套/独立计数口径，再解释结果。</div>';
+  html+='<p style="font-size:12px;color:var(--text-muted);">按当前输入的各环节人数计算；未声明独立用户或去重口径，跨渠道或多次触达可能重复计数。</p>';
+  document.getElementById("res").innerHTML=html;
 }
-calc();
-function copyResult(){ToolBox.copyText(document.getElementById("res").innerText);}
+function copyResult(){
+  const t=document.getElementById("res").innerText.trim();
+  if(!t){ToolBox.copyText('暂无可复制结果，请先完成漏斗分析。');return;}
+  ToolBox.copyText(t);
+}
+function renderHeatmap(){
+  const wEl=document.getElementById('heatW'),hEl=document.getElementById('heatH');
+  const w=Number(wEl.value),h=Number(hEl.value);
+  const info=document.getElementById('heatInfo'),cv=document.getElementById('heatmap');
+  const ctx=cv&&cv.getContext?cv.getContext('2d'):null;
+  if(!ctx){info.textContent='当前环境不支持 canvas，无法绘制热图。';return;}
+  if(!Number.isInteger(w)||!Number.isInteger(h)||w<100||w>2000||h<100||h>2000){info.innerHTML='<span style="color:var(--danger)">区域宽高须为 100–2000 的整数像素。</span>';ctx.clearRect(0,0,cv.width,cv.height);return;}
+  const lines=document.getElementById('heatData').value.split(/\n/).map(function(x){return x.trim();}).filter(Boolean);
+  const pts=[];const bad=[];
+  lines.forEach(function(line,i){const p=line.split(/[,\s]+/).map(Number);if(p.length<3||!isFinite(p[0])||!isFinite(p[1])||!isFinite(p[2])||p[0]<0||p[1]<0||p[0]>w||p[1]>h||p[2]<=0){bad.push(i+1);return;}pts.push({x:p[0],y:p[1],w:p[2]});});
+  cv.width=w;cv.height=h;ctx.clearRect(0,0,w,h);
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#e5e7eb';ctx.lineWidth=1;
+  for(let gx=0;gx<=w;gx+=100){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,h);ctx.stroke();}
+  for(let gy=0;gy<=h;gy+=100){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(w,gy);ctx.stroke();}
+  if(bad.length){info.innerHTML='<span style="color:var(--danger)">第 '+bad.join('、')+' 行无效：需为 x,y,weight，坐标在区域内且 weight>0。</span>';return;}
+  if(!pts.length){info.textContent='暂无有效坐标，未绘制热图。';return;}
+  const maxW=Math.max.apply(null,pts.map(function(p){return p.w;}));
+  pts.forEach(function(p){const r=Math.max(30,Math.min(w,h)*0.18*Math.sqrt(p.w/maxW));let g=null;try{g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r);}catch(e){};if(g&&typeof g.addColorStop==='function'){g.addColorStop(0,'rgba(239,68,68,0.55)');g.addColorStop(0.45,'rgba(251,191,36,0.35)');g.addColorStop(1,'rgba(59,130,246,0)');ctx.fillStyle=g;}else{ctx.fillStyle='rgba(239,68,68,0.45)';}ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#b91c1c';ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill();});
+  info.textContent='已绘制 '+pts.length+' 个点，区域 '+w+'×'+h+'px；热点半径按相对权重缩放，仅作可视化参考。';
+}
+function downloadHeatmap(){const cv=document.getElementById('heatmap');if(!cv.width){return;}const a=document.createElement('a');a.download='click-heatmap.png';a.href=cv.toDataURL('image/png');a.click();}
+renderHeatmap();
 </script>
 
 <!-- SEO 介紹區塊 -->
@@ -220,23 +273,23 @@ function copyResult(){ToolBox.copyText(document.getElementById("res").innerText)
   <div class="related-tools-grid">
     <a href="/zh-tw/tools/media/analysis-26.html" class="related-tool-card">
       <span class="rt-icon">📊</span>
-      <span class="rt-info"><span class="rt-name">輿情（情感/詞頻）分析</span><span class="rt-desc">輿情分析線上工具，輸入文本或評論資料做情感傾向與詞頻統計，生成態勢概覽，輔助品牌與公關監測，純前端運…</span></span>
+      <span class="rt-info"><span class="rt-name">輿情（情感/詞頻）分析</span><span class="rt-desc">用內建正負詞典逐條判定，簡單否定按詞前 3 字翻轉，未命中或正負相抵單列為無法判斷/中性；</span></span>
     </a>
     <a href="/zh-tw/tools/media/tester-14.html" class="related-tool-card">
       <span class="rt-icon">📐</span>
-      <span class="rt-info"><span class="rt-name">封面（設計/A/B測試）</span><span class="rt-desc">封面設計 A/B 測試工具對多版封面方案進行對比打分與效果評估，輔助內容運營選擇最優封面，提升點選率…</span></span>
+      <span class="rt-info"><span class="rt-name">封面（設計/A/B測試）</span><span class="rt-desc">封面 A/B 指標對比工具：輸入兩組展示量與點選量，計算 CTR、絕對差、相對提升、95% 置信區間…</span></span>
     </a>
     <a href="/zh-tw/tools/media/tester-18.html" class="related-tool-card">
       <span class="rt-icon">🚀</span>
-      <span class="rt-info"><span class="rt-name">標題（創作/A/B測試/最佳化）</span><span class="rt-desc">標題創作 A/B 測試工具對多組標題進行效果對比與最佳化建議，輔助文案創作選取高點選標題，適合自媒體與…</span></span>
+      <span class="rt-info"><span class="rt-name">標題（創作/A/B測試/最佳化）</span><span class="rt-desc">兩組標題 A/B 指標對比工具：按展示量/點選量計算 CTR、絕對差、相對提升、95% 置信區間與兩…</span></span>
     </a>
     <a href="/zh-tw/tools/media/tester-13.html" class="related-tool-card">
       <span class="rt-icon">🚀</span>
-      <span class="rt-info"><span class="rt-name">標題（吸引力/字數）測試</span><span class="rt-desc">標題測試線上工具，分析標題字數、情感傾向與關鍵詞密度並給吸引力評分，輔助內容選題與最佳化，純前端執行</span></span>
+      <span class="rt-info"><span class="rt-name">標題（吸引力/字數）測試</span><span class="rt-desc">標題測試線上工具，按字數、內建吸引詞表、數字與語氣做啟發式評分；</span></span>
     </a>
     <a href="/zh-tw/tools/media/assessor-25.html" class="related-tool-card">
       <span class="rt-icon">📋</span>
-      <span class="rt-info"><span class="rt-name">閱讀（開啟率/完讀）評估</span><span class="rt-desc">內容閱讀效果線上評估工具，輸入開啟率、完讀率與互動率等指標評估文章表現，輔助運營最佳化，純前端執行</span></span>
+      <span class="rt-info"><span class="rt-name">閱讀（開啟率/完讀）評估</span><span class="rt-desc">閱讀效果評估：按傳送/開啟/完讀/互動與閱讀時長計算開啟率、完讀率、互動率與閱讀完成度；</span></span>
     </a>
   </div>
 </div>

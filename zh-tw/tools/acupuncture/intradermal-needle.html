@@ -295,12 +295,12 @@ function calc(){
   var purp = document.getElementById('purpose').value;
 
   var factor = PART_FACTOR[part]*SEASON_FACTOR[season]*PATIENT_FACTOR[patient]*PURP_FACTOR[purp];
+  var seasonCap = season==='summer' ? 48 : t.maxHr;
   var hours = Math.round(t.base*factor);
-  // 限制在类型范围内
-  hours = Math.max(8, Math.min(t.maxHr, hours));
+  hours = Math.max(8, Math.min(seasonCap, hours));
   var days = Math.round(hours/24*10)/10;
   var minH = Math.max(8, Math.round(hours*0.7));
-  var maxH = Math.min(t.maxHr, Math.round(hours*1.3));
+  var maxH = Math.min(seasonCap, Math.round(hours*1.3));
 
   var html = '<p>类型：<strong>'+t.name+'</strong> ｜ 部位：'+getPartName(part)+' ｜ 季节：'+getSeasonName(season)+'</p>';
   html += '<p style="font-size:13px;color:var(--text-muted);">'+t.desc+'</p>';
@@ -313,7 +313,7 @@ function calc(){
   html += '<div class="stat-grid">';
   html += '<div class="stat-card"><div class="val">'+days+'</div><div class="lbl">天数</div></div>';
   html += '<div class="stat-card"><div class="val">'+factor.toFixed(2)+'</div><div class="lbl">综合系数</div></div>';
-  html += '<div class="stat-card"><div class="val">'+t.maxHr+'</div><div class="lbl">该型上限(时)</div></div>';
+  html += '<div class="stat-card"><div class="val">'+seasonCap+'</div><div class="lbl">本次季节上限(时)</div></div>';
   html += '</div>';
 
   html += '<div class="tip-box tip-info" style="margin-top:12px;">';
@@ -378,8 +378,9 @@ function copyResult(){
   var patient = document.getElementById('patient').value;
   var purp = document.getElementById('purpose').value;
   var factor = PART_FACTOR[part]*SEASON_FACTOR[season]*PATIENT_FACTOR[patient]*PURP_FACTOR[purp];
-  var hours = Math.max(8, Math.min(t.maxHr, Math.round(t.base*factor)));
-  ToolBox.copyText(t.name+'('+getPartName(part)+')推荐留置：'+hours+'小时(约'+(hours/24).toFixed(1)+'天)', i18nText('msg204'));
+  var seasonCap = season==='summer' ? 48 : t.maxHr;
+  var hours = Math.max(8, Math.min(seasonCap, Math.round(t.base*factor)));
+  ToolBox.copyText(t.name+'('+getPartName(part)+')推荐留置：'+hours+'小时(约'+(hours/24).toFixed(1)+'天，本次上限'+seasonCap+'小时)', i18nText('msg204'));
 }
 
 renderTypes();
@@ -399,12 +400,12 @@ calc();
   <h3 class="related-tools-title">🔗 相關工具</h3>
   <div class="related-tools-grid">
     <a href="/zh-tw/tools/acupuncture/recommender-time.html" class="related-tool-card">
-      <span class="rt-icon">📍</span>
-      <span class="rt-info"><span class="rt-name">留針時間（按病症）推薦</span><span class="rt-desc">按病症型別與體質建議留針時長範圍，並提示禁忌與注意事項，供針灸操作參考（僅供參考，非醫療處方，請遵醫…</span></span>
+      <span class="rt-icon">🎲</span>
+      <span class="rt-info"><span class="rt-name">留針時間隨機參考（固定資料條目）</span><span class="rt-desc">從 10 條固定資料條目中隨機抽取留針時長參考，逐條展示條目名稱、建議時長與提示；</span></span>
     </a>
     <a href="/zh-tw/tools/acupuncture/recommender-acupoint.html" class="related-tool-card">
-      <span class="rt-icon">💊</span>
-      <span class="rt-info"><span class="rt-name">穴位配伍（開四關）組合推薦</span><span class="rt-desc">基於合谷、太沖等「開四關」經典配伍思路，按調理目標推薦穴位組合與定位，供針灸愛好者與理療師參考（僅供…</span></span>
+      <span class="rt-icon">🎲</span>
+      <span class="rt-info"><span class="rt-name">穴位配伍隨機參考（固定資料條目）</span><span class="rt-desc">從 10 條固定配伍條目中隨機抽取，展示組合名稱、適用描述與作用；</span></span>
     </a>
 
     <a href="/zh-tw/tools/acupuncture/pediatric-tuina.html" class="related-tool-card">

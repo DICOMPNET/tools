@@ -7,11 +7,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="toolbox" content="cat=convert,industry=agriculture,icon=📅,bg=#e8f5e9">
-<meta name="description" content="播種日期計算器（基於無霜期）是一款免費的線上農業種植工具，無霜期播種視窗推算器，依據當地無霜期與作物生育期倒推安全播種與收穫日期，降低霜凍風險">
-<title>播種日期計算器（基於無霜期） - 降低霜凍風險</title>
+<meta name="description" content="播種日期計算器（基於無霜期）是一款免費的線上農業種植工具，依據當地無霜期與作物生育期倒推最晚播種日與預計收穫日；視窗不足時只顯示“無可行播期”和缺口天數，不輸出具體日期">
+<title>播種日期計算器（基於無霜期） - 不輸出具體日期</title>
 <link rel="canonical" href="https://tools.dicomp.net/zh-tw/tools/agriculture/calculator-calc-1.html">
-<meta property="og:title" content="播種日期計算器（基於無霜期） - 降低霜凍風險">
-<meta property="og:description" content="播種日期計算器（基於無霜期）是一款免費的線上農業種植工具，無霜期播種視窗推算器，依據當地無霜期與作物生育期倒推安全播種與收穫日期，降低霜凍風險">
+<meta property="og:title" content="播種日期計算器（基於無霜期） - 不輸出具體日期">
+<meta property="og:description" content="播種日期計算器（基於無霜期）是一款免費的線上農業種植工具，依據當地無霜期與作物生育期倒推最晚播種日與預計收穫日；視窗不足時只顯示“無可行播期”和缺口天數，不輸出具體日期">
 <meta property="og:url" content="https://tools.dicomp.net/zh-tw/tools/agriculture/calculator-calc-1.html">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="../../../css/common.css">
@@ -27,10 +27,10 @@
 <meta name="twitter:image" content="https://tools.dicomp.net/og-image.png">
 <meta name="twitter:image:alt" content="ToolBox - 5000+免費線上工具">
     <meta property="og:type" content="website">
-    <meta name="twitter:title" content="播種日期計算器（基於無霜期） - 降低霜凍風險">
-    <meta name="twitter:description" content="播種日期計算器（基於無霜期）是一款免費的線上農業種植工具，無霜期播種視窗推算器，依據當地無霜期與作物生育期倒推安全播種與收穫日期，降低霜凍風險">
+    <meta name="twitter:title" content="播種日期計算器（基於無霜期） - 不輸出具體日期">
+    <meta name="twitter:description" content="播種日期計算器（基於無霜期）是一款免費的線上農業種植工具，依據當地無霜期與作物生育期倒推最晚播種日與預計收穫日；視窗不足時只顯示“無可行播期”和缺口天數，不輸出具體日期">
 <!-- TOOLBOX-WEBAPP-LD -->
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"播種日期計算器（基於無霜期）","url":"https://tools.dicomp.net/zh-tw/tools/agriculture/calculator-calc-1.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":"zh-TW","description":"播種日期計算器（基於無霜期）是一款免費的線上農業種植工具，無霜期播種視窗推算器，依據當地無霜期與作物生育期倒推安全播種與收穫日期，降低霜凍風險","image":"https://tools.dicomp.net/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"播種日期計算器（基於無霜期）","url":"https://tools.dicomp.net/zh-tw/tools/agriculture/calculator-calc-1.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":"zh-TW","description":"播種日期計算器（基於無霜期）是一款免費的線上農業種植工具，依據當地無霜期與作物生育期倒推最晚播種日與預計收穫日；視窗不足時只顯示“無可行播期”和缺口天數，不輸出具體日期","image":"https://tools.dicomp.net/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}</script>
 <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
@@ -50,7 +50,7 @@
 
 
 <meta name="title-en" content="Sowing Date Calculator">
-<meta name="desc-en" content="Work back from the local frost-free period and crop growth period to safe sowing and harvest dates, reducing frost risk">
+<meta name="desc-en" content="Work back from the frost-free period and crop growth days to the latest sowing and expected harvest date; when the window is too short, show no feasible…">
 
 
 <link rel="preload" as="style" href="../../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
@@ -176,15 +176,26 @@
 
 <script>
 function getNum(id){return parseFloat(document.getElementById(id).value);}
-function getDate(id){var v=document.getElementById(id).value;return v?new Date(v):null;}
+function getDate(id){
+  var v=document.getElementById(id).value;
+  if(!v) return null;
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if(!m) return null;
+  var y=Number(m[1]),mo=Number(m[2]),d=Number(m[3]);
+  // 按本地日历构造正午，避免 new Date('YYYY-MM-DD') 的 UTC 解析在负时区提前一天
+  var dt=new Date(y,mo-1,d,12,0,0,0);
+  if(dt.getFullYear()!==y||dt.getMonth()!==mo-1||dt.getDate()!==d) return null;
+  return dt;
+}
 function setInvalid(el,invalid){
   if(!el)return;
   if(invalid){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}
   else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}
 }
-function formatDate(d){return d.toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric'});}
-function addDays(d,days){var r=new Date(d);r.setDate(r.getDate()+days);return r;}
-function daysBetween(a,b){return Math.round((b-a)/(1000*60*60*24));}
+function formatDate(d){if(!(d instanceof Date)||isNaN(d))return '—';return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';}
+function addDays(d,days){var r=new Date(d.getFullYear(),d.getMonth(),d.getDate(),12,0,0,0);r.setDate(r.getDate()+days);return r;}
+function dayNumber(d){return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);}
+function daysBetween(a,b){return dayNumber(b)-dayNumber(a);}
 function calc(){
   var start=getDate('frostStart'),end=getDate('frostEnd'),growth=getNum('growth'),buffer=getNum('buffer');
   setInvalid(document.getElementById('frostStart'),!start);
@@ -201,10 +212,17 @@ function calc(){
   var margin=daysBetween(harvest,end);
   var gap=daysBetween(start,latestSow);
   var ok=gap>=0;
-  var msg=ok?('最晚播种日为 '+formatDate(latestSow)+'，预计收获日距无霜期终日余 '+margin+' 天，安全窗口充足。'):('生育期 '+growth+' 天 + 安全余量 '+buffer+' 天超过无霜期 '+frostDays+' 天（差 '+Math.abs(gap)+' 天），无可行播期，建议改用早熟品种或育苗移栽。');
-  const __g2='<div class="data-grid">'+
+  var shortfall=-gap;
+  var msg=ok?('最晚播种日为 '+formatDate(latestSow)+'，预计收获日距无霜期终日余 '+margin+' 天，安全窗口充足。'):('生育期 '+growth+' 天 + 安全余量 '+buffer+' 天超过无霜期 '+frostDays+' 天，安全窗口缺口 '+shortfall+' 天；无可行播期，不显示具体播种/收获日期。建议改用早熟品种、育苗移栽或调整茬口。');
+  var dateCards=ok?(
     '<div class="data-card"><div class="num">'+formatDate(latestSow)+'</div><div class="label">最晚播种日期</div></div>'+
-    '<div class="data-card"><div class="num">'+formatDate(harvest)+'</div><div class="label">预计收获日期</div></div>'+
+    '<div class="data-card"><div class="num">'+formatDate(harvest)+'</div><div class="label">预计收获日期</div></div>'
+  ):(
+    '<div class="data-card"><div class="num" style="font-size:18px;color:var(--danger);">无可行播期</div><div class="label">当前参数结论</div></div>'+
+    '<div class="data-card"><div class="num">'+shortfall+'</div><div class="label">安全窗口缺口（天）</div></div>'
+  );
+  const __g2='<div class="data-grid">'+
+    dateCards+
     '<div class="data-card"><div class="num">'+frostDays+'</div><div class="label">无霜期总天数</div></div>'+
     '<div class="data-card"><div class="num">'+(growth+buffer)+'</div><div class="label">所需安全天数</div></div>'+
     '</div>'+
@@ -412,7 +430,7 @@ else document.addEventListener('DOMContentLoaded', __calculator_calc_1Boot);
   <div class="related-tools-grid">
     <a href="/zh-tw/tools/agriculture/calc-37.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
-      <span class="rt-info"><span class="rt-name">光照累積量（每日光積分DLI）計算</span><span class="rt-desc">按日光照強度與時長積分計算每日光積分 DLI，評估設施作物光環境是否充足，適用於溫室補光設計、育苗光…</span></span>
+      <span class="rt-info"><span class="rt-name">光照累積量（每日光積分DLI）計算</span><span class="rt-desc">按光照時段內的平均 PAR 與時長積分計算每日光積分 DLI，支援再填一個時段相加；</span></span>
     </a>
     <a href="/zh-tw/tools/agriculture/dry-matter-conversion.html" class="related-tool-card">
       <span class="rt-icon">🔄</span>
@@ -422,11 +440,11 @@ else document.addEventListener('DOMContentLoaded', __calculator_calc_1Boot);
 
     <a href="/zh-tw/tools/agriculture/temp-time-2.html" class="related-tool-card">
       <span class="rt-icon">🌡️</span>
-      <span class="rt-info"><span class="rt-name">大棚卷膜時間（溫度/風速）建議</span><span class="rt-desc">輸入大棚內外溫度、外界風速與棚膜通風面積，估算自然通風降溫能力並給出卷膜開啟高度與通風時間建議，幫助…</span></span>
+      <span class="rt-info"><span class="rt-name">大棚卷膜時間（溫度/風速）建議</span><span class="rt-desc">輸入棚內外溫度、風速與棚膜面積，估算溫差驅動的經驗通風需求與卷膜開度；</span></span>
     </a>
     <a href="/zh-tw/tools/agriculture/calc-15.html" class="related-tool-card">
       <span class="rt-icon">📅</span>
-      <span class="rt-info"><span class="rt-name">播種日期計算器（按收穫日倒推）</span><span class="rt-desc">播種日期倒推器，根據作物目標收穫期倒推適宜播種時間，幫助種植戶把握最佳播期視窗、安排農事</span></span>
+      <span class="rt-info"><span class="rt-name">播種日期計算器（按收穫日倒推）</span><span class="rt-desc">倒推播種日期並給出通用生育階段示意，安全起始日僅作下限核驗，不代表完整安全視窗</span></span>
     </a>
   </div>
 </div>

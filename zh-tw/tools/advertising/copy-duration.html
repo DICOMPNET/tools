@@ -112,7 +112,7 @@
     <h2 data-zh="⚡ 文案朗讀時長">Copy Duration</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根據字數和語速估算朗讀時長，適合配音/廣告/演講">Copy Duration</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理與說明</div> <div class="formula-eq">廣告文案朗讀時長估算<br>等效字數：中文模式 = 漢字 + 數字 + 字母÷2｜英文模式 = 字母÷5 + 漢字 + 數字｜混合 = 漢字 + 數字 + 字母÷5<br>純朗讀(s) = 等效字數 ÷ 語速(字/分) × 60<br>停頓(s) = (段落數 − 1) × 每段停頓時間<br>總時長 = 純朗讀 + 停頓；語速預設 250 字/分（可自定義）<br>15/30/60 秒建議字數 = 語速 × 秒數 ÷ 60<br>適配判定：≤目標秒數適合，略超 5 s 內建議精簡</div>
+      <div class="formula-title">📐 工作原理與說明</div> <div class="formula-eq">廣告文案朗讀時長估算<br>等效字數：中文/混合模式 = 漢字 + 數字串 + 英文單詞；英文模式 = 英文單詞 + 漢字 + 數字串（按單詞邊界統計，不再用字母數÷5 估算）<br>純朗讀(s) = 等效字數 ÷ 語速(字/分) × 60<br>停頓(s) = (段落數 − 1) × 每段停頓時間<br>總時長 = 純朗讀 + 停頓，先對總秒數四捨五入再拆分鐘/秒；語速預設 240 字/分（可自定義 50–500）<br>15/30/60 秒建議字數 = 語速 × 秒數 ÷ 60<br>適配判定：≤目標秒數適合，略超 5 s 內建議精簡</div>
       <p class="formula-desc" data-zh="核心計算公式（按輸入變數）：zhCount+numCount+Math.round(enCount÷2)；Math.round(enCount÷5)+zhCount+numCount；zhCount+numCount+Math.round(enCount÷5)">Key formulas: zhCount+numCount+Math.round(enCount÷2); Math.round(enCount÷5)+zhCount+numCount; zhCount+numCount+Math.round(enCount÷5)</p>
     </div>
 
@@ -250,6 +250,7 @@ var SPEEDS={
   normal:240,
   fast:300
 };
+var __copyDurationLast=null;
 
 function onSpeedChange(){
   var type=document.getElementById('speedType').value;
@@ -261,6 +262,7 @@ function calc(){
   var text=document.getElementById('content').value;
   var en=typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn();
   if(!text.trim()){
+    __copyDurationLast=null;
     document.getElementById('result').innerHTML='<p style="color:var(--text-muted)">'+(en?'Enter copy text before calculating.':'请输入文案内容后再计算朗读时长。')+'</p>';
     var tbl=document.getElementById('copy_durationTable');
     if(tbl) tbl.innerHTML='';
@@ -268,38 +270,43 @@ function calc(){
   }
   var type=document.getElementById('speedType').value;
   var lang=document.getElementById('lang').value;
-  var pause=+document.getElementById('pauseTime').value||0;
-
-  var speed=type==='custom'?(+document.getElementById('customSpeed').value||250):SPEEDS[type];
-
-  // 统计字数
-  var zhCount=0,enCount=0,numCount=0,punctCount=0;
-  var paragraphs=text.split(/\n+/).filter(function(p){return p.trim();});
-
-  for(var i=0;i<text.length;i++){
-    var ch=text[i];
-    if(/[\u4e00-\u9fa5]/.test(ch)) zhCount++;
-    else if(/[a-zA-Z]/.test(ch)) enCount++;
-    else if(/[0-9]/.test(ch)) numCount++;
-    else if(/[，。！？、；：""''（）【】…—,.!?;:"'()]/.test(ch)) punctCount++;
+  var speedRaw=type==='custom'?String(document.getElementById('customSpeed').value).trim():String(SPEEDS[type]);
+  var pauseRaw=String(document.getElementById('pauseTime').value).trim();
+  var errs=[];
+  var speed=Number(speedRaw),pause=Number(pauseRaw);
+  if(type==='custom'&&(!/^\d+$/.test(speedRaw)||speed<50||speed>500)) errs.push('自定义语速须为 50–500 字/分钟的整数');
+  if(pauseRaw===''||!isFinite(pause)||pause<0||pause>5) errs.push('段落停顿须为 0–5 秒的数字');
+  if(errs.length){
+    __copyDurationLast=null;
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">请先修正以下问题：<br>• '+errs.join('<br>• ')+'</p>';
+    var tbl=document.getElementById('copy_durationTable');
+    if(tbl) tbl.innerHTML='';
+    return;
   }
+
+  // 统计字数：英文按单词边界，数字按独立数字串
+  var zhCount=(text.match(/[\u4e00-\u9fa5]/g)||[]).length;
+  var enWords=(text.match(/[A-Za-z]+(?:['’][A-Za-z]+)?/g)||[]).length;
+  var numCount=(text.match(/\d+(?:[.,]\d+)*/g)||[]).length;
+  var paragraphs=text.split(/\n+/).filter(function(p){return p.trim();});
 
   // 根据语言计算等效字数
   var effectiveWords;
   if(lang==='zh'){
-    effectiveWords=zhCount+numCount+Math.round(enCount/2);
+    effectiveWords=zhCount+numCount+enWords;
   }else if(lang==='en'){
-    effectiveWords=Math.round(enCount/5)+zhCount+numCount;
+    effectiveWords=enWords+zhCount+numCount;
   }else{
-    effectiveWords=zhCount+numCount+Math.round(enCount/5);
+    effectiveWords=zhCount+numCount+enWords;
   }
 
   var baseSec=effectiveWords/speed*60;
   var pauseSec=paragraphs.length>1?(paragraphs.length-1)*pause:0;
   var totalSec=baseSec+pauseSec;
 
-  var mins=Math.floor(totalSec/60);
-  var secs=Math.round(totalSec%60);
+  var totalRounded=Math.round(totalSec);
+  var mins=Math.floor(totalRounded/60);
+  var secs=totalRounded%60;
   var timeStr=mins>0?mins+'分'+secs+'秒':secs+'秒';
 
   // 30秒/60秒/15秒适配
@@ -312,6 +319,7 @@ function calc(){
   var suggest60=Math.round(speed*60/60);
   var suggest15=Math.round(speed*15/60);
 
+  __copyDurationLast={timeStr:timeStr,totalSec:totalSec,baseSec:baseSec,pauseSec:pauseSec,effectiveWords:effectiveWords,speed:speed,lang:lang};
   const __g1='<div class="stat-grid">'+
     '<div class="stat-card"><div class="val">'+timeStr+'</div><div class="lbl">朗读时长</div></div>'+
     '<div class="stat-card"><div class="val">'+zhCount+'</div><div class="lbl">中文字数</div></div>'+
@@ -339,20 +347,10 @@ function getSpeedName(type){
 }
 
 function copyResult(){
-  var text=document.getElementById('content').value;
-  var type=document.getElementById('speedType').value;
-  var speed=type==='custom'?(+document.getElementById('customSpeed').value||250):SPEEDS[type];
-  var lang=document.getElementById('lang').value;
-  var zhCount=(text.match(/[\u4e00-\u9fa5]/g)||[]).length;
-  var enCount=(text.match(/[a-zA-Z]/g)||[]).length;
-  var numCount=(text.match(/[0-9]/g)||[]).length;
-  var effectiveWords=lang==='zh'?zhCount+numCount+Math.round(enCount/2):Math.round(enCount/5)+zhCount+numCount;
-  var totalSec=effectiveWords/speed*60;
-  var mins=Math.floor(totalSec/60);
-  var secs=Math.round(totalSec%60);
-  ToolBox.copyText('朗读时长：'+(mins>0?mins+'分':'')+secs+'秒 | 字数：'+effectiveWords+'字 | 语速：'+speed+'字/分', i18nText('msg304'));
+  if(!__copyDurationLast){ToolBox.showToast('请先完成一次有效计算。','warning');return;}
+  var r=__copyDurationLast;
+  ToolBox.copyText('朗读时长：'+r.timeStr+'（含停顿 '+r.pauseSec.toFixed(1)+'秒；纯朗读 '+r.baseSec.toFixed(1)+'秒） | 等效字数：'+r.effectiveWords+' | 语速：'+r.speed+'字/分', i18nText('msg304'));
 }
-
 calc();
 ToolBox.initToolTheme();
 </script>
@@ -386,7 +384,7 @@ ToolBox.initToolTheme();
     </a>
     <a href="/zh-tw/tools/advertising/color-convert.html" class="related-tool-card">
       <span class="rt-icon">🎨</span>
-      <span class="rt-info"><span class="rt-name">色彩轉換</span><span class="rt-desc">色彩空間轉換工具，支援 RGB/HEX/CMYK/HSL 互轉並參考專色，輔助廣告與平面設計中的色彩…</span></span>
+      <span class="rt-info"><span class="rt-name">色彩轉換</span><span class="rt-desc">RGB/HEX 顏色輸入，換算 CMYK、HSL、Lab 參考值，並提供 Pantone 近似色塊示…</span></span>
     </a>
     <a href="/zh-tw/tools/advertising/convert-27.html" class="related-tool-card">
       <span class="rt-icon">🎨</span>

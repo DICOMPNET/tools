@@ -109,7 +109,7 @@
     </div>
     <div class="input-row">
       <div><label for="L">跨度 L (mm)</label><input type="number" id="L" value="1000" oninput="calc()" min="1" step="10" placeholder="如 1000"></div>
-      <div><label for="F">集中載荷 F (N)</label><input type="number" id="F" value="5000" oninput="calc()" min="0" step="100" placeholder="如 5000"></div>
+      <div><label for="F">總載荷 F (N，集中力或均布總力)</label><input type="number" id="F" value="5000" oninput="calc()" min="0" step="100" placeholder="如 5000"></div>
     </div>
     <div class="input-row">
       <div><label for="mat">材料</label>
@@ -158,7 +158,7 @@
       <h4>🧮 安全係數取值</h4>
       <p>許用應力 = 材料屈服強度 ÷ 安全係數，車架一般取 1.5~2.5。靜態結構可按屈服控制；涉及疲勞的接頭與焊點還需校核迴圈應力幅與 S-N 曲線。</p>
     </div>
-    <div class="info-box">💡 本工具按等截面梁做快速估算，未計入焊縫削弱、開孔與應力集中；關鍵件建議用有限元複核並做臺架試驗。</div>
+    <div class="info-box">💡 本工具按等截面梁做快速估算：集中模式 F 為跨中集中力，均布模式 F 為整段總載荷（等效均布 q=F/L）；未計入焊縫削弱、開孔與應力集中，關鍵件建議用有限元複核並做臺架試驗。</div>
   </div>
 <!-- TOOLBOX-DEEP-DIVE -->
 <style>
@@ -243,7 +243,7 @@
     </a>
     <a href="/zh-tw/tools/automotive/calc-2.html" class="related-tool-card">
       <span class="rt-icon">⚡</span>
-      <span class="rt-info"><span class="rt-name">發動機功率/扭矩換算</span><span class="rt-desc">根據功率、扭矩與轉速之間的物理關係進行換算，支援 kW 與 PS（公制馬力）互轉</span></span>
+      <span class="rt-info"><span class="rt-name">發動機功率/扭矩換算</span><span class="rt-desc">以 kW 為功率輸入，換算 PS/hp；也可由扭矩與轉速計算功率或由功率反推扭矩。</span></span>
     </a>
     <a href="/zh-tw/tools/automotive/countdown-engine-oil.html" class="related-tool-card">
       <span class="rt-icon">📅</span>
@@ -256,7 +256,7 @@
     </a>
     <a href="/zh-tw/tools/automotive/transport-calculator.html" class="related-tool-card">
       <span class="rt-icon">🚚</span>
-      <span class="rt-info"><span class="rt-name">交通物流計算器</span><span class="rt-desc">涵蓋剎車距離、油耗成本、貨物換算、燃油效率、行駛時間、輪胎尺寸等多種交通物流常用計算</span></span>
+      <span class="rt-info"><span class="rt-name">交通物流計算器</span><span class="rt-desc">按里程、油耗、載重/裝載率或貨物重量拆分燃油噸公里成本，並可錄入其他成本檢視總成本；</span></span>
     </a>
   </div>
 </div>
@@ -278,13 +278,17 @@ function calc(){
     if(G)G.innerHTML=''; if(F)F.innerHTML=''; if(A)A.innerHTML='';
     return;
   }
+  if(!Number.isFinite(sf)||sf<=0){
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">安全系数须为大于 0 的有限数值；清空、0 或负数时不计算许用应力，也不给出合格/屈服风险结论。不会把输入静默改成 0.1。</div>';
+    G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
+  }
   var I=b*Math.pow(hh,3)/12;          // mm^4
   var W=I/(hh/2);                     // mm^3
   var M, loadDesc;
-  if(beam==='uni'){ M=Fq*L/8; loadDesc='均布载荷'; }
+  if(beam==='uni'){ M=Fq*L/8; loadDesc='均布总载荷（等效 q=F/L）'; }
   else { M=Fq*L/4; loadDesc='跨中集中载荷'; }
   var sigma=M/W;                      // MPa
-  var allow=ys/Math.max(sf,0.1);
+  var allow=ys/sf;
   var realSF=sigma>0?ys/sigma:Infinity;
   var delta=(beam==='uni')?(5*Fq*Math.pow(L,3)/(384*E*I)):(Fq*Math.pow(L,3)/(48*E*I));
 
@@ -300,15 +304,15 @@ function calc(){
   const __g0='<div class="result-grid">'
     +'<div class="result-item"><div class="result-label">最大弯曲应力 σ</div><div class="result-value">'+fmtLocal(sigma,2)+' MPa</div></div>'
     +'<div class="result-item"><div class="result-label">许用应力 [σ]</div><div class="result-value">'+fmtLocal(allow,1)+' MPa</div></div>'
-    +'<div class="result-item"><div class="result-label">实际安全系数</div><div class="result-value">'+ (isFinite(realSF)?fmtLocal(realSF,2):'∞') +'</div></div>'
-    +'<div class="result-item"><div class="result-label">校核结论</div><div class="result-value">'+st+'</div></div>'
+    +'<div class="result-item"><div class="result-label">弯曲安全系数</div><div class="result-value">'+ (isFinite(realSF)?fmtLocal(realSF,2):'∞') +'</div></div>'
+    +'<div class="result-item"><div class="result-label">弯曲强度结论</div><div class="result-value">'+st+'</div></div>'
     +'</div>';R.innerHTML=(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—'));
 
   const __g1='<div class="dist-grid">'
     +'<div class="dist-card"><h4>截面惯性矩 I</h4><p>'+fmtLocal(I/1e6,3)+' ×10⁶ mm⁴</p><p>抗弯截面系数 W='+fmtLocal(W/1e3,2)+' ×10³ mm³</p></div>'
     +'<div class="dist-card"><h4>最大弯矩 M</h4><p>'+fmtLocal(M/1e6,3)+' kN·m</p><p>'+loadDesc+'</p></div>'
     +'<div class="dist-card"><h4>最大挠度 δ</h4><p>'+fmtLocal(delta,3)+' mm</p><p>挠跨比 1/'+(delta>0?fmtLocal(L/delta,0):'∞')+'</p></div>'
-    +'<div class="dist-card"><h4>扭转刚度</h4><p>'+fmtLocal(kJdeg,0)+' N·m/°</p><p>切应力 τ='+fmtLocal(tau,1)+' MPa</p></div>'
+    +'<div class="dist-card"><h4>扭转（局部参考）</h4><p>扭转刚度 '+fmtLocal(kJdeg,0)+' N·m/°</p><p>切应力 τ='+fmtLocal(tau,1)+' MPa</p><p style="font-size:12px;">'+(T>0?'仅按矩形截面估算，未纳入弯曲组合判定':'未输入扭矩，不作扭转判定')+'</p></div>'
     +'</div>';G.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
   var rows='';
@@ -320,34 +324,38 @@ function calc(){
   }
   const __h2='<div class="formula-title">📐 计算口径</div> <div class="formula-eq">截面惯性矩 I = b·h³ ÷ 12（mm⁴）；抗弯截面系数 W = I ÷ (h ÷ 2)（mm³）；弯曲应力 σ = M ÷ W（MPa）</div>'
     +'<div class="formula-line">惯性矩 I = b·h³ / 12；抗弯截面系数 W = I / (h/2)</div>'
-    +'<div class="formula-line">最大弯矩 M = F·L / 4（跨中集中）或 q·L² / 8（均布）</div>'
+    +'<div class="formula-line">最大弯矩 M = F·L / 4（跨中集中）或 F·L / 8（均布，F 为总载荷，q=F/L）</div>'
     +'<div class="formula-line">弯曲应力 σ = M / W；许用应力 [σ] = σs / n</div>'
-    +'<div class="formula-line">挠度 δ = F·L³ / (48EI)（跨中集中）或 5qL⁴ / (384EI)（均布）</div>'
+    +'<div class="formula-line">挠度 δ = F·L³ / (48EI)（跨中集中）或 5F·L³ / (384EI)（均布，F 为总载荷）</div>'
+    +'<div class="formula-line">扭转切应力 τ = T·(短边/2) ÷ J，J 为矩形截面扭转常数；仅作局部估算，不做弯扭组合强度判定</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
     +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">载荷比例</th>'
     +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">载荷 (N)</th>'
     +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">σ (MPa)</th>'
     +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">安全系数</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">结论</th></tr>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">弯曲结论</th></tr>'
     +rows+'</table>';const __g2='<div class="formula-title">📐 计算口径</div>'
     +'<div class="formula-line">惯性矩 I = b·h³ / 12；抗弯截面系数 W = I / (h/2)</div>'
-    +'<div class="formula-line">最大弯矩 M = F·L / 4（跨中集中）或 q·L² / 8（均布）</div>'
+    +'<div class="formula-line">最大弯矩 M = F·L / 4（跨中集中）或 F·L / 8（均布，F 为总载荷，q=F/L）</div>'
     +'<div class="formula-line">弯曲应力 σ = M / W；许用应力 [σ] = σs / n</div>'
-    +'<div class="formula-line">挠度 δ = F·L³ / (48EI)（跨中集中）或 5qL⁴ / (384EI)（均布）</div>'
+    +'<div class="formula-line">挠度 δ = F·L³ / (48EI)（跨中集中）或 5F·L³ / (384EI)（均布，F 为总载荷）</div>'
+    +'<div class="formula-line">扭转切应力 τ = T·(短边/2) ÷ J，J 为矩形截面扭转常数；仅作局部估算，不做弯扭组合强度判定</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
     +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">载荷比例</th>'
     +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">载荷 (N)</th>'
     +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">σ (MPa)</th>'
     +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">安全系数</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">结论</th></tr>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">弯曲结论</th></tr>'
     +rows+'</table>';F.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
   var ad='';
-  if(cls==='ok') ad+='<div class="tip-info">✅ 最大弯曲应力 '+fmtLocal(sigma,2)+' MPa，安全系数 '+fmtLocal(realSF,1)+'，高于设定值 '+fmtLocal(sf,1)+'，弯曲强度满足要求。</div>';
+  if(cls==='ok') ad+='<div class="tip-info">✅ 最大弯曲应力 '+fmtLocal(sigma,2)+' MPa，弯曲安全系数 '+fmtLocal(realSF,1)+'，高于设定值 '+fmtLocal(sf,1)+'，仅就弯曲正应力而言满足要求。</div>';
   else if(cls==='warn') ad+='<div class="tip-warn">⚠️ 弯曲应力已超许用应力（安全系数仅 '+fmtLocal(realSF,2)+'），建议加大截面高度 h 或改用高强材料。</div>';
   else ad+='<div class="tip-bad">⛔ 弯曲应力超过材料屈服强度，存在永久变形风险，必须重新设计截面。</div>';
   if(delta>L/300) ad+='<div class="tip-warn">⚠️ 挠跨比 1/'+fmtLocal(L/delta,0)+' 超过 1/300，变形偏大，按刚度控制时应加大 I。</div>';
-  if(T>0 && tau>ys*0.5) ad+='<div class="tip-warn">⚠️ 扭转切应力 '+fmtLocal(tau,1)+' MPa 偏高，注意焊缝与接头处的应力集中。</div>';
+  if(T>0 && tau>ys*0.5) ad+='<div class="tip-warn">⚠️ 扭转切应力 '+fmtLocal(tau,1)+' MPa 偏高，注意焊缝与接头处的应力集中；该值仅为矩形截面局部估算，未与弯曲应力组合，不能代表整体强度通过。</div>';
+  else if(T>0) ad+='<div class="tip-info">ℹ️ 扭转切应力 '+fmtLocal(tau,1)+' MPa 仅作局部参考；本页弯曲结论不包含扭转组合，实际车架还需校核连接、疲劳与截面突变。</div>';
+  else ad+='<div class="tip-info">ℹ️ 未输入扭矩，本页不作扭转判定；上方弯曲结论只针对弯曲正应力，不能替代含扭转、连接与疲劳的整体工程校核。</div>';
   const __g4=ad;A.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
 calc();

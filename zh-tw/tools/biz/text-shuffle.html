@@ -127,6 +127,7 @@ ToolBox 文本工具
       <label><input type="checkbox" id="seeded"> 使用固定種子（可復現）</label>
       <label>種子 <input type="number" id="seed" value="12345" min="1" max="9999999" style="width:100px;" oninput="shuffle()"></label>
     </div>
+    <p style="font-size:12px;color:var(--text-muted);margin:0 0 4px;" data-zh="字元模式按使用者可見字元簇（grapheme）打亂，emoji、組合字元不會被拆成亂碼；不支援 Intl.Segmenter 的瀏覽器回退為 Array.from。">Randomly reorder lines or character sequences for draws, random sampling and classroom demos, with a repeatable shuffle in the browser.</p>
     <p id="seedUsed" style="font-size:13px;color:var(--text-muted);margin:4px 0 0;" data-zh="未啟用固定種子（每次結果不同）">Randomly reorder lines or character sequences for draws, random sampling and classroom demos, with a repeatable shuffle in the browser.</p>
     <div class="toolbar">
       <div id="text_shufflePresets"></div>
@@ -252,6 +253,11 @@ function toggleToolTheme(){
 })();
 
 let seedState = 12345;
+function __graphemes(s){
+  try{ if(typeof Intl!=='undefined'&&Intl.Segmenter){ const seg=new Intl.Segmenter('zh',{granularity:'grapheme'}); return Array.from(seg.segment(String(s)),function(x){return x.segment;}); } }catch(e){}
+  return Array.from(String(s));
+}
+function __glen(s){return __graphemes(s).length;}
 function seedRand(){
   seedState = (seedState * 9301 + 49297) % 233280;
   return seedState / 233280;
@@ -280,20 +286,22 @@ function shuffle(){
   const seeded = document.getElementById('seeded').checked;
   // BS-N97：种子可编辑并回显，不再固定 12345
   const seedInput = document.getElementById('seed');
-  const seedVal = Math.abs(parseInt(seedInput.value, 10)) || 12345;
+  const seedRaw = String(seedInput.value||'').trim();
+  const seedParsed = /^\d+$/.test(seedRaw) ? Number(seedRaw) : NaN;
+  const seedVal = (isFinite(seedParsed) && seedParsed >= 1 && seedParsed <= 9999999) ? seedParsed : 12345;
   if(seeded){ seedState = seedVal; }
 
   let out = text;
   if(mode === 'chars'){
     if(keepSpace || keepPunc){
-      const arr = text.split('');
+      const arr = __graphemes(text);
       const positions = arr.map((ch, i) => ({ch, i, keep: (keepSpace && /\s/.test(ch)) || (keepPunc && /\p{P}/u.test(ch))}));
       const toShuffle = positions.filter(p => !p.keep).map(p => p.ch);
       const shuffled = shuffleArr(toShuffle, seeded);
       let idx = 0;
       out = positions.map(p => p.keep ? p.ch : shuffled[idx++]).join('');
     }else{
-      out = shuffleArr(text.split(''), seeded).join('');
+      out = shuffleArr(__graphemes(text), seeded).join('');
     }
   }else if(mode === 'words'){
     // 仅打乱词，词间统一单空格，空白不参与洗牌（BS-N95）
@@ -302,8 +310,8 @@ function shuffle(){
     out = shuffleArr(text.split('\n'), seeded).join('\n');
   }else if(mode === 'charsInLine'){
     out = text.split('\n').map(line => {
-      if(line.length <= 1) return line;
-      return shuffleArr(line.split(''), seeded).join('');
+      if(__glen(line) <= 1) return line;
+      return shuffleArr(__graphemes(line), seeded).join('');
     }).join('\n');
   }else if(mode === 'wordsInLine'){
     out = text.split('\n').map(line => {

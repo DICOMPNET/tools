@@ -107,7 +107,7 @@
     <h2 data-zh="🅿️ 停車費用計算器（交通）">Parking Fee Calculator</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="按首小時價、後續每小時價與每日封頂價，計算任意時長的停車總費用。">Parking Fee Calculator - ( Traffic )</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理與說明</div> <div class="formula-eq">分段計費停車費模型<br>總時長(h) = 小時 + 分鐘 ÷ 60<br>按 24h 拆天：完整天數 = ⌊總時長 ÷ 24⌋，剩餘時長 = 總時長 − 完整天數 × 24<br>計費時長 = ceil 模式向上取整，否則按實際小時數<br>首小時覆蓋模式（firstCount）：費用 = 首小時價 + (計費時長−1) × 續時價<br>　（不足 1 小時仍按首小時價，且當首小時計）<br>按比例模式：費用 = 首小時價 × min(1, 計費時長) + (計費時長−1) × 續時價<br>每日封頂：單日費用 > 封頂時按封頂計<br>總費用 = 各日費用累加；平均每小時 = 總費用 ÷ 總時長<br>輸出分時段明細表：實際時長、計費時長、費用逐行列出</div>
+      <div class="formula-title">📐 工作原理與說明</div> <div class="formula-eq">分段計費停車費模型<br>總時長(h) = 小時 + 分鐘 ÷ 60<br>按 24h 拆天：完整天數 = ⌊總時長 ÷ 24⌋，剩餘時長 = 總時長 − 完整天數 × 24<br>首小時：勾選“按 1 小時計入”時按 1 個首小時價；否則按 min(1, 實際小時) 比例計首小時價<br>超出首小時部分：ceil 模式只在“超出 1 小時後的部分”向上取整，否則按實際小數小時<br>每日封頂：單日費用 > 封頂時按封頂計；0 或留空表示不封頂<br>超長時長限制：總時長超過 8760 小時（約 1 年）時阻斷，不靜默截斷<br>總費用 = 各日費用累加；平均每小時 = 總費用 ÷ 實際總時長<br>輸出分時段明細表：實際時長、計費時長、費用逐行列出</div>
       <p class="formula-desc" data-zh="核心計算公式（按輸入變數）：Math.floor(remaining÷24)；remaining-fullDays×24；min(1,billHours)">Key formulas: Math.floor(remaining÷24); remaining-fullDays×24; min(1,billHours)</p>
     </div>
 
@@ -155,7 +155,7 @@
     <div id="calculator_calc_3Diff"></div>
     <div id="calculator_calc_3Chart"></div>
     <div id="calculator_calc_3Hist"></div>
-    <div class="tip-box tip-info">💡 計費規則：首小時按首小時價；超出部分按後續每小時價，不足1小時按1小時計（可關閉）；超過24小時則按天拆分並應用每日封頂。</div>
+    <div class="tip-box tip-info">💡 計費規則：首小時按首小時價（可選按 1 小時或按實際比例）；超出首小時部分才應用“不足 1 小時向上取整”，避免兩個開關衝突；超過 24 小時按天拆分並應用每日封頂，超過 8760 小時阻斷。</div>
   </div>
 
   <div class="card">
@@ -201,15 +201,15 @@
     </a>
     <a href="/zh-tw/tools/transport/estimate-speed-time.html" class="related-tool-card">
       <span class="rt-icon">🔮</span>
-      <span class="rt-info"><span class="rt-name">行駛時間估算</span><span class="rt-desc">輸入距離、平均速度與中途休息，計算駕駛時長、休息時長、總耗時及預計到達時間</span></span>
+      <span class="rt-info"><span class="rt-name">行駛時間估算</span><span class="rt-desc">輸入距離、平均速度、出發日期與中途休息，計算純駕駛、休息、總耗時及跨日到達日期時間</span></span>
     </a>
     <a href="/zh-tw/tools/transport/convert-volume-weight.html" class="related-tool-card">
       <span class="rt-icon">🧊</span>
-      <span class="rt-info"><span class="rt-name">貨物體積重量換算（實際重 vs 體積重）</span><span class="rt-desc">貨物體積重量換算器：按體積重與實際重對比，取較大者作為計費重量，用於物流運費核算</span></span>
+      <span class="rt-info"><span class="rt-name">貨物體積重量換算（實際重 vs 體積重）</span><span class="rt-desc">按實重與體積重取較大值給出未進位參考重量，可按自定義進位單位與件數估算；實際計費以承運商規則為準</span></span>
     </a>
     <a href="/zh-tw/tools/transport/cycle-signal.html" class="related-tool-card">
       <span class="rt-icon">📡</span>
-      <span class="rt-info"><span class="rt-name">交叉口（訊號週期）配時方案</span><span class="rt-desc">基於 Webster 法計算最佳週期、分配有效綠燈時間，並繪製訊號時序圖</span></span>
+      <span class="rt-info"><span class="rt-name">交叉口（訊號週期）配時方案</span><span class="rt-desc">基於 Webster 法計算訊號週期與綠信比分配，並按各相位實際飽和度給出可行性提示；</span></span>
     </a>
     <a href="/zh-tw/tools/transport/calculator-calc-speed.html" class="related-tool-card">
       <span class="rt-icon">📏</span>
@@ -217,49 +217,43 @@
     </a>
     <a href="/zh-tw/tools/transport/noise.html" class="related-tool-card">
       <span class="rt-icon">🔊</span>
-      <span class="rt-info"><span class="rt-name">交通噪聲（Leq）預測</span><span class="rt-desc">基於 FHWA 簡化模型，由交通量、車速、重型車比例、距離與地面型別估算等效連續聲級 Leq</span></span>
+      <span class="rt-info"><span class="rt-name">交通噪聲（Leq）預測</span><span class="rt-desc">按交通量、車速、重車比例、距離、地面型別、聲環境功能區與晝夜時段估算交通噪聲 Leq，並與參考限值對…</span></span>
     </a>
   </div>
 </div>
 <script>
-function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function numRaw(id){return String((document.getElementById(id)||{}).value==null?'':document.getElementById(id).value).trim();}
 function money(n){return '¥'+n.toFixed(2);}
 function calc(){
-  var h=num('hours'),min=num('minutes');
-  var firstHour=num('firstHour'),afterHour=num('afterHour'),cap=num('dailyCap');
+  var hRaw=numRaw('hours'),minRaw=numRaw('minutes'),fhRaw=numRaw('firstHour'),ahRaw=numRaw('afterHour'),capRaw=numRaw('dailyCap');
+  var problems=[];
+  var h=hRaw===''?0:Number(hRaw),min=minRaw===''?0:Number(minRaw);
+  if(!isFinite(h)||h<0||!Number.isInteger(h))problems.push('小时数须为不小于 0 的整数');
+  if(!isFinite(min)||min<0||min>59||!Number.isInteger(min))problems.push('分钟数须为 0–59 的整数');
+  var firstHour=fhRaw===''?NaN:Number(fhRaw),afterHour=ahRaw===''?NaN:Number(ahRaw),cap=capRaw===''?null:Number(capRaw);
+  if(fhRaw==='')problems.push('首小时费用未填写（可为 0）'); else if(!isFinite(firstHour)||firstHour<0)problems.push('首小时费用须为非负数');
+  if(ahRaw==='')problems.push('后续每小时费用未填写（可为 0）'); else if(!isFinite(afterHour)||afterHour<0)problems.push('后续每小时费用须为非负数');
+  if(cap!==null&&(!isFinite(cap)||cap<0))problems.push('每日封顶须为非负数，0 或留空表示不封顶');
+  var totalHours=hRaw===''&&minRaw===''?0:h+min/60;
+  if(totalHours<=0)problems.push('停车时长须大于 0（小时或分钟至少填一项）');
+  if(totalHours>8760)problems.push('停车时长超过 8760 小时（约 1 年），本工具不支持超长期计费');
+  if(problems.length){document.getElementById('res').innerHTML='<p style="color:var(--danger);">⚠ '+problems.join('；')+'。参数未通过校验，不输出费用或明细。</p>';document.getElementById('detailBox').innerHTML='';return;}
+
   var ceilMode=document.getElementById('ceilMode').checked;
   var firstCount=document.getElementById('firstHourCount').checked;
-  if(h<0||min<0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效的停车时长。</p>';document.getElementById('detailBox').innerHTML='';return;}
-  // 总小时（按需向上取整处理分钟）
-  var totalHours=h+min/60;
-  if(totalHours<=0){document.getElementById('res').innerHTML='<p style="color:var(--text-muted);">请输入停车时长（大于0）。</p>';document.getElementById('detailBox').innerHTML='';return;}
-
-  var details=[];
-  var remaining=totalHours;
-  var fullDays=Math.min(Math.floor(remaining/24), 100000);
+  var capEnabled=cap!==null&&cap>0;
+  var details=[],remaining=totalHours,fullDays=Math.floor(remaining/24);
   remaining=remaining-fullDays*24;
   var totalFee=0;
-  var capEnabled=cap>0;
 
   function dayFee(hours,label){
     if(hours<=0)return 0;
-    var billHours=ceilMode?Math.ceil(hours):hours;
-    var fee;
-    var usedHours=firstCount?1:Math.min(1,hours);
-    var fhHours=firstCount?(hours<1?hours:1):Math.min(1,hours);
-    // 简化：首小时（不足1小时仍按首小时价且计1小时当首小时计开启）
-    if(firstCount){
-      // 首小时价覆盖第1小时
-      var after=Math.max(0,billHours-1);
-      fee=firstHour+after*afterHour;
-    }else{
-      // 第1小时按比例计首小时价
-      var firstPart=Math.min(1,billHours);
-      var after=Math.max(0,billHours-1);
-      fee=firstHour*firstPart+after*afterHour;
-    }
+    var firstPart=firstCount?1:Math.min(1,hours);
+    var tailHours=Math.max(0,hours-1);
+    var tailBill=ceilMode?Math.ceil(tailHours):tailHours;
+    var fee=firstHour*firstPart+afterHour*tailBill;
     if(capEnabled&&fee>cap)fee=cap;
-    details.push({label:label,hours:hours,billHours:billHours,fee:fee});
+    details.push({label:label,hours:hours,billHours:firstPart+tailBill,fee:fee});
     return fee;
   }
   for(var d=0;d<fullDays;d++){totalFee+=dayFee(24,'第 '+(d+1)+' 天（完整24h）');}
@@ -267,6 +261,8 @@ function calc(){
 
   var avgPerHour=totalHours>0?totalFee/totalHours:0;
   var capNote=capEnabled?'每日封顶 ¥'+cap.toFixed(2):'未设每日封顶';
+  var ruleNote=firstCount?'首小时按 1 小时价计（不足 1 小时也按首小时价）':'首小时按实际比例计（不足 1 小时按首小时价 × 实际小时）';
+  ruleNote+='；超出首小时部分'+(ceilMode?'不足 1 小时向上取整':'按实际小时计');
 
   const __g5='<div class="data-grid">'+
       '<div class="data-card"><div class="num">'+money(totalFee)+'</div><div class="label">总停车费</div></div>'+
@@ -274,7 +270,8 @@ function calc(){
       '<div class="data-card"><div class="num">'+money(avgPerHour)+'</div><div class="label">平均每小时</div></div>'+
       '<div class="data-card"><div class="num">'+(fullDays+(remaining>0?1:0))+'</div><div class="label">计费天数</div></div>'+
     '</div>'+
-    '<div class="tip-box tip-success">✅ '+capNote+'；总费用 '+money(totalFee)+'。</div>';document.getElementById('res').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+    '<div class="tip-box tip-success">'+capNote+'；总费用 '+money(totalFee)+'。</div>'+
+    '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">当前规则：'+ruleNote+'。实际以停车场公示计费规则为准。</p>';document.getElementById('res').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
 
   var html='<table><thead><tr><th>时段</th><th>实际时长(h)</th><th>计费时长(h)</th><th>费用</th></tr></thead><tbody>';
   details.forEach(function(it){
@@ -283,6 +280,7 @@ function calc(){
   html+='<tr style="font-weight:600;"><td colspan="3">合计</td><td>'+money(totalFee)+'</td></tr></tbody></table>';
   const __g6=html;document.getElementById('detailBox').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
 }
+
 function copyRes(){
   var t=document.getElementById('res').innerText;
   if(!t.trim()){ToolBox.showToast(i18nText() ,'warning');return;}

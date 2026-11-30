@@ -119,7 +119,7 @@
     <h2 data-zh="🏦 IRR試算表">Irr Table</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="輸入各期現金流，按不同折現率掃描NPV，精確定位內部收益率（NPV由正轉負的臨界點）">Irr Table - online utility on ToolBox.</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理與說明</div> <div class="formula-eq">折現率掃描：從起始利率按步長遞增到結束利率（步長 ≤ 0 時取 1，結束 &lt; 起始時按起始 + 步長），逐檔算 NPV；相鄰兩檔 NPV 變號（前一檔 &gt; 0 且當前 ≤ 0，或前一檔 &lt; 0 且當前 ≥ 0）時由線性插值求得過零點利率。精確 IRR 由線性插值 + 二分法求解 NPV = 0 的主解；判定：IRR ≥ 8% 收益較高、≥ 0% 收益一般、&lt; 0% 投資虧損；現金流少於兩期或 IRR 非數時提示無法計算</div>
+      <div class="formula-title">📐 工作原理與說明</div> <div class="formula-eq">折現率掃描：從起始利率按步長遞增到結束利率（步長 ≤ 0 時取 1，結束 &lt; 起始時按起始 + 步長），逐檔算 NPV；相鄰兩檔 NPV 變號（前一檔 &gt; 0 且當前 ≤ 0，或前一檔 &lt; 0 且當前 ≥ 0）時由線性插值求得過零點利率。數值近似 IRR 由線性插值 + 二分法在有限區間求解 NPV = 0 的候選根；不自動給出可行性或收益高低判定，需與資金成本/基準收益率對照。掃描步長有限、可能漏根；現金流多次變號時可能有多個數值解。現金流少於兩期、含空值或 IRR 非數時提示無法計算</div>
       <div class="formula-desc tb-bi"><span class="t-zh">輸入各期現金流，按不同折現率掃描NPV，精確定位內部收益率（NPV由正轉負的臨界點）。投資決策中通過掃描多個折現率下的淨現值，定位使 NPV 由正轉負的臨界點，即內部收益率。</span><span class="t-en">Internal rate of return worksheet</span></div>
     </div>
 
@@ -159,7 +159,7 @@
     </div>
 
     <div class="tip-box tip-info" style="margin-top:14px;">
-      <strong>原理</strong>：IRR 是使 NPV = 0 的折現率。掃描表中 NPV 由正變負（或由負變正）的相鄰兩行之間即為 IRR 所在區間，工具已用線性插值法精確計算。
+      <strong>原理</strong>：IRR 是使 NPV = 0 的折現率。掃描表中 NPV 由正變負（或由負變正）的相鄰兩行之間即為 IRR 所在區間，工具用線性插值與二分法近似求解，並顯示候選根的 NPV 殘差；有限步長可能漏掉極相近的根。
     </div>
   </div>
 
@@ -189,11 +189,11 @@
 <li>對比不同專案時，用同一組現金流繪製 NPV 隨折現率變化的試算表，直觀比較收益率高低。</li>
 <li>做專案可行性論證或融資方案比選時，將 IRR 與資金成本或基準收益率對照判斷是否達標。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">五年現金流試算內部收益率</div><div class="dd-ex-body">初始投資 −100000 元，第 1~5 年現金流 25000、30000、35000、30000、20000 元。折現率 8% 時 NPV≈12315 元（正），12% 時仍為 +1564 元（正），真實 IRR≈12.64%；本頁在 -99.9999%～1e7% 區間掃描 NPV 變號並用二分法細化，高於資金成本時方案可行。</div></div>
+<div class="dd-example"><div class="dd-ex-title">五年現金流試算內部收益率</div><div class="dd-ex-body">初始投資 −100000 元，第 1~5 年現金流 25000、30000、35000、30000、20000 元。折現率 8% 時 NPV≈12315 元（正），12% 時仍為 +1564 元（正），真實 IRR≈12.64%；本頁在 -99.9999%～1e7% 區間掃描 NPV 變號並用二分法近似求解，IRR 本身不代表可行，需與資金成本或基準收益率對照；有限步長可能漏根。</div></div>
 <h3>❓ 常見問題（FAQ）</h3>
 <dl class="dd-faq">
 <dt>IRR 和 NPV 應該看哪個？</dt><dd>NPV 直接給出絕對收益金額，IRR 給出相對收益率便於跨規模對比。互斥且規模差異大時優先看 NPV；單純評價收益率是否達標看 IRR。當現金流多次正負交替出現時 IRR 可能不唯一，應以 NPV 為主。</dd>
-<dt>試算表為什麼要掃描多個折現率？</dt><dd>IRR 定義為使 NPV 等於零的折現率，沒有通用解析解，需數值求解：本頁在 -99.9999%～1e7% 按對數間隔做有限步長掃描（約 2400 檔並對變號區間二級細分），再用二分法細化，因此負 IRR 與超高 IRR 也能覆蓋；現金流多次正負交替時可能有多個根，頁面僅列出掃描命中的根，不保證窮盡全部根（步長仍可能漏掉極相近的根），並以最接近 0% 的根為主解。</dd>
+<dt>試算表為什麼要掃描多個折現率？</dt><dd>IRR 定義為使 NPV 等於零的折現率，沒有通用解析解，需數值求解：本頁在 -99.9999%～1e7% 按對數間隔做有限步長掃描（約 2400 檔並對變號區間二級細分），再用二分法近似細化，因此負 IRR 與超高 IRR 也能覆蓋；現金流多次正負交替時可能有多個根，頁面僅列出掃描命中的根，不保證窮盡全部根（步長仍可能漏掉極相近的根），並以最接近 0% 的根作為顯示主解；主解不是唯一經濟收益率，多根時須結合現金流方向判斷。</dd>
 </dl>
 </div>
 </section>
@@ -241,6 +241,7 @@
 
 <script>
 var flows = [-100000, 25000, 30000, 35000, 30000, 20000];
+var __irrValid=false;
 
 function fmt(n){
   if(!isFinite(n)) return '--';
@@ -292,7 +293,7 @@ function calcIRR(){
       if(f1<f2){ b=m2; } else { a=m1; }
     }
     var m=(a+b)/2, fm=Math.abs(npvAt(m));
-    return fm<=Math.max(1e-9, scale*1e-10) ? m : null;
+    return fm<=Math.max(1e-14, scale*1e-13) ? m : null;
   }
   var prevR=Math.pow(10,x0)-1, prevV=npvAt(prevR);
   for(var i=1;i<=N;i++){
@@ -329,24 +330,36 @@ function renderList(){
   const __h0=flows.map(function(v,i){
     return '<div class="cf-row">'+
       '<div class="period">T'+i+'</div>'+
-      '<input type="number" value="'+v+'" step="any" oninput="updateFlow('+i+',this.value)" placeholder="金额" aria-label="金额">'+
+      '<input type="number" value="'+(isFinite(v)?v:'')+'" step="any" oninput="updateFlow('+i+',this.value)" placeholder="金额" aria-label="金额">'+
       '<button class="del" onclick="removeFlow('+i+')" aria-label="删除">×</button>'+
     '</div>';
   }).join('');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h0;
 }
 
-function updateFlow(i,val){ flows[i]=parseFloat(val)||0; renderTable(); }
+function updateFlow(i,val){ var raw=String(val==null?'':val).trim(); var v=raw===''?NaN:Number(raw); flows[i]=isFinite(v)?v:NaN; renderTable(); }
 function addFlow(){ flows.push(0); renderList(); renderTable(); }
 function removeFlow(i){ flows.splice(i,1); renderList(); renderTable(); }
 function clearFlows(){ flows=[0,0]; renderList(); renderTable(); }
 function loadDemo(){ flows=[-100000,25000,30000,35000,30000,20000]; renderList(); renderTable(); }
 
+function __irrFail(msg){
+  __irrValid=false;
+  document.getElementById('scanBody').innerHTML='<tr><td colspan="3" style="color:var(--danger);">'+msg+'</td></tr>';
+  document.getElementById('irrResult').innerHTML='<p style="color:var(--danger);">'+msg+'</p>';
+  document.getElementById('irr_tableTable').innerHTML='';
+  document.getElementById('irr_tableChart').innerHTML='';
+}
 function renderTable(){
   var body=document.getElementById('scanBody');
-  var start=parseFloat(document.getElementById('rateStart').value)||0;
-  var end=parseFloat(document.getElementById('rateEnd').value)||0;
-  var step=parseFloat(document.getElementById('rateStep').value)||1;
-  if(step<=0) step=1;
+  var rawStart=String(document.getElementById('rateStart').value||'').trim();
+  var rawEnd=String(document.getElementById('rateEnd').value||'').trim();
+  var rawStep=String(document.getElementById('rateStep').value||'').trim();
+  if(rawStart===''||rawEnd===''||rawStep===''){ __irrFail('请填写起始利率、结束利率和扫描步长。'); return; }
+  var start=Number(rawStart), end=Number(rawEnd), step=Number(rawStep);
+  if(!Number.isFinite(start)||!Number.isFinite(end)||!Number.isFinite(step)||step<=0){ __irrFail('起始/结束利率和步长须为有效数字，步长必须大于 0。'); return; }
+  if(start<-99.9999||end>1e7||start>1e7||end<-99.9999){ __irrFail('扫描利率须在 -99.9999% ～ 1e7% 之间。'); return; }
+  for(var __i=0;__i<flows.length;__i++){ if(!isFinite(flows[__i])){ __irrFail('第 T'+__i+' 期现金流为空或非法，请补齐后再计算；清空不等于 0。'); return; } }
+  __irrValid=true;
   if(end<start) end=start+step;
   var maxRows=2000, truncated=false;
   if((end-start)/step > maxRows-1){ end=start+step*(maxRows-1); truncated=true; }
@@ -354,7 +367,8 @@ function renderTable(){
   var rows=[];
   var crossRates=[];
   var prevRate=null, prevNpv=null;
-  for(var r=start;r<=end+1e-9;r+=step){
+  var guard=0;
+  for(var r=start; r<=end+1e-9 && guard<maxRows; guard++){
     var npv=calcNPV(r);
     rows.push({rate:r,npv:npv});
     if(prevRate!==null){
@@ -363,11 +377,14 @@ function renderTable(){
       }
     }
     prevRate=r; prevNpv=npv;
+    var next=r+step;
+    if(!(next>r)){ truncated=true; break; }
+    r=next;
   }
 
   const __h1=(truncated?'<p style="font-size:12px;color:var(--warning);">⚠ 扫描区间超过 2000 行，已截止到 '+end.toFixed(2)+'%，请增大步长。</p>':'')+rows.map(function(row){
     var cls=row.npv>=0?'pos':'neg';
-    var status=row.npv>0?'NPV > 0 可行':(row.npv<0?'NPV < 0 不可行':'NPV = 0');
+    var status=row.npv>0?'NPV > 0':(row.npv<0?'NPV < 0':'NPV = 0');
     var isZero=false;
     if(crossRates.length){
       var nearest=crossRates.reduce(function(a,b){return Math.abs(b-row.rate)<Math.abs(a-row.rate)?b:a;});
@@ -388,11 +405,12 @@ function renderTable(){
     var rootsPct=irr.roots.map(function(r){return r*100;});
     var principal=irr.roots.slice().sort(function(a,b){return Math.abs(a)-Math.abs(b);})[0]*100;
     var color=principal>=0?'var(--success)':'var(--danger)';
-    var verdict=principal>=8?'<span style="color:var(--success);">收益率较高</span>':(principal>=0?'<span style="color:var(--warning);">收益一般</span>':'<span style="color:var(--danger);">投资亏损</span>');
+    var residuals=irr.roots.map(function(r){return Math.abs(calcNPV(r*100));});
     var rootTxt=rootsPct.map(function(v){return v.toFixed(4)+'%';}).join('、');
-    const __h3='<p>精确 IRR（全区间扫描 + 二分法）：<strong style="font-size:20px;color:'+color+';">'+principal.toFixed(4)+'%</strong></p>'+
-      '<p>NPV = 0 对应折现率即内部收益率，'+verdict+'</p>'+
-      '<p style="font-size:12px;color:var(--text-muted);">共找到 '+irr.roots.length+' 个 NPV=0 的折现率：'+rootTxt+'；主解取最接近 0% 的根'+(irr.roots.length>1?'，多解时需结合现金流方向判断经济含义':'')+'。扫描区间内观察到的过零点 '+crossRates.length+' 个。</p>';
+    var residTxt=irr.roots.map(function(r,i){return rootsPct[i].toFixed(4)+'%：|NPV|≈'+residuals[i].toExponential(2);}).join('；');
+    var multi=irr.roots.length>1;
+    const __h3='<p>数值近似 IRR（有限区间扫描 + 二分法）：<strong style="font-size:20px;color:'+color+';">'+principal.toFixed(4)+'%</strong></p>'+
+      '<p style="font-size:12px;color:var(--text-muted);">共找到 '+irr.roots.length+' 个候选根：'+rootTxt+'（残差：'+residTxt+'）。主解仅为最接近 0% 的候选根，'+(multi?'现金流多次变号时存在多个数值解，不能把任一主解视为唯一经济收益率；':'')+'扫描区间为 -99.9999%～1e7%、步长有限，可能漏掉极相近的根；IRR 本身不代表项目可行，请与资金成本/基准收益率、期限和现金流方向对照后再判断。扫描区间内观察到的过零点 '+crossRates.length+' 个。</p>';
     if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){irrBox.innerHTML='<p style="color:var(--danger)">⚠ 计算结果包含无效值，请检查输入。</p>';return;}
     irrBox.innerHTML=__h3;
   }
@@ -554,6 +572,7 @@ function __irr_tableRender(keys,rk,en){
 }
 function __irr_tableExtras(){
     if (typeof TBKit === 'undefined') return;
+    if (!window.__irrValid) return;
     if (__irr_table_skip) return;
     var snap=__irr_tableSnap();
     var keys=Object.keys(snap);
@@ -609,6 +628,6 @@ else document.addEventListener('DOMContentLoaded', __irr_tableBoot);
 </script>
 
 
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"IRR 和 NPV 應該看哪個？","acceptedAnswer":{"@type":"Answer","text":"NPV 直接給出絕對收益金額，IRR 給出相對收益率便於跨規模對比。互斥且規模差異大時優先看 NPV；單純評價收益率是否達標看 IRR。當現金流多次正負交替出現時 IRR 可能不唯一，應以 NPV 為主。"}},{"@type":"Question","name":"試算表為什麼要掃描多個折現率？","acceptedAnswer":{"@type":"Answer","text":"IRR 定義為使 NPV 等於零的折現率，沒有通用解析解，需數值求解：本頁在 -99.9999%～1e7% 按對數間隔做有限步長掃描（約 2400 檔並對變號區間二級細分），再用二分法細化，因此負 IRR 與超高 IRR 也能覆蓋；現金流多次正負交替時可能有多個根，頁面僅列出掃描命中的根，不保證窮盡全部根（步長仍可能漏掉極相近的根），並以最接近 0% 的根為主解。"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"IRR 和 NPV 應該看哪個？","acceptedAnswer":{"@type":"Answer","text":"NPV 直接給出絕對收益金額，IRR 給出相對收益率便於跨規模對比。互斥且規模差異大時優先看 NPV；單純評價收益率是否達標看 IRR。當現金流多次正負交替出現時 IRR 可能不唯一，應以 NPV 為主。"}},{"@type":"Question","name":"試算表為什麼要掃描多個折現率？","acceptedAnswer":{"@type":"Answer","text":"IRR 定義為使 NPV 等於零的折現率，沒有通用解析解，需數值求解：本頁在 -99.9999%～1e7% 按對數間隔做有限步長掃描（約 2400 檔並對變號區間二級細分），再用二分法近似細化，因此負 IRR 與超高 IRR 也能覆蓋；現金流多次正負交替時可能有多個根，頁面僅列出掃描命中的根，不保證窮盡全部根（步長仍可能漏掉極相近的根），並以最接近 0% 的根作為顯示主解；主解不是唯一經濟收益率，多根時須結合現金流方向判斷。"}}]}</script>
 </body>
 </html>

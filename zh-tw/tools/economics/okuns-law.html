@@ -107,7 +107,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="實際 GDP 增長率與潛在增長率之差對失業率變化的影響。">Apply Okun's law to relate the unemployment-rate gap to the output growth gap: Δu ≈ −½(growth gap).</p>
     <div class="formula-box">
       <div class="formula-title">📐 計算公式</div>
-      <div class="formula-eq">奧肯定律（本頁程式碼口徑）：Δu = −0.5×(g−g*)（百分點，g 實際 GDP 增速%、g* 潛在增速%、0.5 為奧肯係數）；聯動量：增長缺口 = g−g*、幅值 = |Δu|、相對增長缺口 = (g−g*)÷(|g*|||1)×100（%，g* 為 0 時分母按 1 兜底）。校驗：無強校驗，空值按 0 兜底。判據：無固定分級，實際增速低於潛在增速 2 個百分點失業率約升 1 個百分點。</div>
+      <div class="formula-eq">奧肯定律：Δu = −β × (g − g*)，β 由使用者輸入（0–3，常用 0.5），g 為實際增速、g* 為潛在增速（%）；增長缺口 = g−g*；相對增長缺口 = (g−g*)/g*×100%，僅當 g* &gt;0 時計算。校驗：β 須在 0–3，潛在增速須 &gt;0。判據：結果為百分點，不構成失業預測。</div>
       <p class="formula-desc">實際 GDP 增長率與潛在增長率之差對失業率變化的影響。</p>
     </div>
 
@@ -121,6 +121,7 @@
         <input type="number" id="gp" value="3" step="0.1" placeholder="如 3">
       </div>
     </div>
+    <div class="input-row"><div><label for="beta">奧肯係數 β（每 1% 產出缺口對應失業率變化，常用 0.5）</label><input type="number" id="beta" value="0.5" min="0" max="3" step="0.01" placeholder="如 0.5"></div></div>
 
     <div id="okuns_lawPresets"></div>
 
@@ -198,14 +199,15 @@ function num(id){const v=parseFloat(document.getElementById(id).value);return is
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 /* TOOLBOX-REQ-GUARD */function __tbReq(ids,names){for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);var v=el?el.value:'';if(v===''||v==null||!isFinite(parseFloat(v))){ToolBox.setResult('result','<p class="tip-error">请填写「'+names[i]+'」后再计算。</p>');return false;}}return true;}
 function calcTool(){
-   if(!__tbReq(['g','gp'],['实际 GDP 增长率','潜在增长率']))return;
-            const g = num('g'), gp = num('gp');
-            const du = -0.5 * (g - gp);
+   if(!__tbReq(['g','gp','beta'],['实际 GDP 增长率','潜在增长率','奥肯系数 β']))return;
+            const g = num('g'), gp = num('gp'), beta = num('beta');
+            if(!(beta>=0&&beta<=3)){ToolBox.setResult('result','<div class="tip-box tip-error">奥肯系数 β 须在 0–3 之间。</div>');return;}
+            const du = -beta * (g - gp);
             const __g1=dataGrid([
                 [du.toFixed(2), '失业率变化 Δu (百分点)'],
                 [(g - gp).toFixed(2), '增长缺口'],
                 [Math.abs(du).toFixed(2), '失业率变化幅值 (百分点)'],
-                [((g-gp)/(Math.abs(gp)||1)*100).toFixed(3), '相对增长缺口 (%)']
+                [gp===0?'不可计算（潜在增长率为 0）':((g-gp)/Math.abs(gp)*100).toFixed(3), '相对增长缺口 (%)']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('g').value = '4';
@@ -227,7 +229,7 @@ function __okuns_lawExtras(){
             ['失业率变化 Δu (百分点)', du.toFixed(2)],
             ['增长缺口', (g - gp).toFixed(2)],
             ['失业率变化幅值 (百分点)', Math.abs(du).toFixed(2)],
-            ['相对增长缺口 (%)', ((g-gp)/(Math.abs(gp)||1)*100).toFixed(3)],
+            ['相对增长缺口 (%)', gp===0?'不可计算':((g-gp)/Math.abs(gp)*100).toFixed(3)],
         ]
     });
     TBKit.history.record({g:__okuns_lawRaw('g'), gp:__okuns_lawRaw('gp'), du:du});

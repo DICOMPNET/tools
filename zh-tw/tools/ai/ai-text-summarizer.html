@@ -113,7 +113,7 @@
 
   <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
     <h2 data-zh="#️⃣ AI 文本摘要">#️⃣ AI Text Summarizer</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="基於 TextRank 演算法的中文文本自動摘要，純前端實現">Extract the key sentences from Chinese text with TextRank, entirely in the browser. Nothing is uploaded.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="基於 TextRank 的中英文文本自動摘要，純前端實現">Extract the key sentences from Chinese text with TextRank, entirely in the browser. Nothing is uploaded.</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理與說明</div> <div class="formula-eq">TextRank：句子數不超過目標句數時直接全取（得分記 1）。相似度 = 兩句分詞集合的交集大小 ÷ √(集合1大小 × 集合2大小)，任一集合為空取 0；以此為權重建對稱矩陣（自身為 0）。迭代 50 輪、阻尼係數 d = 0.85，每句新得分 = 1 − d + d × Σ(指向該句的相似度 ÷ 該鄰居出度之和 × 鄰居上輪得分)，初值全為 1。按得分降序取前 N 句後，再按原句序輸出。壓縮比 = 摘要句數 ÷ 原句數 × 100%；原文少於 50 字時不計算</div>
   <p class="formula-desc">本工具基於 TextRank 演算法在瀏覽器本地對句子構圖（句間相似度為邊、按重要度排序）抽取關鍵句生成摘要；純前端執行，文本不上傳伺服器。</p>
@@ -256,8 +256,19 @@ function splitWords(text) {
 
 // 句子切分
 function splitSentences(text) {
-  // 保留所有非空句（含 ≤5 字短句）；原 >5 会在全短句文本上得 0 句、压缩比 0/0=NaN
-  return text.split(/(?<=[。！？；\n])/g).filter(s => s.trim().length > 0);
+  const raw = String(text || '');
+  // 先保护小数点和常见缩写，避免它们被当成句界（中英混排同样适用）
+  const masked = raw.replace(/\b(Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|vs|etc|e\.g|i\.e|U\.S|No)\./gi, '$1\u0001')
+    .replace(/(\d)\.(\d)/g, '$1\u0002$2');
+  let parts = null;
+  try {
+    if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+      const seg = new Intl.Segmenter('zh', { granularity: 'sentence' });
+      parts = Array.from(seg.segment(masked), x => x.segment);
+    }
+  } catch (e) { parts = null; }
+  if (!parts) parts = masked.split(/(?<=[。！？；.!?])|\n+/g);
+  return parts.map(s => s.replace(/\u0001/g, '.').replace(/\u0002/g, '.').trim()).filter(s => s.length > 0);
 }
 
 // 计算句子相似度（基于共同词）
@@ -277,7 +288,7 @@ function textrank(text, topN) {
   if (sentences.length <= topN) return sentences.map((s, i) => ({ text: s, score: 1, index: i }));
 
   const n = sentences.length;
-  // 相似度矩阵
+  // 相似度矩阵 + 预计算每行出度，避免每轮 O(n³) 重复求和
   const sim = [];
   for (let i = 0; i < n; i++) {
     sim.push(new Array(n).fill(0));
@@ -285,6 +296,7 @@ function textrank(text, topN) {
       if (i !== j) sim[i][j] = sentenceSimilarity(sentences[i], sentences[j]);
     }
   }
+  const outSum = sim.map(row => row.reduce((a, b) => a + b, 0));
   // TextRank 迭代
   const d = 0.85, maxIter = 50;
   let score = new Array(n).fill(1.0);
@@ -293,10 +305,8 @@ function textrank(text, topN) {
     for (let i = 0; i < n; i++) {
       let sum = 0;
       for (let j = 0; j < n; j++) {
-        if (i !== j && sim[j][i] > 0) {
-          let outSum = 0;
-          for (let k = 0; k < n; k++) if (k !== j) outSum += sim[j][k];
-          if (outSum > 0) sum += sim[j][i] / outSum * score[j];
+        if (i !== j && sim[j][i] > 0 && outSum[j] > 0) {
+          sum += sim[j][i] / outSum[j] * score[j];
         }
       }
       newScore[i] = 1 - d + d * sum;
@@ -324,10 +334,14 @@ function keywords(text, k = 10) {
 }
 
 function summarize() {
-  const text = document.getElementById('input').value.trim();
+  let text = document.getElementById('input').value.trim();
   if (text.length < 50) {
     ToolBox.showToast(i18nText('toast.msg897'), 'warn');
     return;
+  }
+  if (text.length > 120000) {
+    text = text.slice(0, 120000);
+    ToolBox.showToast('文本超过 120,000 字符，仅分析前 120,000 字符', 'warn');
   }
   const n = +document.getElementById('ratio').value;
   const result = textrank(text, n);
@@ -396,7 +410,7 @@ ToolBox.initToolTheme();
 
 function __tzT(id){var e=document.getElementById(id);return e?(e.value||''):'';}
 function __tzR(id){var e=document.getElementById(id);return e?(e.innerText||e.textContent||''):'';}
-function __tzSent(t){return String(t||'').split(/[。！？.!?\n]+/).filter(function(s){return s.trim();}).length;}
+function __tzSent(t){return (typeof splitSentences==='function')?splitSentences(t).length:String(t||'').split(/[。！？.!?\n]+/).filter(function(s){return s.trim();}).length;}
 function __tzL(en,zh){return (typeof TBKit!=='undefined'&&TBKit.util.isEn())?en:zh;}
 
 function __tzPresets(){

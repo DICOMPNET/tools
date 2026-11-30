@@ -181,6 +181,7 @@
   return __r;
 }
 function __tbInputGuardCore(_ids,_labels){
+  _ids=_ids||[];_labels=_labels||[];
   var __TPL='请填写「%s」后再计算。';
   var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
   var _vals=[],_firstBad=-1;
@@ -242,11 +243,18 @@ function setInvalid(el,inv){if(!el)return;if(inv){el.classList.add('input-error'
 function dc(n,l){return '<div class="data-card"><div class="num">'+n+'</div><div class="label">'+l+'</div></div>';}
 function calc(){
     var __ig=__tbInputGuard(['weight', 'sets', 'reps', 'weeks'],["当前重量（kg）", "组数", "次数", "计划周数"]);if(__ig){const __g1=__ig;ToolBox.setResult("res",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-var w0=num('weight'),sets=num('sets'),reps=num('reps'),weeks=Math.min(num('weeks'),1000);
+var w0=num('weight'),sets=num('sets'),reps=num('reps'),weeks=num('weeks');
+  var invalid=(!isFinite(w0)||w0<1||w0>500||!Number.isInteger(sets)||sets<1||sets>20||!Number.isInteger(reps)||reps<1||reps>50||!Number.isInteger(weeks)||weeks<1||weeks>16);
   setInvalid(document.getElementById('weight'),w0<1||w0>500);
-  setInvalid(document.getElementById('sets'),sets<1||sets>20);
-  setInvalid(document.getElementById('reps'),reps<1||reps>50);
-  setInvalid(document.getElementById('weeks'),weeks<1||weeks>16);
+  setInvalid(document.getElementById('sets'),!Number.isInteger(sets)||sets<1||sets>20);
+  setInvalid(document.getElementById('reps'),!Number.isInteger(reps)||reps<1||reps>50);
+  setInvalid(document.getElementById('weeks'),!Number.isInteger(weeks)||weeks<1||weeks>16);
+  if(invalid){
+    lastResult='';
+    document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请输入有效重量（1–500 kg）、组数（1–20 整数）、次数（1–50 整数）与周数（1–16 整数）。</p>';
+    ['loadTable','loadDiff','loadChart','loadHist'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+    return;
+  }
   var rate=0.025;
   var rows=[],cur=w0,totalVol=0;
   for(var wk=1;wk<=weeks;wk++){
@@ -279,7 +287,7 @@ var w0=num('weight'),sets=num('sets'),reps=num('reps'),weeks=Math.min(num('weeks
 function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
 function resetAll(){document.getElementById('weight').value=60;document.getElementById('sets').value=4;document.getElementById('reps').value=8;document.getElementById('weeks').value=8;HIST_IDS.forEach(function(id){setInvalid(document.getElementById(id),false);});calc();ToolBox.showToast(i18nText(),'info');}
 function snap(){var o={};HIST_IDS.forEach(function(id){o[id]=val(id);});return o;}
-function applySnap(o){HIST_IDS.forEach(function(id){var el=document.getElementById(id);if(el&&o[id]!==undefined)el.value=o[id];});}
+function applySnap(o){o=o||{};HIST_IDS.forEach(function(id){var el=document.getElementById(id);if(el&&o[id]!==undefined)el.value=o[id];});}
 function sumStr(){return val('weight')+'kg '+val('sets')+'×'+val('reps')+' '+val('weeks')+'周';}
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_overload';}}
 function saveHistory(){try{var w=num('weight'),s=num('sets'),r=num('reps'),wk=num('weeks');if(w<1||w>500||s<1||s>20||r<1||r>50||wk<1||wk>16)return;var list=JSON.parse(localStorage.getItem(historyKey())||'[]');list.unshift({snap:snap(),label:sumStr(),time:new Date().toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit'})});if(list.length>8)list=list.slice(0,8);localStorage.setItem(historyKey(),JSON.stringify(list));renderHistory();}catch(e){}}

@@ -197,9 +197,11 @@ function renderLoadList(){
   var box=document.getElementById('loadList');
   if(loads.length===0){box.innerHTML='<div class="history-empty">暂无用电器</div>';return;}
   var html='<table style="margin-top:4px;"><thead><tr><th>用电器</th><th>电流(A)</th><th>功率(W)</th><th>操作</th></tr></thead><tbody>';
-  var voltage=parseFloat(document.getElementById('voltage').value)||14.4;
+  var voltageRaw=String((document.getElementById('voltage')||{}).value||'').trim();
+  var voltage=parseFloat(voltageRaw);
+  var voltageOk=voltageRaw!==''&&Number.isFinite(voltage)&&voltage>0;
   loads.forEach(function(l,i){
-    html+='<tr><td>'+ToolBox.escHtml(l.name)+'</td><td>'+l.current.toFixed(1)+'</td><td>'+(l.current*voltage).toFixed(0)+'</td><td><button class="btn danger" type="button" style="padding:4px 10px;font-size:12px;" onclick="removeLoad('+i+')">删除</button></td></tr>';
+    html+='<tr><td>'+ToolBox.escHtml(l.name)+'</td><td>'+l.current.toFixed(1)+'</td><td>'+(voltageOk?(l.current*voltage).toFixed(0):'—')+'</td><td><button class="btn danger" type="button" style="padding:4px 10px;font-size:12px;" onclick="removeLoad('+i+')">删除</button></td></tr>';
   });
   html+='</tbody></table>';
   const __g2=html;box.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
@@ -223,10 +225,20 @@ function removeLoad(idx){
   calc();
 }
 function calc(){
+  lastResult='';
   var altEl=document.getElementById('altCurrent'),volEl=document.getElementById('voltage'),chgEl=document.getElementById('chargeCurrent');
   var altCurrent=parseFloat(altEl.value)||0;
-  var voltage=parseFloat(volEl.value)||14.4;
-  var chargeCurrent=parseFloat(chgEl.value)||0;
+  var voltageRaw=String(volEl.value||'').trim();
+  var voltage=parseFloat(voltageRaw);
+  var chargeRaw=String(chgEl.value||'').trim();
+  var chargeCurrent=parseFloat(chargeRaw);
+  if(voltageRaw===''||!Number.isFinite(voltage)||voltage<=0){
+    setInvalid(volEl,true);renderLoadList();var __v1V=document.getElementById('res');if(__v1V)__v1V.innerHTML='<div class="safe-sub">系统电压缺失或无效，用电器功率表暂不显示瓦数，也不生成总功率与负载结论。</div>';return;
+  }else{setInvalid(volEl,false);}
+  if(chargeRaw===''||!Number.isFinite(chargeCurrent)||chargeCurrent<0){
+    setInvalid(chgEl,true);renderLoadList();var __v1C=document.getElementById('res');if(__v1C)__v1C.innerHTML='<div class="safe-sub">电池充电电流缺失或为负值；缺失不能按 0 A 计算，负电流会虚增余量。请填写 0 或正数后再评估。</div>';return;
+  }else{setInvalid(chgEl,false);}
+  renderLoadList();
   if(isNaN(altCurrent)||altCurrent<=0){setInvalid(altEl,true);var __v1R=document.getElementById('res');if(__v1R)__v1R.innerHTML='';ToolBox.showToast('请输入有效的发电机额定电流（须 > 0）','error');return;}else{setInvalid(altEl,false);}
   var loadCurrent=loads.reduce(function(s,l){return s+l.current;},0);
   var totalCurrent=loadCurrent+chargeCurrent;
@@ -280,7 +292,7 @@ function saveHistory(altCurrent,voltage,chargeCurrent,loadCurrent,loadRate,balan
   try{
     var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
     var now=new Date();
-    list.unshift({altCurrent:altCurrent,voltage:voltage,chargeCurrent:chargeCurrent,loadCurrent:loadCurrent.toFixed(1),loadRate:loadRate.toFixed(0),status:balanceText,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit'})});
+    list.unshift({altCurrent:altCurrent,voltage:voltage,chargeCurrent:chargeCurrent,loadCurrent:loadCurrent.toFixed(1),loadRate:loadRate.toFixed(0),status:balanceText,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit'}),loads:loads.map(function(l){return {name:l.name,current:l.current};})});
     if(list.length>8)list=list.slice(0,8);
     localStorage.setItem(historyKey(),JSON.stringify(list));
     renderHistory();
@@ -309,8 +321,16 @@ function restoreHistory(idx){
     document.getElementById('altCurrent').value=h.altCurrent;
     document.getElementById('voltage').value=h.voltage;
     document.getElementById('chargeCurrent').value=h.chargeCurrent;
-    calc();
-    ToolBox.showToast(i18nText('toast.history_restored'),'info');
+    if(Array.isArray(h.loads)){
+      loads=h.loads.map(function(l){return {name:String(l.name||'用电器'),current:Number(l.current)||0};});
+      renderLoadList();
+      calc();
+      ToolBox.showToast(i18nText('toast.history_restored'),'info');
+    }else{
+      lastResult='';
+      document.getElementById('res').innerHTML='<div class="safe-sub">该历史记录为旧版本，未保存用电器明细，无法完整恢复原负载；已恢复额定电流、电压与充电电流，请核对用电器列表后重新计算。</div>';
+      ToolBox.showToast('旧记录缺少用电器明细，未完整恢复','warning');
+    }
   }catch(e){}
 }
 function clearHistory(){try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText('toast.history_cleared'),'info');}catch(e){}}
@@ -495,7 +515,7 @@ else document.addEventListener('DOMContentLoaded', __voltage_1Boot);
     </a>
     <a href="/zh-tw/tools/automotive/calc-2.html" class="related-tool-card">
       <span class="rt-icon">⚡</span>
-      <span class="rt-info"><span class="rt-name">發動機功率/扭矩換算</span><span class="rt-desc">根據功率、扭矩與轉速之間的物理關係進行換算，支援 kW 與 PS（公制馬力）互轉</span></span>
+      <span class="rt-info"><span class="rt-name">發動機功率/扭矩換算</span><span class="rt-desc">以 kW 為功率輸入，換算 PS/hp；也可由扭矩與轉速計算功率或由功率反推扭矩。</span></span>
     </a>
     <a href="/zh-tw/tools/automotive/calc-3.html" class="related-tool-card">
       <span class="rt-icon">🚗</span>
@@ -503,11 +523,11 @@ else document.addEventListener('DOMContentLoaded', __voltage_1Boot);
     </a>
     <a href="/zh-tw/tools/automotive/transport-calculator.html" class="related-tool-card">
       <span class="rt-icon">🚚</span>
-      <span class="rt-info"><span class="rt-name">交通物流計算器</span><span class="rt-desc">涵蓋剎車距離、油耗成本、貨物換算、燃油效率、行駛時間、輪胎尺寸等多種交通物流常用計算</span></span>
+      <span class="rt-info"><span class="rt-name">交通物流計算器</span><span class="rt-desc">按里程、油耗、載重/裝載率或貨物重量拆分燃油噸公里成本，並可錄入其他成本檢視總成本；</span></span>
     </a>
     <a href="/zh-tw/tools/automotive/oil-change.html" class="related-tool-card">
       <span class="rt-icon">⏱️</span>
-      <span class="rt-info"><span class="rt-name">汽車保養週期計算器</span><span class="rt-desc">估算機油機濾空濾變速箱油等保養間隔與費用參考，輔助養車規劃</span></span>
+      <span class="rt-info"><span class="rt-name">汽車保養週期計算器</span><span class="rt-desc">估算機油機濾空濾變速箱油等專案的更換里程與時間間隔，輔助養車規劃；本頁不提供保養費用或報價</span></span>
     </a>
     <a href="/zh-tw/tools/automotive/time-maintenance.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>

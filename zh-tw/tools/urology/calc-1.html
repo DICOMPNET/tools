@@ -65,7 +65,7 @@
 
 <script src="../../../js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"分級標準？","acceptedAnswer":{"@type":"Answer","text":"0-7 輕度、8-19 中度、20-35 重度；QoL≥4 或總分≥20 建議積極干預。"}},{"@type":"Question","name":"IPSS 高分一定就是攝護腺增生嗎？","acceptedAnswer":{"@type":"Answer","text":"不一定。IPSS 衡量的是下尿路症狀嚴重程度，尿道狹窄、膀胱過度活動、糖尿病膀胱、服用抗膽鹼藥或利尿劑都會推高分值。需結合病史、直腸指檢、殘餘尿與尿流率鑑別後再定治療方案。"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"本頁分層口徑？","acceptedAnswer":{"@type":"Answer","text":"0–7 記為低、8–19 記為中度、20–35 記為高；僅為本次自評分層，不診斷攝護腺增生，也不據此決定治療。"}},{"@type":"Question","name":"IPSS 高分一定是攝護腺增生嗎？","acceptedAnswer":{"@type":"Answer","text":"不一定。IPSS 只衡量下尿路症狀，尿道狹窄、膀胱過度活動、藥物等均可影響分值；需由專科結合病史與檢查判斷。"}}]}</script>
 
 <script src="../../../js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
@@ -116,6 +116,7 @@
     <div class="ipss-item" style="background:rgba(59,130,246,0.06);border-color:rgba(59,130,246,0.15);">
       <label for="qol">生活質量評分（QoL，不計入 IPSS）</label>
       <select id="qol" onchange="calc()">
+        <option value="" selected>未作答</option>
         <option value="0">0 非常滿意</option>
         <option value="1">1 滿意</option>
         <option value="2">2 多數滿意</option>
@@ -171,11 +172,11 @@
   <div class="related-tools-grid">
     <a href="/zh-tw/tools/urology/urine-flow-rate.html" class="related-tool-card">
       <span class="rt-icon">📚</span>
-      <span class="rt-info"><span class="rt-name">尿流率(Qmax)正常參考器</span><span class="rt-desc">輸入最大尿流率 Qmax 與排尿量，結合性別評估排尿功能與下尿路梗阻風險，輔助泌尿篩查</span></span>
+      <span class="rt-info"><span class="rt-name">尿流率(Qmax)參考分層</span><span class="rt-desc">輸入最大尿流率 Qmax 與排尿量，按性別給出本頁參考分層，不診斷排尿功能障礙或梗阻</span></span>
     </a>
     <a href="/zh-tw/tools/urology/urethral-stricture.html" class="related-tool-card">
-      <span class="rt-icon">🩺</span>
-      <span class="rt-info"><span class="rt-name">尿道狹窄(尿流率)預判器</span><span class="rt-desc">輸入最大尿流率、平均尿流率等尿流率曲線引數，預判尿道狹窄可能性及梗阻程度分級，輔助攝護腺增生或狹窄的…</span></span>
+      <span class="rt-icon">📋</span>
+      <span class="rt-info"><span class="rt-name">尿道狹窄(尿流率)評分描述</span><span class="rt-desc">輸入最大尿流率、平均尿流率與曲線形態，按本頁評分描述尿流特徵，不診斷尿道狹窄，也不替代造影或尿道鏡</span></span>
     </a>
     <a href="/zh-tw/tools/urology/residual-urine.html" class="related-tool-card">
       <span class="rt-icon">🚻</span>
@@ -209,7 +210,8 @@ const questions = [
 
 function renderItems(){
   const container = document.getElementById('items');
-  const opts = [
+  const freqOpts = [
+    {v:'',t:'未作答'},
     {v:0,t:'0 没有'},
     {v:1,t:'1 少于 1/5'},
     {v:2,t:'2 少于 1/2'},
@@ -217,14 +219,26 @@ function renderItems(){
     {v:4,t:'4 多于 1/2'},
     {v:5,t:'5 几乎总是'}
   ];
-  const __g1=questions.map((q, i) => `
+  const noctOpts = [
+    {v:'',t:'未作答'},
+    {v:0,t:'0 次'},
+    {v:1,t:'1 次'},
+    {v:2,t:'2 次'},
+    {v:3,t:'3 次'},
+    {v:4,t:'4 次'},
+    {v:5,t:'5 次及以上'}
+  ];
+  const __g1=questions.map((q, i) => {
+    const opts=(i===6?noctOpts:freqOpts);
+    return `
     <div class="ipss-item">
       <label for="q${i}">${q}</label>
       <select id="q${i}" onchange="calc()">
-        ${opts.map(o => `<option value="${o.v}">${o.t}</option>`).join('')}
+        ${opts.map(o => `<option value="${o.v}"${o.v===''?' selected':''}>${o.t}</option>`).join('')}
       </select>
     </div>
-  `).join('');container.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  `;
+  }).join('');container.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
 function loadState(){
@@ -249,29 +263,41 @@ function saveState(){
 }
 
 function classify(score){
-  if(score <= 7) return {level:'轻度症状', cls:'grade-excellent'};
-  if(score <= 19) return {level:'中度症状', cls:'grade-pass'};
-  return {level:'重度症状', cls:'grade-fail'};
+  if(score <= 7) return {level:'轻度症状（本页分层）', cls:'grade-excellent'};
+  if(score <= 19) return {level:'中度症状（本页分层）', cls:'grade-pass'};
+  return {level:'重度症状（本页分层）', cls:'grade-fail'};
 }
 
 function calc(){
-  let score = 0;
+  let score = 0, answered = 0;
   for(let i=0;i<7;i++){
-    const v = parseInt(document.getElementById('q'+i).value, 10);
-    score += isNaN(v) ? 0 : v;
+    const raw = String(document.getElementById('q'+i).value).trim();
+    if(raw==='') continue;
+    score += parseInt(raw, 10); answered++;
+  }
+  if(answered < 7){
+    document.getElementById('result').innerHTML='<p style="color:var(--warning);">请完成 7 个症状问题后再计算；当前 '+answered+'/7 题已作答，未作答不按 0 分处理。</p>';
+    return;
   }
   const c = classify(score);
   saveState();
+  const qolRaw=String(document.getElementById('qol').value).trim();
+  const qolText=qolRaw===''?'未作答':'QoL '+qolRaw+' 分（不计入 IPSS 总分）';
+  let note;
+  if(score<=7) note='本页分层为轻度（0–7），不能替代临床诊断；是否干预取决于症状困扰、并发症与患者意愿。';
+  else if(score<=19) note='本页分层为中度（8–19），建议专科评估症状、尿流率、残余尿与并发症；具体治疗由医生决定。';
+  else note='本页分层为重度（20–35），建议专科评估；本页不提供具体药物或手术建议。';
   const __g2=`
     <p>IPSS 总分：<strong style="font-size:20px;">${score}</strong> 分（0-35 分）</p>
     <p>症状程度：<span class="grade-tag ${c.cls}">${c.level}</span></p>
-    <p style="font-size:13px;color:var(--text-light)">${score <= 7 ? '建议观察与生活方式干预。' : score <= 19 ? '建议泌尿科就诊，评估药物或进一步检查。' : '建议尽快泌尿科就诊，可能需要进一步评估与治疗。'}</p>
+    <p style="font-size:13px;color:var(--text-light)">${note}</p>
+    <p style="font-size:13px;color:var(--text-light)">生活质量：${qolText}</p>
   `;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 
 function resetForm(){
-  for(let i=0;i<7;i++) document.getElementById('q'+i).value = '0';
-  document.getElementById('qol').value = '0';
+  for(let i=0;i<7;i++) document.getElementById('q'+i).value = '';
+  document.getElementById('qol').value = '';
   document.getElementById('result').innerHTML='';
   saveState();
 }
@@ -427,19 +453,19 @@ else document.addEventListener('DOMContentLoaded', __calc_1Boot);
 </style>
 <section class="deep-dive" data-deep-dive="1">
 <div class="card">
-<h2>📚 深度解析：IPSS 國際攝護腺症狀評分</h2>
+<h2>📚 深度解析：IPSS 症狀總分與 QoL 記錄</h2>
 <h3>💡 常見使用場景</h3>
 <ul class="dd-list">
-<li>BPH 篩查</li>
-<li>藥物療效隨訪</li>
-<li>術前評估</li>
+<li>症狀自評</li>
+<li>隨訪記錄</li>
+<li>研究記錄</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">IPSS 19 分</div><div class="dd-ex-body">7 項症狀合計 19（中度 8-19）、生活質量 3 分，總 22/35，提示中度下尿路症狀，建議 α 阻斷劑治療並隨訪尿流率。</div></div>
-<div class="dd-example"><div class="dd-ex-title">IPSS 7 分</div><div class="dd-ex-body">合計 7（輕度 0-7）、QoL 1，總 8/35，輕度症狀，生活方式指導即可。</div></div>
+<div class="dd-example"><div class="dd-ex-title">總分 19、QoL 3</div><div class="dd-ex-body">7 項合計 19，按本頁分層屬中度；QoL 3 單獨記錄，不計入總分。</div></div>
+<div class="dd-example"><div class="dd-ex-title">總分 7、QoL 1</div><div class="dd-ex-body">7 項合計 7，按本頁分層屬低；QoL 1 單獨記錄。</div></div>
 <h3>❓ 常見問題（FAQ）</h3>
 <dl class="dd-faq">
-<dt>分級標準？</dt><dd>0-7 輕度、8-19 中度、20-35 重度；QoL≥4 或總分≥20 建議積極干預。</dd>
-<dt>IPSS 高分一定就是攝護腺增生嗎？</dt><dd>不一定。IPSS 衡量的是下尿路症狀嚴重程度，尿道狹窄、膀胱過度活動、糖尿病膀胱、服用抗膽鹼藥或利尿劑都會推高分值。需結合病史、直腸指檢、殘餘尿與尿流率鑑別後再定治療方案。</dd>
+<dt>本頁分層口徑？</dt><dd>0–7 記為低、8–19 記為中度、20–35 記為高；僅為本次自評分層，不診斷攝護腺增生，也不據此決定治療。</dd>
+<dt>IPSS 高分一定是攝護腺增生嗎？</dt><dd>不一定。IPSS 只衡量下尿路症狀，尿道狹窄、膀胱過度活動、藥物等均可影響分值；需由專科結合病史與檢查判斷。</dd>
 </dl>
 </div>
 </section>

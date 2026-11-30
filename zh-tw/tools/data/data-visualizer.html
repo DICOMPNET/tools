@@ -78,7 +78,7 @@
 
 <script src="../../../js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"支援哪些圖？","acceptedAnswer":{"@type":"Answer","text":"內建直方圖、箱線圖、熱力圖等常見統計圖；具體以頁面可選型別為準，均為本地渲染。"}},{"@type":"Question","name":"組距怎麼選？","acceptedAnswer":{"@type":"Answer","text":"可手動設定組距與邊界；組距過小噪聲多、過大掩蓋結構，建議結合樣本量多試幾檔。"}},{"@type":"Question","name":"熱力圖怎麼看？","acceptedAnswer":{"@type":"Answer","text":"顏色越深通常代表數值越大（或相關性越強），具體對映以頁面圖例為準；僅作探索性參考。"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"箱線圖須線是計算邊界嗎？","acceptedAnswer":{"@type":"Answer","text":"不是。須線取 1.5 IQR 圍欄內最遠的實際觀測值；圍欄外的觀測值單獨用紅點標出，不會被須線吞掉。"}},{"@type":"Question","name":"熱力圖裡的白色格子是什麼？","acceptedAnswer":{"@type":"Answer","text":"表示該格沒有資料，不是 0。真實 0 用淺灰顯示；負值為藍色、正值為紅色，圖例會區分負值、0、正值與無資料。"}},{"@type":"Question","name":"所有數值都一樣還能畫直方圖嗎？","acceptedAnswer":{"@type":"Answer","text":"可以，會合併為一個分組並顯示全部樣本頻數，同時提示組距為 0，不再產生 0/0 的無效結果。"}}]}</script>
 <meta property="og:site_name" content="ToolBox">
 <!-- TOOLBOX-HREFLANG -->
 <link rel="alternate" hreflang="zh-CN" href="https://tools.dicomp.net/tools/data/data-visualizer.html">
@@ -166,15 +166,15 @@
 <h3>💡 常見使用場景</h3>
 <ul class="dd-list">
 <li>分佈初探：把一批樣本畫成直方圖，快速判斷集中趨勢與偏態，輔助後續統計選型。</li>
-<li>離群識別：用箱線圖檢視各分組的<a class="term-link" href="/zh-tw/tools/science/median-calculator.html">中位數</a>與四分位距，定位異常高低的離群樣本。</li>
-<li>相關觀察：用熱力圖呈現變數間相關強度，初步發現強相關維度以便深挖。</li>
+<li>離群識別：箱線圖須線為 1.5 IQR 圍欄內最遠實際觀測值，圍欄外觀測值以紅點標出。</li>
+<li>缺失觀察：熱力圖缺失格保持空白虛線框，不與真實 0 混淆。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">成績分佈直方圖</div><div class="dd-ex-body">匯入 200 條分數，選擇直方圖並設組距 10，工具顯示 60–70、70–80 等區間頻數，直觀看出峰值集中在 80 分段。</div></div>
+<div class="dd-example"><div class="dd-ex-title">成績分佈直方圖</div><div class="dd-ex-body">匯入 200 條分數並設組數，工具按區間顯示頻數；若所有分數相同（如 5,5,5），會合併為單一分組並提示，而不是出現 NaN 或空白圖。</div></div>
 <h3>❓ 常見問題（FAQ）</h3>
 <dl class="dd-faq">
-<dt>支援哪些圖？</dt><dd>內建直方圖、箱線圖、熱力圖等常見統計圖；具體以頁面可選型別為準，均為本地渲染。</dd>
-<dt>組距怎麼選？</dt><dd>可手動設定組距與邊界；組距過小噪聲多、過大掩蓋結構，建議結合<a class="term-link" href="/zh-tw/tools/stats/sample-size.html">樣本量</a>多試幾檔。</dd>
-<dt>熱力圖怎麼看？</dt><dd>顏色越深通常代表數值越大（或相關性越強），具體對映以頁面圖例為準；僅作探索性參考。</dd>
+<dt>箱線圖須線是計算邊界嗎？</dt><dd>不是。須線取 1.5 IQR 圍欄內最遠的實際觀測值；圍欄外的觀測值單獨用紅點標出，不會被須線吞掉。</dd>
+<dt>熱力圖裡的白色格子是什麼？</dt><dd>表示該格沒有資料，不是 0。真實 0 用淺灰顯示；負值為藍色、正值為紅色，圖例會區分負值、0、正值與無資料。</dd>
+<dt>所有數值都一樣還能畫直方圖嗎？</dt><dd>可以，會合併為一個分組並顯示全部樣本頻數，同時提示組距為 0，不再產生 0/0 的無效結果。</dd>
 </dl>
 </div>
 </section>
@@ -222,6 +222,7 @@ function parseNums() {
 }
 
 function quantile(arr, q) {
+  if(!Array.isArray(arr)||!arr.length) return 0;
   const sorted = [...arr].sort((a, b) => a - b);
   const pos = (sorted.length - 1) * q;
   const base = Math.floor(pos);
@@ -230,6 +231,7 @@ function quantile(arr, q) {
 }
 
 function calcStats(nums) {
+  if(!Array.isArray(nums)||!nums.length) return {n:0,sum:0,mean:0,median:0,min:0,max:0,q1:0,q3:0,std:0,variance:0,iqr:0,outliers:[]};
   const n = nums.length;
   const sum = nums.reduce((a, b) => a + b, 0);
   const mean = sum / n;
@@ -255,36 +257,51 @@ function render() {
   showStats(nums);
 }
 
+function vizTickDigits(step, min, max) {
+  step = Math.abs(step);
+  if (!(step > 0)) return 0;
+  const e = Math.floor(Math.log10(step));
+  return Math.max(0, Math.min(6, -e + 1));
+}
+function vizFmt(v, d) { const n = Number(Number(v).toFixed(d)); return String(Object.is(n, -0) ? 0 : n); }
+
 function drawHistogram(nums, k) {
   const min = Math.min(...nums), max = Math.max(...nums);
-  const w = (max - min) / k;
-  const counts = Array(k).fill(0);
+  const range = max - min;
+  // 所有样本相同：range=0 时不做除法，合并为一个有效分组
+  const single = !(range > 0);
+  const actualK = single ? 1 : k;
+  const w = single ? 0 : range / actualK;
+  const digits = vizTickDigits(w, min, max);
+  const counts = Array(actualK).fill(0);
   nums.forEach(n => {
-    let i = Math.floor((n - min) / w);
-    if (i >= k) i = k - 1;
+    let i = single ? 0 : Math.floor((n - min) / w);
+    if (i >= actualK) i = actualK - 1;
     counts[i]++;
   });
   const maxC = Math.max(...counts);
   const W = 500, H = 240, padL = 40, padR = 10, padT = 20, padB = 50;
   const ww = W - padL - padR, hh = H - padT - padB;
-  const barW = ww / k * 0.85;
-  const gap = ww / k * 0.15;
+  const barW = ww / actualK * 0.85;
+  const gap = ww / actualK * 0.15;
 
   const bars = counts.map((c, i) => {
     const bh = (c / maxC) * hh;
     const x = padL + i * (barW + gap) + gap/2;
     const y = padT + hh - bh;
-    const lbl = (min + i * w).toFixed(1) + '-' + (min + (i+1) * w).toFixed(1);
+    const a = min + i * w, b = min + (i + 1) * w;
+    const lbl = single ? '全部相同 ' + vizFmt(min, digits) : (i === actualK - 1 ? '[' + vizFmt(a, digits) + ', ' + vizFmt(b, digits) + ']' : '[' + vizFmt(a, digits) + ', ' + vizFmt(b, digits) + ')');
     return `<rect x="${x}" y="${y}" width="${barW}" height="${bh}" fill="#1D4ED8" rx="2"/>
             <text x="${x+barW/2}" y="${y-4}" text-anchor="middle" font-size="10" fill="currentColor">${c}</text>
             <text x="${x+barW/2}" y="${H-padB+15}" text-anchor="middle" font-size="9" fill="currentColor" transform="rotate(-30 ${x+barW/2} ${H-padB+15})">${lbl}</text>`;
   }).join('');
+  const histNote = single ? '<p style="text-align:center;font-size:11px;color:var(--text-muted);">所有样本数值相同（' + vizFmt(min, digits) + '），已合并为单一分组；频数 ' + nums.length + '。</p>' : '';
 
   const __h0=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
     <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT+hh}" stroke="currentColor" opacity="0.3"/>
     <line x1="${padL}" y1="${padT+hh}" x2="${padL+ww}" y2="${padT+hh}" stroke="currentColor" opacity="0.3"/>
     ${bars}
-  </svg>`;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('histogram').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('histogram').innerHTML=__h0;
+  </svg>` + histNote;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('histogram').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('histogram').innerHTML=__h0;
 }
 
 function drawBoxplot(nums) {
@@ -294,8 +311,13 @@ function drawBoxplot(nums) {
   const xRange = padL + 20, xMax = W - padR - 20;
   const scale = (x) => xRange + (x - s.min) / (s.max - s.min || 1) * (xMax - xRange);
 
-  const lowerWhisker = Math.max(s.min, s.q1 - 1.5 * s.iqr);
-  const upperWhisker = Math.min(s.max, s.q3 + 1.5 * s.iqr);
+  // 1.5 IQR 围栏只是判断边界；须线延伸到围栏内最远的实际观测值，围栏外的点单独标记
+  const lowFence = s.q1 - 1.5 * s.iqr, highFence = s.q3 + 1.5 * s.iqr;
+  const inside = nums.filter(x => x >= lowFence && x <= highFence);
+  const lowerWhisker = inside.length ? Math.min(...inside) : s.q1;
+  const upperWhisker = inside.length ? Math.max(...inside) : s.q3;
+  const outlierVals = nums.filter(x => x < lowFence || x > highFence);
+  const outlierDots = outlierVals.map((x, i) => `<circle cx="${scale(x)}" cy="${cy + (i % 2 ? 8 : -8)}" r="3" fill="#B91C1C" opacity="0.8"/>`).join('');
 
   const __h1=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
     <line x1="${scale(s.min)}" y1="${cy}" x2="${scale(s.max)}" y2="${cy}" stroke="currentColor" opacity="0.3"/>
@@ -310,34 +332,56 @@ function drawBoxplot(nums) {
     <text x="${scale(s.max)}" y="${H-5}" text-anchor="middle" font-size="10" fill="currentColor">${s.max}</text>
     <text x="${scale(s.q1)}" y="${cy+35}" text-anchor="middle" font-size="9" fill="currentColor">Q1 ${s.q1.toFixed(1)}</text>
     <text x="${scale(s.q3)}" y="${cy+35}" text-anchor="middle" font-size="9" fill="currentColor">Q3 ${s.q3.toFixed(1)}</text>
-  </svg>`;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('boxplot').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('boxplot').innerHTML=__h1;
+    ${outlierDots}
+  </svg>`;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('boxplot').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('boxplot').innerHTML=__h1 + '<p style="text-align:center;font-size:11px;color:var(--text-muted);">须线为 1.5 IQR 围栏内最远的实际观测值；红点为围栏外观测值。Q1/Q3 采用线性插值 (n−1)·q；重复值可能重叠显示。</p>';
 }
 
 function drawHeatmap(nums) {
-  // 简化热力图: 把数据按 7x24 网格, 统计每天每小时
   const W = 500, H = 200, padL = 30, padR = 10, padT = 20, padB = 30;
-  const cols = 24, rows = 7;
+  const cols = 24, rows = 7, total = rows * cols;
   const ww = W - padL - padR, hh = H - padT - padB;
   const cellW = ww / cols, cellH = hh / rows;
-  const max = Math.max(...nums);
-  // 用数据生成网格: 取前 168 个数据
-  const data = Array(rows).fill(0).map(() => Array(cols).fill(0));
-  for (let i = 0; i < Math.min(nums.length, rows * cols); i++) {
+  const data = Array(rows).fill(null).map(() => Array(cols).fill(null));
+  for (let i = 0; i < Math.min(nums.length, total); i++) {
     data[Math.floor(i / cols)][i % cols] = nums[i];
+  }
+  // 缺失格保持 null，不能补 0；色标覆盖负值、零与正值
+  const present = nums.slice(0, total);
+  const lo = present.length ? Math.min(...present) : 0, hi = present.length ? Math.max(...present) : 0;
+  const span = hi - lo;
+  function cellFill(v) {
+    if (v == null) return null;
+    if (v === 0) return 'rgba(148,163,184,.20)';
+    if (lo < 0 && hi > 0) {
+      const a = 0.12 + 0.78 * Math.min(1, Math.abs(v) / Math.max(Math.abs(lo), Math.abs(hi)));
+      return v > 0 ? 'rgba(220,38,38,' + a.toFixed(3) + ')' : 'rgba(37,99,235,' + a.toFixed(3) + ')';
+    }
+    if (v < 0) {
+      const a = span > 0 ? 0.15 + 0.8 * (hi - v) / span : 0.55;
+      return 'rgba(37,99,235,' + a.toFixed(3) + ')';
+    }
+    const a = span > 0 ? 0.12 + 0.8 * (v - lo) / span : 0.55;
+    return 'rgba(59,130,246,' + a.toFixed(3) + ')';
   }
   const cells = [];
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      const v = data[r][c];
-      const intensity = v / max;
-      const color = `rgba(59,130,246,${intensity})`;
-      cells.push(`<rect x="${padL + c*cellW}" y="${padT + r*cellH}" width="${cellW-1}" height="${cellH-1}" fill="${color}" stroke="white"/>`);
+      const v = data[r][c], fill = cellFill(v);
+      const x = padL + c * cellW, y = padT + r * cellH;
+      if (fill == null) {
+        cells.push(`<rect x="${x}" y="${y}" width="${cellW-1}" height="${cellH-1}" fill="#fff" stroke="#cbd5e1" stroke-dasharray="2 2"/>`);
+      } else {
+        cells.push(`<rect x="${x}" y="${y}" width="${cellW-1}" height="${cellH-1}" fill="${fill}" stroke="white"/>`);
+      }
     }
   }
+  const legend = lo < 0 && hi > 0
+    ? '蓝：负值（越深绝对值越大） · 浅灰：0 · 红：正值（越深越大） · 虚线：无数据'
+    : (hi <= 0 ? '蓝：负值（越深绝对值越大） · 浅灰：0 · 虚线：无数据' : '蓝：数值越大越深 · 浅灰：0 · 虚线：无数据');
   const __h2=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
     ${cells.join('')}
   </svg>
-  <p style="text-align:center;font-size:10px;color:var(--text-muted);">颜色越深值越大 · ${rows}行 × ${cols}列</p>`;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('heatmap').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('heatmap').innerHTML=__h2;
+  <p style="text-align:center;font-size:10px;color:var(--text-muted);">${legend} · ${rows}行 × ${cols}列 · 实际数据 ${present.length} 项</p>`;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('heatmap').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('heatmap').innerHTML=__h2;
 }
 
 function showStats(nums) {
@@ -525,8 +569,8 @@ else document.addEventListener('DOMContentLoaded', __data_visualizerBoot);
     </a>
 
     <a href="/zh-tw/tools/data/generator-report.html" class="related-tool-card">
-      <span class="rt-icon">✨</span>
-      <span class="rt-info"><span class="rt-name">報表（自動生成/傳送）模板</span><span class="rt-desc">按欄位與樣式生成可填報表模板，預置表頭表尾與彙總行，便於匯出為列印或填寫用報表，純前端生成結構可複製</span></span>
+      <span class="rt-icon">📊</span>
+      <span class="rt-info"><span class="rt-name">報表模板（本地明細彙總）</span><span class="rt-desc">錄入或貼上明細後本地計算合計與佔比，生成可複製/匯出的報表結構；不自動傳送、不儲存資料</span></span>
     </a>
   </div>
 </div>

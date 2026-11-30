@@ -107,7 +107,7 @@
     <div class="formula-box">
       <div class="formula-title">📐 計算公式</div>
       <div class="formula-eq">存款佔比臨界點：x = 貸款利率 r_l ÷ (存款利率 r_d + 貸款利率 r_l)，聯動輸出存款佔比 = x × 100%、貸款佔比 = (1 − x) × 100%、利率合計 r_d + r_l 與利差 |r_d − r_l| 四卡。校驗：r_d、r_l 兩項非空合法數值守衛。判據：貸款利率佔比越高存款佔比越大，存款佔比與貸款佔比之和恆為 100%。</div>
-      <p class="formula-desc">設存款佔比 X，淨息=X·r_d−(1−X)·r_l，令其為零得 X=r_l÷(r_d+r_l)。該點左側存款更划算、右側還貸更划算，未計入流動性、風險與稅負。</p>
+      <p class="formula-desc">設存款佔比 X，淨息=X·r_d−(1−X)·r_l，令其為零得 X=r_l÷(r_d+r_l)。該點只表示在「資產=負債、利率不變」的簡化假設下淨息為零，不代表某一側必然更划算；實際比較還須計入稅費、提前還款成本、期限與流動性。</p>
     </div>
 
     <div class="input-row">
@@ -169,7 +169,8 @@
       <div class="tool-notes-title">📌 計算說明</div>
       <ul>
         <li>存 2%、貸 5% → 存款佔比 71.43% 時淨息為 0。</li>
-        <li>假設資產=負債規模相等。</li>
+        <li>假設資產=負債規模相等、利率在期內不變。</li>
+        <li>零點僅表示利息收支相抵，不是「存款/還貸哪個更划算」的結論。</li>
       </ul>
     </div>
   </div>
@@ -270,6 +271,8 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['rd', 'rl'],["存款利率 r_d (%)", "贷款利率 r_l (%)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const rd = num('rd'), rl = num('rl');
+            if(!isFinite(rd)||!isFinite(rl)||rd<0||rl<0){ToolBox.setResult('result','<p style="color:var(--danger)">存款利率与贷款利率均须为不小于 0 的数值。</p>');return;}
+            if(rd+rl===0){ToolBox.setResult('result','<p style="color:var(--warning)">两利率均为 0 时净息差恒为 0，任意存款占比都等价，无法定义唯一平衡点。</p>');return;}
             const x = rl / (rd + rl);
             const __g2=dataGrid([
                 [(x * 100).toFixed(2), '存款占比 X (%)'],

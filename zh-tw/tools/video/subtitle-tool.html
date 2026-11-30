@@ -36,7 +36,7 @@
 </style>
 
 
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"SRT 與 WebVTT 的時間格式差在哪？","acceptedAnswer":{"@type":"Answer","text":"SRT 用逗號分隔毫秒（HH:MM:SS,mmm），WebVTT 用點號（HH:MM:SS.mmm）且需 WEBVTT 檔案頭；SRT 多用於外掛字幕，VTT 是 HTML5 <video> 原生支援格式。本工具一鍵互轉，不必手動改分隔符。"}},{"@type":"Question","name":"只做整體偏移為什麼不會越往後越偏？","acceptedAnswer":{"@type":"Answer","text":"整體偏移是「平移」（每條都加同一個毫秒數），不隨時間累積；只有幀率/速度縮放（倍率≠1）才會按比例拉伸時間軸、產生累積偏移。若影片幀率變了，務必用速度倍率而非單純偏移。"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"SRT 與 WebVTT 的時間格式差在哪？","acceptedAnswer":{"@type":"Answer","text":"SRT 用逗號分隔毫秒（HH:MM:SS,mmm），WebVTT 用點號（HH:MM:SS.mmm）且需 WEBVTT 檔案頭；SRT 多用於外掛字幕，VTT 是 HTML5 <video> 原生支援格式。本工具一鍵互轉，不必手動改分隔符。"}},{"@type":"Question","name":"只做整體偏移為什麼不會越往後越偏？","acceptedAnswer":{"@type":"Answer","text":"整體偏移是「平移」（每條都加同一個毫秒數），不隨時間累積；只有幀率/速度縮放（倍率≠1）才會按比例拉伸時間軸、產生累積偏移。若影片幀率變了，務必用速度倍率而非單純偏移。"}},{"@type":"Question","name":"解析失敗或部分塊被跳過怎麼辦？","acceptedAnswer":{"@type":"Answer","text":"頁面會按塊給出起始行、原因和重疊警告：時間行必須是 HH:MM:SS,mmm --> HH:MM:SS,mmm，結束時間須晚於開始，文本不能為空。合法塊會保留，非法塊跳過並列出；全部非法、輸入為空或偏移引數非法時會清空預覽並停用匯出，避免拿舊字幕匯出。"}}]}</script>
 
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://tools.dicomp.net/zh-tw/"},{"@type":"ListItem","position":2,"name":"影片處理","item":"https://tools.dicomp.net/zh-tw/tools/video/index.html"},{"@type":"ListItem","position":3,"name":"字幕工具","item":"https://tools.dicomp.net/zh-tw/tools/video/subtitle-tool.html"}]}</script>
 <!-- TOOLBOX-WEBAPP-LD -->
@@ -125,12 +125,13 @@
     </div>
 
     <h3>SRT 字幕內容</h3>
-    <textarea id="srt-input" aria-label="SRT 字幕内容" class="srt-area" placeholder="粘贴 SRT 字幕内容...&#10;1&#10;00:00:01,000 --> 00:00:04,000&#10;Hello World"></textarea>
+    <textarea id="srt-input" aria-label="SRT 字幕内容" oninput="if(!this.value.trim())clearParsed('输入为空，已清空预览与导出。')" class="srt-area" placeholder="粘贴 SRT 字幕内容...&#10;1&#10;00:00:01,000 --> 00:00:04,000&#10;Hello World"></textarea>
 
     <div class="toolbar">
       <button type="button" class="btn primary" onclick="parseSRT()">📝 解析字幕</button>
       <button type="button" class="btn" onclick="loadSample()">📋 載入示例</button>
     </div>
+    <div id="parse-report" class="tip-box" style="display:none;margin-top:8px;font-size:13px;"></div>
 
     <div id="parsed-section" style="display:none;">
       <h3>時間軸調整</h3>
@@ -153,8 +154,8 @@
       <div id="subChart" style="margin-top:14px;"></div>
 
       <div class="toolbar">
-        <button type="button" class="btn primary" onclick="exportSRT()">⬇ 匯出 SRT</button>
-        <button type="button" class="btn" onclick="exportVTT()">⬇ 匯出 WebVTT</button>
+        <button type="button" class="btn primary" id="exportSrtBtn" onclick="exportSRT()" disabled>⬇ 匯出 SRT</button>
+        <button type="button" class="btn" id="exportVttBtn" onclick="exportVTT()" disabled>⬇ 匯出 WebVTT</button>
       </div>
     </div>
 
@@ -209,6 +210,7 @@
 <dl class="dd-faq">
 <dt>SRT 與 WebVTT 的<a class="term-link" href="/zh-tw/tools/it/time-format-converter.html">時間格式</a>差在哪？</dt><dd>SRT 用逗號分隔毫秒（HH:MM:SS,mmm），WebVTT 用點號（HH:MM:SS.mmm）且需 WEBVTT 檔案頭；SRT 多用於外掛字幕，VTT 是 HTML5 &lt;video&gt; 原生支援格式。本工具一鍵互轉，不必手動改分隔符。</dd>
 <dt>只做整體偏移為什麼不會越往後越偏？</dt><dd>整體偏移是「平移」（每條都加同一個毫秒數），不隨時間累積；只有幀率/速度縮放（倍率≠1）才會按比例拉伸時間軸、產生累積偏移。若<a class="term-link" href="/zh-tw/tools/video/video-fps.html">影片幀率</a>變了，務必用速度倍率而非單純偏移。</dd>
+<dt>解析失敗或部分塊被跳過怎麼辦？</dt><dd>頁面會按塊給出起始行、原因和重疊警告：時間行必須是 HH:MM:SS,mmm --&gt; HH:MM:SS,mmm，結束時間須晚於開始，文本不能為空。合法塊會保留，非法塊跳過並列出；全部非法、輸入為空或偏移引數非法時會清空預覽並停用匯出，避免拿舊字幕匯出。</dd>
 </dl>
 </div>
 </section>
@@ -277,41 +279,87 @@ Hello World, 欢迎观看视频
   parseSRT();
 }
 
+function setExportEnabled(on){
+  ['exportSrtBtn','exportVttBtn'].forEach(function(id){var b=document.getElementById(id);if(b)b.disabled=!on;});
+}
+function setParseReport(msg,isErr){
+  const el=document.getElementById('parse-report');
+  if(!el) return;
+  if(!msg){el.style.display='none';el.innerHTML='';return;}
+  el.style.display='';
+  el.style.color=isErr?'var(--danger)':'var(--text)';
+  el.innerHTML=msg;
+}
+function clearParsed(msg){
+  subtitles=[];
+  originalSubs=[];
+  setExportEnabled(false);
+  const sec=document.getElementById('parsed-section');
+  if(sec) sec.style.display='none';
+  const list=document.getElementById('sub-list');
+  if(list) list.innerHTML='';
+  const chart=document.getElementById('subChart');
+  if(chart) chart.innerHTML='';
+  const warn=document.getElementById('offset-warn');
+  if(warn){warn.style.display='none';warn.innerHTML='';}
+  if(msg) setParseReport('⚠ '+msg,true);
+}
+function splitBlocks(text){
+  const out=[];let start=0;const re=/\n[ \t]*\n/g;let m;
+  while((m=re.exec(text))){
+    const raw=text.slice(start,m.index);
+    if(raw.trim()) out.push({raw,line:text.slice(0,start).split('\n').length});
+    start=re.lastIndex;
+  }
+  const raw=text.slice(start);
+  if(raw.trim()) out.push({raw,line:text.slice(0,start).split('\n').length});
+  return out;
+}
 function parseSRT() {
-  const text = document.getElementById('srt-input').value.trim();
-  if (!text) { ToolBox.showToast(i18nText() , 'warn'); return; }
-  const blocks = text.split(/\n\s*\n/);
-  subtitles = [];
-  blocks.forEach(block => {
-    const lines = block.trim().split('\n');
-    if (lines.length < 2) return;
-    const timeMatch = lines[1] && lines[1].match(/(\d{2}:\d{2}:\d{2}[,.]\d{3})\s*-->\s*(\d{2}:\d{2}:\d{2}[,.]\d{3})/);
-    if (!timeMatch) return;
-    const content = lines.slice(2).join('\n');
-    subtitles.push({
-      index: subtitles.length + 1,
-      start: parseTime(timeMatch[1]),
-      end: parseTime(timeMatch[2]),
-      text: content
-    });
+  const text = document.getElementById('srt-input').value.replace(/^\uFEFF/,'').trim();
+  if (!text) { clearParsed('输入为空，已清空预览与导出。'); ToolBox.showToast(i18nText() , 'warn'); return; }
+  const blocks=splitBlocks(text);
+  const errors=[],warnings=[];subtitles=[];let prevEnd=null;
+  blocks.forEach(function(block,bi){
+    const where='第 '+block.line+' 行起第 '+(bi+1)+' 块';
+    const lines=block.raw.split('\n');
+    if(lines.length<2){errors.push(where+'：缺少序号/时间行');return;}
+    const timeMatch=lines[1]&&lines[1].match(/(\d{2}:[0-5]\d:[0-5]\d[,.](\d{3}))\s*-->\s*(\d{2}:[0-5]\d:[0-5]\d[,.](\d{3}))/);
+    if(!timeMatch){errors.push(where+'：时间行应为 HH:MM:SS,mmm --> HH:MM:SS,mmm');return;}
+    const start=parseTime(timeMatch[1]),end=parseTime(timeMatch[3]);
+    if(start===null||end===null){errors.push(where+'：时间值不是合法时间码');return;}
+    if(end<=start){errors.push(where+'：结束时间须晚于开始时间');return;}
+    const content=lines.slice(2).join('\n').trim();
+    if(!content){errors.push(where+'：字幕文本为空');return;}
+    if(prevEnd!==null&&start<prevEnd){warnings.push(where+'：与上一条时间重叠（'+(prevEnd-start)+'ms）');}
+    subtitles.push({index:subtitles.length+1,start:start,end:end,text:content});
+    prevEnd=end;
   });
-  originalSubs = JSON.parse(JSON.stringify(subtitles));
-  if (subtitles.length === 0) {
+  originalSubs=JSON.parse(JSON.stringify(subtitles));
+  if(subtitles.length===0){
+    clearParsed('未解析到有效字幕；请按 SRT 格式检查时间行与文本。');
+    setParseReport('⚠ 解析失败，跳过 '+blocks.length+' 块。'+(errors.length?errors.slice(0,6).join('；'):''),true);
     ToolBox.showToast(i18nText() , 'warn');
     return;
   }
-  document.getElementById('parsed-section').style.display = '';
-  renderSubs();
+  document.getElementById('parsed-section').style.display='';
+  setExportEnabled(true);
+  applyOffset();
+  const bits=['解析到 '+subtitles.length+' 条字幕。'];
+  if(errors.length){bits.push('跳过 '+errors.length+' 块：'+errors.slice(0,6).join('；')+(errors.length>6?'；…':''));}
+  if(warnings.length){bits.push('有 '+warnings.length+' 处重叠：'+warnings.slice(0,4).join('；')+(warnings.length>4?'；…':''));}
+  setParseReport((errors.length||warnings.length?'⚠ ':'')+bits.join(' '),errors.length>0);
   ToolBox.showToast(i18nText('toast.saved', '解析到 '+subtitles.length+' 条字幕'), 'success');
 }
 
 function parseTime(t) {
-  const m = t.match(/(\d{2}):(\d{2}):(\d{2})[,.](\d{3})/);
-  if (!m) return 0;
-  return (+m[1]) * 3600000 + (+m[2]) * 60000 + (+m[3]) * 1000 + (+m[4]);
+  const m=String(t).match(/^(\d{2}):([0-5]\d):([0-5]\d)[,.](\d{3})$/);
+  if(!m) return null;
+  return (+m[1])*3600000+(+m[2])*60000+(+m[3])*1000+(+m[4]);
 }
 
-function formatTime(ms, sep = ',') {
+function formatTime(ms, sep) {
+  sep = sep || ',';
   if (ms < 0) return '-' + formatTime(-ms, sep);
   const h = Math.floor(ms / 3600000);
   const m = Math.floor((ms % 3600000) / 60000);
@@ -319,7 +367,6 @@ function formatTime(ms, sep = ',') {
   const mm = Math.floor(ms % 1000);
   return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}${sep}${String(mm).padStart(3,'0')}`;
 }
-
 function applyOffset() {
   var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   const offRaw=String(document.getElementById('offset-ms').value==null?'':document.getElementById('offset-ms').value).trim();
@@ -329,7 +376,7 @@ function applyOffset() {
   const onlyPositive = document.getElementById('shift-only-positive').checked;
   const warn=document.getElementById('offset-warn');
   if(!isFinite(offset)||!isFinite(factor)||factor<=0){
-    subtitles=[];renderSubs();
+    subtitles=[];renderSubs();setExportEnabled(false);
     if(warn){warn.style.display='';warn.innerHTML=__en?'⚠ Enter a valid offset (ms) and speed factor (>0); preview cleared.':'⚠ 请填写有效的偏移（毫秒）与速度倍率（>0），已清空预览。';}
     return;
   }
@@ -476,8 +523,8 @@ document.addEventListener('DOMContentLoaded',function(){
       <span class="rt-info"><span class="rt-name">影片時長計算</span><span class="rt-desc">影片倍速時長計算器：輸入原時長與倍速，算出實際觀看時間、節省或增加的時間和時間碼</span></span>
     </a>
     <a href="/zh-tw/tools/video/video-trimmer.html" class="related-tool-card">
-      <span class="rt-icon">🎬</span>
-      <span class="rt-info"><span class="rt-name">影片剪下</span><span class="rt-desc">上傳影片後標記多個剪下片段的起止時間（如 00:01:30 至 00:02:45），生成結構化剪下時…</span></span>
+      <span class="rt-icon">📐</span>
+      <span class="rt-info"><span class="rt-name">影片剪下時間規劃</span><span class="rt-desc">上傳影片後按毫秒精度標記多個片段的起止時間，匯出可直接執行的 ffmpeg 剪下清單；…</span></span>
     </a>
     <a href="/zh-tw/tools/video/video-converter.html" class="related-tool-card">
       <span class="rt-icon">📚</span>

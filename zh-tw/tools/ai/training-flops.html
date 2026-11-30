@@ -110,7 +110,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="用 Kaplan 縮放律估算訓練總算力。">Estimate total training FLOPs from parameter count and training tokens using Kaplan-style scaling laws, for compute planning.</p>
         <div class="formula-box">
       <div class="formula-title">📐 計算公式 / 原理</div>
-      <div class="formula-eq">訓練理論 FLOPs=6·N·D（N、D 均以「億」輸入，換算為 1e16 量級）；規劃 FLOPs=理論×開銷倍率（重計算/通訊，建議 1.5–3）；訓練月數=規劃 FLOPs/(卡數×單卡算力×3600×24×30)。6ND 是理想乘加下界，不等於框架實測。</div>
+      <div class="formula-eq">訓練理論 FLOPs=6·N·D（N、D 均以「億」輸入，即 1e8；6×1e8×1e8=1e16 量級）；規劃 FLOPs=理論×開銷倍率（重計算/通訊，建議 1.5–3）；訓練月數=規劃 FLOPs/(卡數×單卡算力 1e15 FLOP/s×3600×24×30)。6ND 是理想乘加下界，不等於框架實測。</div>
       <div class="formula-desc">Transformer 訓練的經驗法則：前向 2N、反向約 4N，合計每 token 約 6N FLOPs，即 Chinchilla 系列縮放律推導的基礎。再除以叢集有效算力（須乘 MFU，實際常 30%–50%）得到訓練週期。 序列並行（Megatron-LM SP / DeepSpeed Ulysses）按序列維切分啟用、可降低單卡啟用視訊記憶體，但會增加 all-to-all 通訊並影響 MFU，本頁只把它計入「訓練開銷倍率」。實測對錶建議用同規模配置的 NVIDIA Megatron-LM 官方 benchmark 或 MLPerf Training 結果，不要用理論 6ND 直接當實測吞吐。</div>
     </div>
 <div class="input-row"><label for="N">引數量(億)</label><input type="number" id="N" value="10" step="any" oninput="calc()" placeholder="如 10"></div>
@@ -123,16 +123,16 @@
       <button class="btn" onclick="copyResult()">複製結果</button>
       <button class="btn" onclick="__tfExport()">匯出 CSV</button>
     </div>
-    <div class="result-box" id="result" data-viz="bar" data-viz-max="100" data-viz-min="0">
-    <div id="tfChart" role="img" aria-label="結果視覺化"></div>
+    <div class="result-box" id="result" data-viz="bar" data-viz-max="100" data-viz-min="0"></div>
+<div id="tfChart" role="img" aria-label="結果視覺化"></div>
     <div id="tfTable"></div>
     <div id="tfDiff"></div>
     <div id="tfHist"></div>
-</div>
+
   </div>
   <div class="card formula-box">
     <h3>📐 計算公式與說明</h3>
-    <div class="formula-eq">算力判讀（與上式互補，Kaplan 口徑）：C≈6·N·D 中係數 6=前向 2ND+反向 4ND；頁面結果按 ×10¹⁸ 展示（N、D 以億為單位輸入），月數由 6ND÷(卡數×單卡 10¹⁵ FLOPS×每月秒數) 換算。校驗：無強校驗，空值按 0 兜底；結果非有限時提示「部分結果無定義」。判據：無固定分級，GPU 數翻倍訓練時間減半，N、D 各增 10 倍算力需求增 100 倍。</div>
+    <div class="formula-eq">算力判讀（Kaplan 口徑）：C≈6·N·D 中係數 6=前向 2ND+反向 4ND；N、D 的輸入單位統一為「億」(1e8)，結果按 ×10¹⁸ 展示。月數=6ND×開銷倍率÷(卡數×單卡 10¹⁵ FLOP/s×每月秒數)。校驗：N、D、GPU 數 >0，開銷倍率 ≥1，缺項不按 0。判據：GPU 數翻倍訓練時間減半；N、D 各增 10 倍，算力需求增 100 倍。</div>
     <p style="font-size:13px;color:var(--text-muted);margin-top:12px;">N、D 單位需一致，結果數量級參考。</p>
   </div>
 </div>
@@ -258,22 +258,24 @@
 </div>
 <script>
 function calc(){
-  const __fin=(v)=>Number.isFinite(v);
-  const N = +document.getElementById('N').value || 0;
-  const D = +document.getElementById('D').value || 0;
-  const gpus = +document.getElementById('gpus').value || 0;
-  const overhead = +document.getElementById('overhead').value || 1;
-  let html = '';
-  const __raw = (6*N*D*1e16);
-  const __v0 = (__raw/1e18);
-  const __v2 = (__raw*overhead/1e18);
-  html += `<p>理论 FLOPs：<strong style="font-size:18px;color:var(--primary);">${__fin(__v0)?__v0.toFixed(2):'—'}</strong> ×1e18</p>`;
-  html += `<p>含开销 FLOPs：<strong>${__fin(__v2)?__v2.toFixed(2):'—'}</strong> ×1e18（倍率 ${overhead.toFixed(2)}）</p>`;
-  const __v1 = (__raw*overhead/(gpus*1e15*3600*24*30));
-  html += `<p>单卡月(1e15/s)：<strong style="font-size:18px;color:var(--primary);">${__fin(__v1)?__v1.toFixed(3):'—'}</strong> 月</p>`;
-  const __bad = [__v0,__v1].some(v=>typeof v==='number'&&!Number.isFinite(v));
-  if (__bad) html += '<p style="color:var(--danger);">⚠ 部分结果无定义（分母为 0 或输入为空），请检查输入。</p>';
-  const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  function num(id){const e=document.getElementById(id);if(!e||e.value.trim()==='')return NaN;const v=Number(e.value);return Number.isFinite(v)?v:NaN;}
+  const N=num('N'),D=num('D'),gpus=num('gpus'),overhead=num('overhead');
+  let err='';
+  if(!(N>0&&D>0))err='参数量与训练 tokens 必须大于 0（单位：亿）';
+  else if(!(Number.isInteger(gpus)&&gpus>=1))err='GPU 数必须为正整数';
+  else if(!(overhead>=1))err='训练开销倍率必须 ≥1';
+  if(err){document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+err+'；已清除旧结果。</p>';return;}
+  const raw=6*N*D*1e16, theory=raw/1e18, planned=raw*overhead/1e18;
+  const months=raw*overhead/(gpus*1e15*3600*24*30);
+  let html='';
+  html+=`<p>理论 FLOPs：<strong style="font-size:18px;color:var(--primary);">${theory.toFixed(2)}</strong> ×1e18</p>`;
+  html+=`<p>含开销 FLOPs：<strong>${planned.toFixed(2)}</strong> ×1e18（倍率 ${overhead.toFixed(2)}）</p>`;
+  html+=`<p>训练时长（${gpus} 卡、单卡 1e15 FLOP/s）：<strong style="font-size:18px;color:var(--primary);">${months.toFixed(3)}</strong> 月</p>`;
+  html+='<p style="font-size:12px;color:var(--text-muted);">N、D 单位均为「亿」(1e8)；含开销月数=6ND×倍率÷(卡数×1e15×3600×24×30)，未乘 MFU，实际通常更慢。</p>';
+    const box=document.getElementById('result');
+  const keep=Array.prototype.slice.call(box.children).filter(function(n){return n.id && /(Chart|Table|Diff|Hist)$/.test(n.id);});
+  box.innerHTML=html;
+  keep.forEach(function(n){box.appendChild(n);});
 }
 function copyResult() {
   const txt = document.getElementById('result').innerText;
@@ -294,18 +296,18 @@ function __tfExport(){ if(typeof TBKit==='undefined')return; try{TBKit.util.expo
 function __tfExtras(){
     if(typeof TBKit==='undefined')return;
     try{
-        var N=__tfN('N'), D=__tfN('D'), gpus=__tfN('gpus');
-        if(!(N>0&&D>0&&gpus>0))return;
-        var flops=6*N*D;
-        function months(g){ return flops*1e18/(g*1e15*3600*24*30); }
+        var N=__tfN('N'), D=__tfN('D'), gpus=__tfN('gpus'), overhead=__tfN('overhead');
+        if(!(N>0&&D>0&&Number.isInteger(gpus)&&gpus>0&&overhead>=1))return;
+        var flops=6*N*D, raw=flops*1e16;
+        function months(g){ return raw*overhead/(g*1e15*3600*24*30); }
         var gs=[1,8,64,512,4096];
         var pts=gs.map(function(g){return [g,months(g)];});
         TBKit.chart.scatter('#tfChart',{points:pts,height:230,xLabel:__tfL('GPU count','GPU 数'),title:__tfL('Training time vs GPU count','训练时长随 GPU 数下降')});
         var rows=__tfL(
-            [['params N (×1e9)',N.toFixed(2)],['tokens D (×1e9)',D.toFixed(2)],['total FLOPs (×1e18)',flops.toFixed(2)],['GPUs',gpus.toFixed(0)],['est. months @1e15 FLOP/s per GPU',months(gpus).toFixed(3)],['months if ×8 GPUs',months(gpus*8).toFixed(3)]],
-            [['参数量 N (十亿)',N.toFixed(2)],['训练 token D (十亿)',D.toFixed(2)],['总算力 (×1e18)',flops.toFixed(2)],['GPU 数',gpus.toFixed(0)],['预计月数 @单卡 1e15/s',months(gpus).toFixed(3)],['GPU×8 后月数',months(gpus*8).toFixed(3)]]);
+            [['params N (×1e8)',N.toFixed(2)],['tokens D (×1e8)',D.toFixed(2)],['total FLOPs (×1e18)',(flops/100).toFixed(2)],['GPUs',gpus.toFixed(0)],['est. months @1e15 FLOP/s per GPU',months(gpus).toFixed(3)],['months if ×8 GPUs',months(gpus*8).toFixed(3)]],
+            [['参数量 N (亿)',N.toFixed(2)],['训练 token D (亿)',D.toFixed(2)],['总算力 (×1e18)',(flops/100).toFixed(2)],['GPU 数',gpus.toFixed(0)],['预计月数 @单卡 1e15/s',months(gpus).toFixed(3)],['GPU×8 后月数',months(gpus*8).toFixed(3)]]);
         TBKit.matrix.table('#tfTable',{head:__tfL(['Metric','Value'],['指标','数值']),rows:rows});
-        TBKit.history.record({months:Number(months(gpus).toFixed(3))});
+        TBKit.history.record({months:Number(months(gpus).toFixed(3)),N:N,D:D,gpus:gpus,overhead:overhead});
         TBKit.util.diffBox('#tfDiff',['months']);
         TBKit.history.mount('#tfHist',function(v){ if(v.months!=null){document.getElementById('N').value=v.N;document.getElementById('D').value=v.D;document.getElementById('gpus').value=v.gpus;} calc(); });
     }catch(e){}

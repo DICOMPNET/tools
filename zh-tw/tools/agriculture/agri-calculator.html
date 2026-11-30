@@ -294,7 +294,7 @@
   <div class="related-tools-grid">
     <a href="/zh-tw/tools/agriculture/calc-37.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
-      <span class="rt-info"><span class="rt-name">光照累積量（每日光積分DLI）計算</span><span class="rt-desc">按日光照強度與時長積分計算每日光積分 DLI，評估設施作物光環境是否充足，適用於溫室補光設計、育苗光…</span></span>
+      <span class="rt-info"><span class="rt-name">光照累積量（每日光積分DLI）計算</span><span class="rt-desc">按光照時段內的平均 PAR 與時長積分計算每日光積分 DLI，支援再填一個時段相加；</span></span>
     </a>
     <a href="/zh-tw/tools/agriculture/dry-matter-conversion.html" class="related-tool-card">
       <span class="rt-icon">🔄</span>
@@ -304,11 +304,11 @@
 
     <a href="/zh-tw/tools/agriculture/temp-time-2.html" class="related-tool-card">
       <span class="rt-icon">🌡️</span>
-      <span class="rt-info"><span class="rt-name">大棚卷膜時間（溫度/風速）建議</span><span class="rt-desc">輸入大棚內外溫度、外界風速與棚膜通風面積，估算自然通風降溫能力並給出卷膜開啟高度與通風時間建議，幫助…</span></span>
+      <span class="rt-info"><span class="rt-name">大棚卷膜時間（溫度/風速）建議</span><span class="rt-desc">輸入棚內外溫度、風速與棚膜面積，估算溫差驅動的經驗通風需求與卷膜開度；</span></span>
     </a>
     <a href="/zh-tw/tools/agriculture/calc-15.html" class="related-tool-card">
       <span class="rt-icon">📅</span>
-      <span class="rt-info"><span class="rt-name">播種日期計算器（按收穫日倒推）</span><span class="rt-desc">播種日期倒推器，根據作物目標收穫期倒推適宜播種時間，幫助種植戶把握最佳播期視窗、安排農事</span></span>
+      <span class="rt-info"><span class="rt-name">播種日期計算器（按收穫日倒推）</span><span class="rt-desc">倒推播種日期並給出通用生育階段示意，安全起始日僅作下限核驗，不代表完整安全視窗</span></span>
     </a>
   </div>
 </div>
@@ -441,16 +441,19 @@ function toggleIntro() {
 var lastFertText = '';
 function calcFertilizer() {
   // AGCALCLR：配方/面积/用量留空时不得输出 0-0-0 与 0 kg 的假方案
-  var __need=['fert_n','fert_p','fert_k','fert_area'];
+  var __need=['fert_n','fert_p','fert_k','fert_area','fert_per_mu'];
   if(__need.some(function(k){var el=document.getElementById(k);return !el||String(el.value).trim()==='';})){
-    document.getElementById('fertResult').innerHTML='<p style="color:var(--danger)">⚠ 请填写氮磷钾配比与施肥面积</p>';
+    document.getElementById('fertResult').innerHTML='<p style="color:var(--danger)">⚠ 请填写氮磷钾配比、施肥面积与每亩用量</p>';lastFertText='';
     return;
   }
-  var n = parseFloat(document.getElementById('fert_n').value) || 0;
-  var p = parseFloat(document.getElementById('fert_p').value) || 0;
-  var k = parseFloat(document.getElementById('fert_k').value) || 0;
-  var area = parseFloat(document.getElementById('fert_area').value) || 0;
-  var perMu = parseFloat(document.getElementById('fert_per_mu').value) || 0;
+  var n = Number(document.getElementById('fert_n').value);
+  var p = Number(document.getElementById('fert_p').value);
+  var k = Number(document.getElementById('fert_k').value);
+  var area = Number(document.getElementById('fert_area').value);
+  var perMu = Number(document.getElementById('fert_per_mu').value);
+  if(![n,p,k,area,perMu].every(isFinite)||n<0||p<0||k<0||n+p+k<=0||area<=0||perMu<0){
+    document.getElementById('fertResult').innerHTML='<p style="color:var(--danger)">⚠ 配比须为非负数且合计大于 0，面积须大于 0，每亩用量不得为负。</p>';lastFertText='';return;
+  }
 
   var totalKg = area * perMu;
   var nKg = totalKg * n / 100;
@@ -489,9 +492,12 @@ function calcDensity() {
     document.getElementById('densityResult').innerHTML='<p style="color:var(--danger)">⚠ 请填写株距、行距与面积</p>';
     return;
   }
-  var spacing = parseFloat(document.getElementById('plant_spacing').value) || 0;
-  var rowDist = parseFloat(document.getElementById('plant_row').value) || 0;
-  var area = parseFloat(document.getElementById('plant_area').value) || 0;
+  var spacing = Number(document.getElementById('plant_spacing').value);
+  var rowDist = Number(document.getElementById('plant_row').value);
+  var area = Number(document.getElementById('plant_area').value);
+  if(![spacing,rowDist,area].every(isFinite)||spacing<=0||rowDist<=0||area<=0){
+    document.getElementById('densityResult').innerHTML='<p style="color:var(--danger)">⚠ 株距、行距与面积都必须大于 0；不能为负或零。</p>';lastDensityText='';return;
+  }
   var unit = document.getElementById('plant_unit').value;
 
   var sqm = unit === 'mu' ? area * 666.67 : area;
@@ -523,15 +529,16 @@ function copyDensityResult() {
 // ===== 3. 农药稀释浓度计算器 =====
 var lastPestText = '';
 function calcPesticide() {
-  var content = parseFloat(document.getElementById('pest_content').value) || 0;
-  var targetVal = parseFloat(document.getElementById('pest_target').value) || 0;
-  var volume = parseFloat(document.getElementById('pest_volume').value) || 0;
+  var content = Number(document.getElementById('pest_content').value);
+  var targetVal = Number(document.getElementById('pest_target').value);
+  var volume = Number(document.getElementById('pest_volume').value);
   var unit = document.getElementById('pest_unit').value;
 
   // 目标浓度统一换算为百分比
   // ppm -> % : 1% = 10000ppm
-  if(!(content>0&&content<=100)||!(targetVal>0)||!(volume>0)){document.getElementById('pestResult').innerHTML='<p style="color:var(--danger)">⚠ 原药含量须在 0–100%（不含 0），目标浓度与配制量都必须大于 0。</p>';return;}
+  if(![content,targetVal,volume].every(isFinite)||!(content>0&&content<=100)||!(targetVal>0)||!(volume>0)){document.getElementById('pestResult').innerHTML='<p style="color:var(--danger)">⚠ 原药含量须在 0–100%（不含 0），目标浓度与配制量都必须大于 0。</p>';lastPestText='';return;}
   var targetPct = unit === 'ppm' ? targetVal / 10000 : targetVal;
+  if(targetPct>content){document.getElementById('pestResult').innerHTML='<p style="color:var(--danger)">⚠ 目标浓度不能高于原药有效成分含量；请先稀释原药或降低目标浓度。</p>';lastPestText='';return;}
 
   // 公式: 原药量(ml) = (目标浓度% / 100) × 配制总量(ml) / (原药含量% / 100)
   //     = (目标浓度% × 配制总量ml) / 原药含量%
@@ -567,7 +574,7 @@ function calcIrrigation() {
 
   if(!(area>0)||!(depth>0)){document.getElementById('irrResult').innerHTML='<p style="color:var(--danger)">⚠ 灌溉面积与灌溉深度都必须大于 0。</p>';return;}
   var waterM3 = area * depth * 0.667;
-  var waterT = waterM3 / 1000;
+  var waterT = waterM3; // 1 m³ 水≈1 吨
   var perMuM3 = depth * 0.667;
 
   var text = '灌溉面积：' + area + '亩 | 灌溉深度：' + depth + 'mm'
@@ -606,12 +613,14 @@ function calcIncubation() {
     return;
   }
 
-  var startDate = new Date(dateVal + 'T00:00:00');
-  var today = new Date();
-  today.setHours(0, 0, 0, 0);
-  var diffDays = Math.floor((today - startDate) / (1000 * 60 * 60 * 24));
-  var hatchDate = new Date(startDate.getTime() + TOTAL_DAYS * 24 * 60 * 60 * 1000);
-  var hatchStr = hatchDate.getFullYear() + '-' + String(hatchDate.getMonth() + 1).padStart(2, '0') + '-' + String(hatchDate.getDate()).padStart(2, '0');
+  var startParts=/^(\d{4})-(\d{2})-(\d{2})$/.exec(dateVal);
+  if(!startParts){document.getElementById('hatchResult').innerHTML='<p style="color:var(--danger)">⚠ 入孵日期格式无效。</p>';document.getElementById('hatchStages').innerHTML='';return;}
+  var startDate=new Date(+startParts[1],+startParts[2]-1,+startParts[3]);
+  var today=new Date();today.setHours(0,0,0,0);
+  var dayDiff=function(a,b){return Math.round((Date.UTC(a.getFullYear(),a.getMonth(),a.getDate())-Date.UTC(b.getFullYear(),b.getMonth(),b.getDate()))/86400000);};
+  var diffDays=dayDiff(today,startDate);
+  var hatchDate=new Date(startDate);hatchDate.setDate(hatchDate.getDate()+TOTAL_DAYS);
+  var hatchStr=hatchDate.getFullYear()+'-'+String(hatchDate.getMonth()+1).padStart(2,'0')+'-'+String(hatchDate.getDate()).padStart(2,'0');
   var remainDays = TOTAL_DAYS - diffDays;
 
   var status = '';
@@ -669,9 +678,13 @@ function calcIncubation() {
 // ===== 6. 农机油耗估算 =====
 var lastFuelText = '';
 function calcFuel() {
-  var area = parseFloat(document.getElementById('fuel_area').value) || 0;
-  var perMu = parseFloat(document.getElementById('fuel_per_mu').value) || 0;
-  var price = parseFloat(document.getElementById('fuel_price').value) || 0;
+  var areaRaw=String(document.getElementById('fuel_area').value).trim();
+  var perMuRaw=String(document.getElementById('fuel_per_mu').value).trim();
+  var priceRaw=String(document.getElementById('fuel_price').value).trim();
+  var area=Number(areaRaw),perMu=Number(perMuRaw),price=Number(priceRaw);
+  if(areaRaw===''||perMuRaw===''||priceRaw===''||![area,perMu,price].every(isFinite)||area<=0||perMu<0||price<0){
+    document.getElementById('fuelResult').innerHTML='<p style="color:var(--danger)">⚠ 作业面积须大于 0，亩油耗与油价须为非负数；空值不能按 0 计算。</p>';lastFuelText='';return;
+  }
 
   var totalFuel = area * perMu;
   var totalCost = totalFuel * price;

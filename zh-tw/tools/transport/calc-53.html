@@ -7,11 +7,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="toolbox" content="cat=calculator,industry=transport,icon=🧮,bg=#eceff1">
-<meta name="description" content="交通量（高峰小時係數）計算是一款免費的線上交通運輸工具，輸入24小時交通量或高峰小時4個15分鐘流量，計算 PHF、日交通量與 AADT 估計，並生成流量分佈圖">
+<meta name="description" content="交通量（高峰小時係數）計算是一款免費的線上交通運輸工具，輸入24小時交通量或高峰小時4個15分鐘流量，計算 PHF、觀測日總量與高峰佔比，並生成流量分佈圖；單日總量不當作 AADT">
 <title>交通量（高峰小時係數）計算 - 流量分佈圖</title>
 <link rel="canonical" href="https://tools.dicomp.net/zh-tw/tools/transport/calc-53.html">
 <meta property="og:title" content="交通量（高峰小時係數）計算 - 流量分佈圖">
-<meta property="og:description" content="交通量（高峰小時係數）計算是一款免費的線上交通運輸工具，輸入24小時交通量或高峰小時4個15分鐘流量，計算 PHF、日交通量與 AADT 估計，並生成流量分佈圖">
+<meta property="og:description" content="交通量（高峰小時係數）計算是一款免費的線上交通運輸工具，輸入24小時交通量或高峰小時4個15分鐘流量，計算 PHF、觀測日總量與高峰佔比，並生成流量分佈圖；單日總量不當作 AADT">
 <meta property="og:url" content="https://tools.dicomp.net/zh-tw/tools/transport/calc-53.html">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="../../../css/common.css">
@@ -28,9 +28,9 @@
 <meta name="twitter:image:alt" content="ToolBox - 5000+免費線上工具">
     <meta property="og:type" content="website">
     <meta name="twitter:title" content="交通量（高峰小時係數）計算 - 流量分佈圖">
-    <meta name="twitter:description" content="交通量（高峰小時係數）計算是一款免費的線上交通運輸工具，輸入24小時交通量或高峰小時4個15分鐘流量，計算 PHF、日交通量與 AADT 估計，並生成流量分佈圖">
+    <meta name="twitter:description" content="交通量（高峰小時係數）計算是一款免費的線上交通運輸工具，輸入24小時交通量或高峰小時4個15分鐘流量，計算 PHF、觀測日總量與高峰佔比，並生成流量分佈圖；單日總量不當作 AADT">
 <!-- TOOLBOX-WEBAPP-LD -->
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"交通量（高峰小時係數）計算","url":"https://tools.dicomp.net/zh-tw/tools/transport/calc-53.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":"zh-TW","description":"交通量（高峰小時係數）計算是一款免費的線上交通運輸工具，輸入24小時交通量或高峰小時4個15分鐘流量，計算 PHF、日交通量與 AADT 估計，並生成流量分佈圖","image":"https://tools.dicomp.net/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"交通量（高峰小時係數）計算","url":"https://tools.dicomp.net/zh-tw/tools/transport/calc-53.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":"zh-TW","description":"交通量（高峰小時係數）計算是一款免費的線上交通運輸工具，輸入24小時交通量或高峰小時4個15分鐘流量，計算 PHF、觀測日總量與高峰佔比，並生成流量分佈圖；單日總量不當作 AADT","image":"https://tools.dicomp.net/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}</script>
 <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
@@ -50,7 +50,7 @@
 
 
 <meta name="title-en" content="Traffic Volume (Peak Hour Factor) Calculator">
-<meta name="desc-en" content="Compute traffic volume and peak hour factor (PHF).">
+<meta name="desc-en" content="Compute observed daily volume, peak-hour share and PHF from 24 hourly values or four quarter-hour flows; a single-day total is not AADT.">
 
 
 <link rel="preload" as="style" href="../../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
@@ -111,7 +111,9 @@
 
     <!-- Tab 1: 24h -->
     <div class="tab-content active" id="tab-hourly">
-      <label for="hourly">24小時交通量（每行一個數，按0-23時順序，用逗號/空格/換行分隔）</label>
+      <label for="startHour">起始小時（0–23，資料按此時段起連續 24 小時）</label>
+      <input type="number" id="startHour" value="0" min="0" max="23" step="1" oninput="calcHourly()" placeholder="如 0（0 點開始）" style="max-width:180px;margin-bottom:10px;">
+      <label for="hourly">24小時交通量（必須正好 24 個數，按起始小時後連續 24 小時順序，用逗號/空格/換行分隔）</label>
       <textarea id="hourly" rows="5" placeholder="如：120,80,50,40,60,180,450,780,820,700,650,720,760,690,640,720,820,950,1050,880,620,400,260,160">120,80,50,40,60,180,450,780,820,700,650,720,760,690,640,720,820,950,1050,880,620,400,260,160</textarea>
       <div class="toolbar" style="margin-top:12px;">
         <div id="calc_53Presets"></div>
@@ -138,7 +140,7 @@
     <div id="calc_53Diff"></div>
     <div id="calc_53Chart"></div>
     <div id="calc_53Hist"></div>
-    <div class="tip-box tip-info">💡 PHF 取值 0.25~1.0，越接近1表示流量越均勻；AADT（年均日交通量）≈ 觀測日交通量，需長期多日觀測才能精確估算。</div>
+    <div class="tip-box tip-info">💡 PHF 取值 0.25~1.0，越接近1表示流量越均勻；單日 24h 總量不是 AADT；年均日交通量需多日/多季樣本與星期、月份、季節修正。24h 輸入必須正好 24 個數並指定起始小時，缺項或負數會阻斷。</div>
   </div>
 
   <div class="card">
@@ -155,7 +157,7 @@
       <thead><tr><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="專案" scope="col">Item</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="公式" scope="col">Formula</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="來源 / 標準" scope="col">Source / Standard</th></tr></thead>
       <tbody>
         <tr>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="日交通量">AADT</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="觀測日交通量">Observed daily volume</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="日交通量 = Σ 24 小時流量">Daily = Σ 24 hourly volumes</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Traffic survey</td>
         </tr>
@@ -184,15 +186,15 @@
     </a>
     <a href="/zh-tw/tools/transport/estimate-speed-time.html" class="related-tool-card">
       <span class="rt-icon">🔮</span>
-      <span class="rt-info"><span class="rt-name">行駛時間估算</span><span class="rt-desc">輸入距離、平均速度與中途休息，計算駕駛時長、休息時長、總耗時及預計到達時間</span></span>
+      <span class="rt-info"><span class="rt-name">行駛時間估算</span><span class="rt-desc">輸入距離、平均速度、出發日期與中途休息，計算純駕駛、休息、總耗時及跨日到達日期時間</span></span>
     </a>
     <a href="/zh-tw/tools/transport/convert-volume-weight.html" class="related-tool-card">
       <span class="rt-icon">🧊</span>
-      <span class="rt-info"><span class="rt-name">貨物體積重量換算（實際重 vs 體積重）</span><span class="rt-desc">貨物體積重量換算器：按體積重與實際重對比，取較大者作為計費重量，用於物流運費核算</span></span>
+      <span class="rt-info"><span class="rt-name">貨物體積重量換算（實際重 vs 體積重）</span><span class="rt-desc">按實重與體積重取較大值給出未進位參考重量，可按自定義進位單位與件數估算；實際計費以承運商規則為準</span></span>
     </a>
     <a href="/zh-tw/tools/transport/cycle-signal.html" class="related-tool-card">
       <span class="rt-icon">📡</span>
-      <span class="rt-info"><span class="rt-name">交叉口（訊號週期）配時方案</span><span class="rt-desc">基於 Webster 法計算最佳週期、分配有效綠燈時間，並繪製訊號時序圖</span></span>
+      <span class="rt-info"><span class="rt-name">交叉口（訊號週期）配時方案</span><span class="rt-desc">基於 Webster 法計算訊號週期與綠信比分配，並按各相位實際飽和度給出可行性提示；</span></span>
     </a>
     <a href="/zh-tw/tools/transport/calculator-calc-speed.html" class="related-tool-card">
       <span class="rt-icon">📏</span>
@@ -200,7 +202,7 @@
     </a>
     <a href="/zh-tw/tools/transport/noise.html" class="related-tool-card">
       <span class="rt-icon">🔊</span>
-      <span class="rt-info"><span class="rt-name">交通噪聲（Leq）預測</span><span class="rt-desc">基於 FHWA 簡化模型，由交通量、車速、重型車比例、距離與地面型別估算等效連續聲級 Leq</span></span>
+      <span class="rt-info"><span class="rt-name">交通噪聲（Leq）預測</span><span class="rt-desc">按交通量、車速、重車比例、距離、地面型別、聲環境功能區與晝夜時段估算交通噪聲 Leq，並與參考限值對…</span></span>
     </a>
   </div>
 </div>
@@ -212,42 +214,41 @@ function switchTab(name,btn){
   document.getElementById('tab-'+name).classList.add('active');
   if(name==='peak')calcPeak();else calcHourly();
 }
-function parseNums(str){
-  return String(str).split(/[\s,，;；\n]+/).map(function(x){return parseFloat(x);}).filter(function(x){return !isNaN(x)&&x>=0;});
+function parseHourly(){
+  var raw=String(document.getElementById('hourly').value||'').trim();
+  var res=document.getElementById('res'),chart=document.getElementById('chartBox');
+  if(raw==='')return {error:'请输入 24 小时交通量（必须正好 24 个非负数）。'};
+  var toks=raw.split(/[\s,，;；]+/).filter(function(x){return x!=='';});
+  var bad=[];
+  toks.forEach(function(t,i){var v=Number(t);if(!isFinite(v)||v<0)bad.push('第 '+(i+1)+' 项“'+t+'”');});
+  if(bad.length)return {error:'存在无效或负数项：'+bad.join('、')+'；请修正后再计算。'};
+  if(toks.length!==24)return {error:'必须正好 24 个数，当前为 '+toks.length+' 个；请补齐/删除后再计算，避免时段错位。'};
+  var shRaw=String(document.getElementById('startHour').value||'').trim();
+  var sh=shRaw===''?NaN:Number(shRaw);
+  if(!Number.isInteger(sh)||sh<0||sh>23)return {error:'起始小时须为 0–23 的整数。'};
+  return {ok:true,arr:toks.map(Number),start:sh};
 }
 function calcHourly(){
-  var arr=parseNums(document.getElementById('hourly').value);
-  var res=document.getElementById('res');
-  var chart=document.getElementById('chartBox');
-  if(arr.length===0){
-    const __h0='<p style="color:var(--text-muted);">请输入24小时交通量数据。</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){res.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}res.innerHTML=__h0;
-    const __h1='';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){chart.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}chart.innerHTML=__h1;
-    return;
-  }
-  var total=arr.reduce(function(a,b){return a+b;},0);
-  var peak=Math.max.apply(null,arr);
-  var peakHour=arr.indexOf(peak);
-  var avg=total/arr.length;
+  var res=document.getElementById('res'),chart=document.getElementById('chartBox');
+  var p=parseHourly();
+  if(!p.ok){res.innerHTML='<p style="color:var(--danger);">⚠ '+p.error+'</p>';chart.innerHTML='';return;}
+  var arr=p.arr,total=arr.reduce(function(a,b){return a+b;},0),peak=Math.max.apply(null,arr),peakIdx=arr.indexOf(peak),avg=total/arr.length;
   var peakPct=total>0?peak/total*100:0;
-  // 估计AADT（按单日观测，乘以月/周修正省略，直接取日总量）
-  var aadt=total;
-  var phfEst=peak>0?(avg>0?peak/(4*(peak/4)):0):0; // 仅作示意，精确PHF需15分钟数据
-
+  var peakClock=(peakIdx+p.start)%24;
   const __h2='<div class="data-grid">'+
-      '<div class="data-card"><div class="num">'+total.toLocaleString('zh-CN')+'</div><div class="label">日交通量 (veh)</div></div>'+
-      '<div class="data-card"><div class="num">'+peak.toLocaleString('zh-CN')+'</div><div class="label">高峰小时流量</div></div>'+
-      '<div class="data-card"><div class="num">'+Math.round(avg).toLocaleString('zh-CN')+'</div><div class="label">小时平均流量</div></div>'+
-      '<div class="data-card"><div class="num">'+aadt.toLocaleString('zh-CN')+'</div><div class="label">AADT估计 (veh/日)</div></div>'+
+      '<div class="data-card"><div class="num">'+total.toLocaleString('zh-CN')+'</div><div class="label">观测日交通量 (veh)</div></div>'+
+      '<div class="data-card"><div class="num">'+peak.toLocaleString('zh-CN')+'</div><div class="label">样本内高峰小时</div></div>'+
+      '<div class="data-card"><div class="num">'+Math.round(avg).toLocaleString('zh-CN')+'</div><div class="label">24h 小时平均</div></div>'+
+      '<div class="data-card"><div class="num">'+(p.start<10?'0':'')+p.start+':00 起</div><div class="label">样本起始</div></div>'+
     '</div>'+
-    '<p style="margin-top:10px;">高峰时段：<strong>'+(peakHour<10?'0':'')+peakHour+':00 - '+(peakHour+1<10?'0':'')+(peakHour+1)+':00</strong>，占全日 <strong>'+peakPct.toFixed(1)+'%</strong></p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){res.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}res.innerHTML=__h2;
-
-  drawChart(arr,peak);
+    '<p style="margin-top:10px;">高峰小时：<strong>'+(peakClock<10?'0':'')+peakClock+':00 - '+((peakClock+1)%24<10?'0':'')+((peakClock+1)%24)+':00</strong>，占观测日 <strong>'+peakPct.toFixed(1)+'%</strong></p>'+
+    '<p style="font-size:12px;color:var(--text-muted);">这是一次连续 24 小时观测的日总量，不是 AADT；年平均日交通量需多日/多季样本并做星期、月份与季节修正。</p>';res.innerHTML=(typeof __h2==='number'?(isFinite(__h2)?__h2:'—'):String(__h2).replace(/Infinity|NaN/g,'—'));
+  drawChart(arr,peak,p.start);
 }
-function drawChart(arr,peak){
+function drawChart(arr,peak,start){
   var W=720,H=240,pad=30,bw=(W-pad*2)/arr.length;
   var max=Math.max.apply(null,arr)*1.1||1;
   var svg='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;">';
-  // grid lines
   for(var g=0;g<=4;g++){
     var y=H-pad-(H-pad*2)*g/4;
     svg+='<line x1="'+pad+'" y1="'+y+'" x2="'+(W-pad)+'" y2="'+y+'" stroke="var(--border)" stroke-width="1"/>';
@@ -260,21 +261,25 @@ function drawChart(arr,peak){
     var color=v===peak?'#B91C1C':'#FF6B35';
     svg+='<rect x="'+(x+1)+'" y="'+y+'" width="'+(bw-2)+'" height="'+h+'" fill="'+color+'" rx="2"/>';
     if(i%3===0||v===peak){
-      svg+='<text x="'+(x+bw/2)+'" y="'+(H-pad+12)+'" font-size="9" fill="var(--text-muted)" text-anchor="middle">'+i+'</text>';
+      var clock=(i+start)%24;
+      svg+='<text x="'+(x+bw/2)+'" y="'+(H-pad+12)+'" font-size="9" fill="var(--text-muted)" text-anchor="middle">'+clock+'</text>';
     }
   });
-  svg+='<text x="'+(W/2)+'" y="'+(H-2)+'" font-size="10" fill="var(--text-muted)" text-anchor="middle">小时 (0-23)</text>';
+  svg+='<text x="'+(W/2)+'" y="'+(H-2)+'" font-size="10" fill="var(--text-muted)" text-anchor="middle">小时（从 '+start+':00 起）</text>';
   svg+='</svg>';
-  svg+='<p style="font-size:12px;color:var(--text-muted);">红色柱为高峰小时。注：精确PHF需高峰小时内15分钟流量数据（见上方"高峰15分钟"页签）。</p>';
-  const __h3=svg;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('chartBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('chartBox').innerHTML=__h3;
+  svg+='<p style="font-size:12px;color:var(--text-muted);">红色柱为样本内高峰小时；精确 PHF 需高峰小时内 15 分钟流量数据（见“高峰15分钟”页签）。</p>';
+  document.getElementById('chartBox').innerHTML=svg;
 }
+
 function calcPeak(){
-  var qs=[num('q1'),num('q2'),num('q3'),num('q4')];
-  var sum=qs.reduce(function(a,b){return a+b;},0);
-  var max=Math.max.apply(null,qs);
+  var res=document.getElementById('res'),chart=document.getElementById('chartBox');
+  var raws=['q1','q2','q3','q4'].map(function(id){return String(document.getElementById(id).value||'').trim();});
+  var qs=[],bad=[];
+  raws.forEach(function(r,i){var v=r===''?NaN:Number(r);if(r==='')bad.push('第 '+(i+1)+' 个15分钟未填写');else if(!isFinite(v)||v<0)bad.push('第 '+(i+1)+' 个15分钟须为非负有限数');else qs.push(v);});
+  if(bad.length){res.innerHTML='<p style="color:var(--danger);">⚠ '+bad.join('；')+'。四个时段须全部填写（可为 0）后再计算。</p>';chart.innerHTML='';return;}
+  var sum=qs.reduce(function(a,b){return a+b;},0),max=Math.max.apply(null,qs);
+  if(sum<=0){res.innerHTML='<p style="color:var(--text-muted);">四个 15 分钟流量均为 0，PHF 无定义。</p>';chart.innerHTML='';return;}
   var phf=max>0?sum/(4*max):0;
-  var res=document.getElementById('res');
-  if(sum<=0){const __h4='<p style="color:var(--text-muted);">请输入15分钟流量数据。</p>';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){res.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}res.innerHTML=__h4;const __h5='';if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){document.getElementById('chartBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('chartBox').innerHTML=__h5;return;}
   var cls=phf>=0.9?'grade-excellent':phf>=0.8?'grade-good':phf>=0.7?'grade-pass':'grade-fail';
   const __h6='<div class="data-grid">'+
       '<div class="data-card"><div class="num">'+sum.toLocaleString('zh-CN')+'</div><div class="label">高峰小时总量</div></div>'+
@@ -282,24 +287,18 @@ function calcPeak(){
       '<div class="data-card"><div class="num">'+phf.toFixed(3)+'</div><div class="label">PHF 高峰小时系数</div></div>'+
       '<div class="data-card"><div class="num">'+(max*4).toLocaleString('zh-CN')+'</div><div class="label">等效小时流率</div></div>'+
     '</div>'+
-    '<p style="margin-top:10px;">流量均匀性：<span class="grade-tag '+cls+'">'+(phf>=0.9?'均匀':phf>=0.8?'较均匀':phf>=0.7?'波动明显':'波动剧烈')+'</span></p>';if((typeof __h6==='number'&&!isFinite(__h6))||/Infinity/.test(String(__h6))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h6)){res.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}res.innerHTML=__h6;
-  // 绘制4个柱
-  var arr=qs;
-  var peak=max;
-  var W=480,H=180,pad=30,bw=(W-pad*2)/4;
-  var mx=peak*1.1||1;
+    '<p style="margin-top:10px;">流量均匀性：<span class="grade-tag '+cls+'">'+(phf>=0.9?'均匀':phf>=0.8?'较均匀':phf>=0.7?'波动明显':'波动剧烈')+'</span></p>';res.innerHTML=(typeof __h6==='number'?(isFinite(__h6)?__h6:'—'):String(__h6).replace(/Infinity|NaN/g,'—'));
+  var W=480,H=180,pad=30,bw=(W-pad*2)/4,mx=max*1.1||1;
   var svg='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;">';
-  arr.forEach(function(v,i){
-    var h=(H-pad*2)*v/mx;
-    var x=pad+i*bw;
-    var y=H-pad-h;
-    svg+='<rect x="'+(x+4)+'" y="'+y+'" width="'+(bw-8)+'" height="'+h+'" fill="'+(v===peak?'#B91C1C':'#FF6B35')+'" rx="3"/>';
+  qs.forEach(function(v,i){
+    var h=(H-pad*2)*v/mx,x=pad+i*bw,y=H-pad-h;
+    svg+='<rect x="'+(x+4)+'" y="'+y+'" width="'+(bw-8)+'" height="'+h+'" fill="'+(v===max?'#B91C1C':'#FF6B35')+'" rx="3"/>';
     svg+='<text x="'+(x+bw/2)+'" y="'+(y-4)+'" font-size="10" fill="var(--text)" text-anchor="middle">'+v+'</text>';
     svg+='<text x="'+(x+bw/2)+'" y="'+(H-pad+12)+'" font-size="10" fill="var(--text-muted)" text-anchor="middle">Q'+(i+1)+'</text>';
   });
-  svg+='</svg>';
-  const __h7=svg;if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){document.getElementById('chartBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('chartBox').innerHTML=__h7;
+  svg+='</svg>';chart.innerHTML=svg;
 }
+
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function loadSample(){
   document.getElementById('hourly').value='120,80,50,40,60,180,450,780,820,700,650,720,760,690,640,720,820,950,1050,880,620,400,260,160';

@@ -112,7 +112,7 @@
     <h2 data-zh="💰 過戶（費用/流程）估算">💰 Transfer (Fee / Process) Estimator</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="輸入車輛成交價、排量、首次上牌年份與地區型別，估算二手車過戶涉及的購置稅、過戶費、上牌費、交強險與代辦費用。">Estimate purchase tax, transfer fee, registration fee, compulsory insurance and agency fees from transaction price, engine displacement, first registration year and region type.</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理與說明</div> <div class="formula-eq">二手車過戶費用測算<br>車齡 = 當前年份 − 上牌年份<br>購置稅（理論值）= 成交價 ÷ 1.13 × 10%（二手車通常免徵）<br>過戶交易費：按城市型別查表<br>上牌費：重新上牌才計，保留原牌為 0<br>車船稅：按排量分檔（兜底 300 元）<br>交強險：家庭用車基準 950 元/年<br>常規過戶總費用 = 交易費 + 上牌 + 車船稅 + 代辦 + 交強險<br>含購置稅合計 = 常規合計 + 購置稅<br>提示以當地車管所與稅務機關最新標準為準</div>
+      <div class="formula-title">📐 工作原理與說明</div> <div class="formula-eq">二手車過戶費用測算<br>車齡 = 當前年份 − 上牌年份<br>購置稅（理論值）= 成交價 ÷ 1.13 × 10%（二手車通常免徵）<br>過戶交易費：按城市型別查表<br>上牌費：重新上牌才計，保留原牌為 0<br>車船稅：按排量分檔（兜底 300 元）<br>交強險：家庭用車基準 950 元/年；已有有效保單時不重複計入<br>一次性費用 = 交易費 + 上牌費 + 代辦；年度稅險按所選狀態計入車船稅/交強險<br>常規合計 = 一次性費用 + 本次需繳年度稅險<br>含購置稅合計 = 常規合計 + 購置稅<br>提示以當地車管所與稅務機關最新標準為準</div>
       <p class="formula-desc" data-zh="核心計算公式（按輸入變數）：price÷1.13×0.10；max(0,age)">Key formulas: price÷1.13×0.10; max(0,age)</p>
     </div>
 
@@ -121,6 +121,7 @@
       <div><label for="year">首次上牌年份</label><input type="number" id="year" value="2020" min="1900" max="2099" step="1" oninput="calc()" enterkeyhint="done" placeholder="如 2020（1900–2099）"></div>
     </div>
     <div class="input-row">
+      <div><label for="taxStatus">稅險狀態</label><select id="taxStatus" onchange="calc()"><option value="none" selected>交強險/車船稅需新繳</option><option value="insurance">已有有效交強險，僅車船稅需繳</option><option value="both">交強險與車船稅均已有有效</option></select></div>
       <div><label for="displacement">排量（L）</label>
         <select id="displacement" onchange="calc()">
           <option value="1.0">1.0L 及以下</option>
@@ -205,9 +206,13 @@ var PLATE={tier1:500,tier2:300,tier3:200};
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function fmt(n,d){if(!isFinite(n))return '-';d=d==null?2:d;return n.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function calc(){
-  var price=num('price')*10000,year=Math.round(num('year')),disp=parseFloat(document.getElementById('displacement').value),city=document.getElementById('cityType').value;
-  var agency=num('agencyFee'),newPlate=document.getElementById('newPlate').value==='yes';
-  if(price<=0||year<1900){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效的成交价与上牌年份。</p>';return;}
+  var priceRaw=document.getElementById('price').value.trim(),yearRaw=document.getElementById('year').value.trim(),agencyRaw=document.getElementById('agencyFee').value.trim();
+  var price=Number(priceRaw)*10000,year=Number(yearRaw),disp=parseFloat(document.getElementById('displacement').value),city=document.getElementById('cityType').value;
+  var agency=Number(agencyRaw),newPlate=document.getElementById('newPlate').value==='yes';
+  var taxStatus=document.getElementById('taxStatus').value;
+  if(priceRaw===''||!isFinite(price)||price<=0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入大于 0 的成交价。</p>';return;}
+  if(yearRaw===''||!isFinite(year)||year<1900||year>new Date().getFullYear()){document.getElementById('res').innerHTML='<p style="color:var(--danger);">首次上牌年份须在 1900 至当前年份之间，未来年份不会按 0 车龄处理。</p>';return;}
+  if(agencyRaw===''||!isFinite(agency)||agency<0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">代办服务费须为不小于 0 的数值（没有请填 0），负数不会抵扣总费用。</p>';return;}
   var age=new Date().getFullYear()-year;
   age=Math.max(0,age);
 
@@ -217,14 +222,18 @@ function calc(){
   var plateFee=newPlate?PLATE[city]:0;
   var vvt=VVT[disp]||300;
   var ciLiab=950;
-  var totalExempt=transferFee+plateFee+vvt+agency+ciLiab;
+  var includeVvt=taxStatus!=='both';
+  var includeCiLiab=taxStatus==='none';
+  var oneTime=transferFee+plateFee+agency;
+  var recurring=(includeVvt?vvt:0)+(includeCiLiab?ciLiab:0);
+  var totalExempt=oneTime+recurring;
   var totalWithTax=totalExempt+purchaseTax;
 
   var cards='<div class="stat-grid">'+
-    '<div class="stat-card"><div class="val">'+fmt(totalExempt,0)+'</div><div class="lbl">常规过户总费用（元）</div></div>'+
+    '<div class="stat-card"><div class="val">'+fmt(totalExempt,0)+'</div><div class="lbl">本次一次性+年度税险合计（元）</div></div>'+
     '<div class="stat-card"><div class="val">'+fmt(transferFee,0)+'</div><div class="lbl">过户交易费（元）</div></div>'+
-    '<div class="stat-card"><div class="val">'+fmt(vvt,0)+'</div><div class="lbl">年车船税（元）</div></div>'+
-    '<div class="stat-card"><div class="val">'+fmt(agency,0)+'</div><div class="lbl">代办服务费（元）</div></div>'+
+    '<div class="stat-card"><div class="val">'+fmt(oneTime,0)+'</div><div class="lbl">一次性过户相关（元）</div></div>'+
+    '<div class="stat-card"><div class="val">'+fmt(recurring,0)+'</div><div class="lbl">本次需缴税险（元）</div></div>'+
     '</div>';
 
   var rows=[
@@ -233,11 +242,11 @@ function calc(){
     ['排量',document.querySelector('#displacement option:checked').text,''],
     ['过户交易费',fmt(transferFee,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),document.querySelector('#cityType option:checked').text],
     ['上牌费',fmt(plateFee,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),newPlate?'重新上牌':'保留原牌'],
-    ['车船税/年',fmt(vvt,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),'按排量'],
-    ['交强险/年',fmt(ciLiab,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),'家庭用车基准'],
+    ['车船税/年',fmt(includeVvt?vvt:0,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),includeVvt?'按排量，本轮计入':'已有有效，未计入'],
+    ['交强险/年',fmt(includeCiLiab?ciLiab:0,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),includeCiLiab?'家庭用车基准，本轮计入':'已有有效，未计入'],
     ['代办服务费',fmt(agency,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),''],
     ['购置税（理论）',fmt(purchaseTax,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),'二手车通常免征'],
-    ['常规合计',fmt(totalExempt,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),'不含购置税'],
+    ['常规合计',fmt(totalExempt,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),'一次性 '+fmt(oneTime,0)+' + 本次税险 '+fmt(recurring,0)],
     ['含购置税合计',fmt(totalWithTax,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),'理论值']
   ];
   var tbl=ToolBox.createTable(['项目','费用','说明'],rows);
@@ -245,9 +254,9 @@ function calc(){
   const __g2=cards+
     '<h3 style="margin-top:12px;">📋 费用明细</h3>'+tbl+
     '<div class="result-box" style="margin-top:8px;">'+
-    '<p>常规过户（免征购置税）预计总费用 <strong>'+fmt(totalExempt,0)+' 元</strong>。</p>'+
+    '<p>一次性费用（过户/上牌/代办）<strong>'+fmt(oneTime,0)+' 元</strong>，本次需缴年度税险 <strong>'+fmt(recurring,0)+' 元</strong>。</p>'+
     '<p>若需补缴购置税（理论值），总费用约 <strong>'+fmt(totalWithTax,0)+' 元</strong>。</p>'+
-    '<p style="color:var(--text-muted);font-size:12px;">建议提前咨询当地车管所与税务机关，确认最新收费标准。</p>'+
+    '<p style="color:var(--text-muted);font-size:12px;">数值为示例估算，未按实际保单、车船税完税状态和当地现行收费校准；请以车管所、税务机关及保险公司报价为准。购置税是否补缴取决于车辆性质与当地政策，不代表必然发生。</p>'+
     '</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   saveHistory({price:price/10000,year:year,disp:disp,city:city,agency:agency,newPlate:newPlate});
 }

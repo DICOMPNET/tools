@@ -70,7 +70,7 @@
 
 <script src="../../../js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"兩種 MPG？","acceptedAnswer":{"@type":"Answer","text":"US 與 UK 加侖不同，數值有別。"}},{"@type":"Question","name":"US 與 UK 的 MPG 一樣嗎？","acceptedAnswer":{"@type":"Answer","text":"不一樣。美製加侖約 3.785 L、英制約 4.546 L，同一 MPG 數值下英制實際更省油，換算須選對體系。"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"兩種 MPG？","acceptedAnswer":{"@type":"Answer","text":"US 與 UK 加侖不同，數值有別。"}},{"@type":"Question","name":"US 與 UK 的 MPG 一樣嗎？","acceptedAnswer":{"@type":"Answer","text":"不一樣。美製加侖約 3.785 L、英制約 4.546 L；同一 MPG 數值下，mpg(UK) 對應更高的 L/100km，實際油耗更大。反過來，同一實際油耗下 mpg(UK) 的數值更高，換算須選對體系。"}}]}</script>
 <meta property="og:site_name" content="ToolBox">
 <!-- TOOLBOX-HREFLANG -->
 <link rel="alternate" hreflang="zh-CN" href="https://tools.dicomp.net/tools/automotive/fuel-converter.html">
@@ -113,7 +113,7 @@
     <h2 data-zh="⛽ 油耗換算器">⛽ Fuel Economy Converter</h2>
     <div class="formula-box">
       <div class="formula-title">📐 計算公式</div>
-      <div class="formula-eq">油耗單位換算（以 L/100km 中轉、正反向同式）：mpgUS = 235.214583 ÷ (L/100km)、mpgUK = 282.480936 ÷ (L/100km)、km/L = 100 ÷ (L/100km)，每公里耗油(L/km) = L/100km 數值 ÷ 100；任一源單位均先折 L/100km 再反出其餘三種與 L/km。校驗：輸入非數或 ≤0 提示「請輸入大於零的數值」並返回。判據：無固定分級，四單位兩兩互逆換算。</div>
+      <div class="formula-eq">油耗單位換算（以 L/100km 中轉、正反向同式）：mpgUS = 235.214583 ÷ (L/100km)、mpgUK = 282.480936 ÷ (L/100km)、km/L = 100 ÷ (L/100km)，每公里耗油(L/km) = L/100km 數值 ÷ 100；任一源單位均先折 L/100km 再反出其餘三種與 L/km。校驗：空值或負數提示；0 僅對 L/100km 合法（純電或零燃油行程），其餘倒數單位顯示無有限值。判據：無固定分級，四單位兩兩互逆換算。</div>
     </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="支援 L/100km / mpg(美) / mpg(英) / km/L">Convert fuel economy between L/100km, mpg (US), mpg (UK) and km/L.</p>
 
@@ -181,7 +181,7 @@
 <h3>❓ 常見問題（FAQ）</h3>
 <dl class="dd-faq">
 <dt>兩種 MPG？</dt><dd>US 與 UK 加侖不同，數值有別。</dd>
-<dt>US 與 UK 的 MPG 一樣嗎？</dt><dd>不一樣。美製加侖約 3.785 L、英制約 4.546 L，同一 MPG 數值下英制實際更省油，換算須選對體系。</dd>
+<dt>US 與 UK 的 MPG 一樣嗎？</dt><dd>不一樣。美製加侖約 3.785 L、英制約 4.546 L；同一 MPG 數值下，mpg(UK) 對應更高的 L/100km，實際油耗更大。反過來，同一實際油耗下 mpg(UK) 的數值更高，換算須選對體系。</dd>
 </dl>
 </div>
 </section>
@@ -228,13 +228,13 @@
 
 <script>
 function fmt(n){
-  if(!isFinite(n) || n === 0) return '--';
+  if(!isFinite(n)) return '--';
   return parseFloat(n.toPrecision(8)).toString();
 }
 
 // 全部换算为 L/100km
 function toL100(v, unit){
-  if(v === 0) return NaN;
+  if(v === 0) return unit === 'L100' ? 0 : NaN;
   switch(unit){
     case 'L100': return v;
     case 'mpgUS': return 235.214583 / v;
@@ -245,7 +245,7 @@ function toL100(v, unit){
 }
 
 function fromL100(l, unit){
-  if(l === 0) return NaN;
+  if(l === 0) return unit === 'L100' ? 0 : Infinity;
   switch(unit){
     case 'L100': return l;
     case 'mpgUS': return 235.214583 / l;
@@ -258,10 +258,11 @@ function fromL100(l, unit){
 const names = {L100:'L/100km', mpgUS:'mpg(美)', mpgUK:'mpg(英)', kmL:'km/L'};
 
 function convert(){
-  const v = parseFloat(document.getElementById('inputVal').value);
+  const raw=String(document.getElementById('inputVal').value||'').trim();
+  const v = Number(raw);
   const from = document.getElementById('fromUnit').value;
-  if(isNaN(v) || v <= 0){
-    const __h0='<p style="color:var(--danger);">请输入大于零的数值</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('resultBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultBox').innerHTML=__h0;
+  if(raw==='' || !Number.isFinite(v) || v < 0 || (v === 0 && from !== 'L100')){
+    const __h0='<p style="color:var(--danger);">'+(raw===''?'请输入数值':'请输入大于或等于 0 的数值；0 仅适用于 L/100km（纯电或零燃油行程）')+'</p>';document.getElementById('resultBox').innerHTML=__h0;
     return;
   }
   const l = toL100(v, from);
@@ -269,7 +270,7 @@ function convert(){
   html += '<hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">';
   Object.keys(names).forEach(k => {
     if(k !== from){
-      html += `<p>${names[k]}：<strong>${fmt(fromL100(l, k))}</strong></p>`;
+      var cv=fromL100(l,k); html += `<p>${names[k]}：<strong>${isFinite(cv)?fmt(cv):'∞（0 L/100km 无有限倒数）'}</strong></p>`;
     }
   });
   html += `<hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">`;

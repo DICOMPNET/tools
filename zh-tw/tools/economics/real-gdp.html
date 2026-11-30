@@ -108,7 +108,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 計算公式</div>
-      <div class="formula-eq">實際 GDP（本頁程式碼口徑）：實際 GDP=名義 GDP÷(1+平減指數%÷100)；聯動量：價格扭曲部分=名義−實際；實際佔名義比=實際÷(名義||1)×100（%）、扭曲佔比=(名義−實際)÷(名義||1)×100（%）（名義為 0 時分母按 1 兜底）。校驗：無強校驗，空值按 0 兜底。判據：無固定分級，平減指數 &gt;0 時實際低於名義（剔除通脹虛增）、=0 時兩者相等、&lt;0 時實際更高。</div>
+      <div class="formula-eq">實際 GDP = 名義 GDP ÷ 價格因子。價格口徑可選：①相對基期變動率 d(%) → 因子 1+d/100；②基期=100 指數 → 因子 指數/100。校驗：名義 GDP≥0、因子&gt;0；名義 GDP=0 時佔比不可計算。判據：實際 GDP 是不變價核算結果，不是名義值直接扣減。</div>
       <p class="formula-desc">用 GDP 平減指數剔除價格變化，得到實際產出。</p>
     </div>
 
@@ -119,8 +119,15 @@
         <input type="number" id="nominal" value="1100" step="1" placeholder="如 1100">
       </div>
       <div>
-        <label for="defl">GDP 平減指數 (%)</label>
-        <input type="number" id="defl" value="10" step="0.1" placeholder="如 10">
+        <label for="deflMode">價格口徑</label>
+        <select id="deflMode" onchange="calcTool()">
+          <option value="rate">相對基期的價格變動率 (%)</option>
+          <option value="index">基期=100 的平減指數</option>
+        </select>
+      </div>
+      <div>
+        <label for="defl">價格變動率 / 平減指數</label>
+        <input type="number" id="defl" value="10" step="0.1" placeholder="如 10 或 110">
       </div>
     </div>
 
@@ -202,12 +209,17 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
    if(!__tbReq(['nominal','defl'],['名义 GDP','GDP 平减指数']))return;
             const nom = num('nominal'), d = num('defl');
-            const real = nom / (1 + d / 100);
+            const mode=document.getElementById('deflMode').value;
+            if(nom<0){ToolBox.setResult('result','<div class="tip-box tip-error">名义 GDP 须 ≥0。</div>');return;}
+            const factor=mode==='index'?d/100:1+d/100;
+            if(!(factor>0)){ToolBox.setResult('result','<div class="tip-box tip-error">价格因子必须 >0：变动率口径下须大于 −100%，指数口径下指数须 >0。</div>');return;}
+            const real = nom / factor;
             const __g1=dataGrid([
                 [real.toFixed(2), '实际 GDP'],
-                [(nom - real).toFixed(2), '价格扭曲部分'],
-                [((real/(nom||1))*100).toFixed(2), '实际占名义比重 (%)'],
-                [((nom-real)/(nom||1)*100).toFixed(2), '价格扭曲占比 (%)']
+                [factor.toFixed(4), mode==='index'?'平减指数 / 100':'价格因子 1+变动率'],
+                [(nom - real).toFixed(2), '名义与实际之差（价格影响）'],
+                [nom===0?'不可计算（名义 GDP=0）':((real/nom)*100).toFixed(2), '实际占名义比重 (%)'],
+                [nom===0?'不可计算（名义 GDP=0）':(((nom-real)/nom)*100).toFixed(2), '价格影响占比 (%)']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('nominal').value = '1100';
@@ -220,16 +232,19 @@ function __real_gdpExtras(){
     function __real_gdpRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var nom = num('nominal'), d = num('defl');
-    var real = nom / (1 + d / 100);
+    var mode=document.getElementById('deflMode').value;
+    var factor=mode==='index'?d/100:1+d/100;
+    if(!(factor>0)) return;
+    var real = nom / factor;
     if (!isFinite(__real_gdpNum('nominal')) || !isFinite(__real_gdpNum('defl'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#real_gdpTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['实际 GDP', real.toFixed(2)],
-            ['价格扭曲部分', (nom - real).toFixed(2)],
-            ['实际占名义比重 (%)', ((real/(nom||1))*100).toFixed(2)],
-            ['价格扭曲占比 (%)', ((nom-real)/(nom||1)*100).toFixed(2)],
+            ['名义与实际之差（价格影响）', (nom - real).toFixed(2)],
+            ['实际占名义比重 (%)', nom===0?'不可计算（名义 GDP=0）':((real/nom)*100).toFixed(2)],
+            ['价格影响占比 (%)', nom===0?'不可计算（名义 GDP=0）':(((nom-real)/nom)*100).toFixed(2)],
         ]
     });
     TBKit.history.record({nominal:__real_gdpRaw('nominal'), defl:__real_gdpRaw('defl'), nom:nom});

@@ -48,8 +48,8 @@
 <!-- TOOLBOX-I18N-SCRIPT -->
 
 
-<meta name="title-en" content="Savings Goal Monthly">
-<meta name="desc-en" content="Compute the monthly deposit needed to reach a savings goal by a deadline">
+<meta name="title-en" content="Monthly Savings Goal Calculator">
+<meta name="desc-en" content="Work backward from a savings target, expected annual return and horizon to the monthly deposit needed.">
 
 
 <link rel="preload" as="style" href="../../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
@@ -280,6 +280,7 @@ function calcTool(){
 const __rawR=String(document.getElementById('r').value).trim(), __rawY=String(document.getElementById('y').value).trim(); const __rPct=__rawR===''?NaN:parseFloat(__rawR); const __yrs=__rawY===''?NaN:parseFloat(__rawY); const __Nchk=__yrs*12;
             if(!(__rPct>=0)||!(__yrs>0)||Math.abs(__Nchk-Math.round(__Nchk))>1e-9){ToolBox.setResult('result','<p style="color:var(--danger)">利率不得为负，年限必须为正且换算后为整数个月。</p>');return;}
             const fv = num('fv'), i = num('r') / 100 / 12, N = Math.round(__yrs * 12);
+            if(!isFinite(fv)||fv<0){ToolBox.setResult('result','<p style="color:var(--danger)">目标金额须为不小于 0 的数值。</p>');return;}
             const pmt = savingsPMT(fv,i,N);
             if(!isFinite(pmt)){ToolBox.setResult('result','<p style="color:var(--danger)">计算结果超出数值范围，请检查目标、利率或期限。</p>');return;}
             const __g2=dataGrid([
@@ -325,16 +326,16 @@ calcTool();
 <li>在給定年限與收益率下反推攢錢節奏。</li>
 <li>調整目標金額或期限看月存變化。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">3 年攢 100,000、月利率 0.3% 的月存額</div><div class="dd-ex-body">PMT=FV×r÷((1+r)^n−1)=100,000×0.003÷((1.003)^36−1)=300÷(1.1133−1)=300÷0.1133≈2,648 元/月。36 個月共存約 95,328，利息補足至 100,000。</div></div>
+<div class="dd-example"><div class="dd-ex-title">3 年攢 100,000、年利率 3.6%（月利率 0.3%）的月存額</div><div class="dd-ex-body">以 3 年攢 100,000 元、年利率 3.6%（月利率 0.3%）為例：i=0.036÷12=0.003，N=36，PMT=FV×i÷((1+i)^N−1)=100,000×0.003÷((1.003)^36−1)=300÷0.113295≈2,634.64 元/月；36 個月累計存入約 94,846.96 元，其餘由利息補足至 100,000 元。</div></div>
 <h3>❓ 常見問題（FAQ）</h3>
 <dl class="dd-faq">
-<dt>收益率設高了會怎樣？</dt><dd>設定收益越高，所需月存越低，但實現更難。保守起見按無風險利率（貨基/定存）測算，避免目標落空。</dd>
+<dt>收益率設高了會怎樣？</dt><dd>設定收益越高，所需月存越低，但實現更難。保守起見可按存款、國債等保本類產品利率測算，避免目標落空；貨幣基金不保本，不應視為無風險利率。</dd>
 <dt>能中途暫停或追加嗎？</dt><dd>能。公式給的是「恆定月存」基準，實際可用不定額（如年終獎追加）更快達成，用現金流折現逐期核對即可。</dd>
 </dl>
 </div>
 </section>
 
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"收益率設高了會怎樣？","acceptedAnswer":{"@type":"Answer","text":"設定收益越高，所需月存越低，但實現更難。保守起見按無風險利率（貨基/定存）測算，避免目標落空。"}},{"@type":"Question","name":"能中途暫停或追加嗎？","acceptedAnswer":{"@type":"Answer","text":"能。公式給的是「恆定月存」基準，實際可用不定額（如年終獎追加）更快達成，用現金流折現逐期核對即可。"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"收益率設高了會怎樣？","acceptedAnswer":{"@type":"Answer","text":"設定收益越高，所需月存越低，但實現更難。保守起見可按存款、國債等保本類產品利率測算，避免目標落空；貨幣基金不保本，不應視為無風險利率。"}},{"@type":"Question","name":"能中途暫停或追加嗎？","acceptedAnswer":{"@type":"Answer","text":"能。公式給的是「恆定月存」基準，實際可用不定額（如年終獎追加）更快達成，用現金流折現逐期核對即可。"}}]}</script>
 <script>
 function __savings_goal_monthlyNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __savings_goal_monthlyExtras(){

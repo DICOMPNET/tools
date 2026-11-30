@@ -124,6 +124,7 @@
   <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
     <h2 data-zh="🎲 隨機名字生成器">🎲 Random Nickname Generator</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="中文名/英文名、網名暱稱、遊戲ID一鍵生成">Generate random Chinese names, English names, online nicknames or game IDs with one click; runs entirely in the browser and never uploads data.</p>
+    <div id="ngError" role="alert" aria-live="polite" style="display:none;color:var(--danger);font-size:13px;margin:4px 0 10px;"></div>
 
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0 16px;">
       <span style="font-size:12px;color:var(--text-muted);">常用預設：</span>
@@ -151,7 +152,7 @@
           <div class="formula-box">
       <div class="formula-title">📐 計算公式 / 原理</div>
       <div class="formula-eq">姓名 = 姓氏庫隨機抽樣 1 個 + 風格字型檔隨機抽樣 1~2 個；每個候選名字獨立抽樣，生成數量 N 即在候選空間內獨立抽取 N 次（允許重複）</div>
-      <div class="formula-desc">候選空間 = |姓氏庫| × |風格字型檔|（單字或雙字），中文名常見規模在萬級到十萬級，單次生成 10~50 個時重複機率很低但客觀存在，重複項屬正常隨機現象而非缺陷。風格標籤（經典/文藝/古風/現代/可愛）決定用哪個字型檔，"現代"風格有額外機率退化為單字名，因此同一風格下名字長度會自然波動。生成結果僅作取名靈感參考：正式使用前仍需核查重名、諧音與企業核名規則。</div>
+      <div class="formula-desc">候選空間 = |姓氏庫| × |風格字型檔|（單字或雙字），中文名常見規模在萬級到十萬級，單次生成 10~50 個時重複機率很低但客觀存在，重複項屬正常隨機現象而非缺陷。風格標籤為單選（經典/文藝/古風/現代/可愛），選中的那一項決定用哪個字型檔，"現代"風格有額外機率退化為單字名，因此同一風格下名字長度會自然波動。生成結果僅作取名靈感參考：正式使用前仍需核查重名、諧音與企業核名規則。</div>
     </div>
 <div class="input-row">
         <div>
@@ -420,7 +421,37 @@ function setEnGender(g, btn) {
 }
 
 function toggleTag(el) {
-  el.classList.toggle('active');
+  // 风格改为单选：同一组内只保留一个 active，避免多选时被优先级静默丢弃。
+  const group=el.parentElement;
+  if(!group) return;
+  group.querySelectorAll('.tag').forEach(function(t){t.classList.remove('active');});
+  el.classList.add('active');
+  setNgError('');
+}
+
+function setNgError(msg){
+  const el=document.getElementById('ngError');
+  if(!el) return;
+  if(msg){el.textContent=msg;el.style.display='block';}
+  else{el.textContent='';el.style.display='none';}
+}
+
+function readCount(id,label,target){
+  const raw=String(document.getElementById(id).value||'').trim();
+  const en=typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn();
+  if(!/^\d+$/.test(raw)){
+    setNgError((en?'Quantity':'生成数量')+' '+(en?'must be an integer from 1 to 50; current input is invalid.':'须为 1–50 的整数；当前输入无效。'));
+    const box=document.getElementById(target); if(box) box.innerHTML='';
+    return null;
+  }
+  const n=Number(raw);
+  if(n<1||n>50){
+    setNgError((en?'Quantity':'生成数量')+' '+(en?'must be 1–50; current value is out of range.':'须在 1–50 之间；当前数值越界。'));
+    const box=document.getElementById(target); if(box) box.innerHTML='';
+    return null;
+  }
+  setNgError('');
+  return n;
 }
 
 function getActiveTags(containerId) {
@@ -431,7 +462,7 @@ function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 function pickN(arr, n) { return Array.from({length:n}, () => pick(arr)); }
 
 function genChinese() {
-  const count = parseInt(document.getElementById('cnCount').value) || 10;
+  const count = readCount('cnCount','中文名生成数量','cnResult'); if(!count) return;
   const styles = getActiveTags('cnStyles');
   const results = [];
 
@@ -466,7 +497,7 @@ function genChinese() {
 }
 
 function genEnglish() {
-  const count = parseInt(document.getElementById('enCount').value) || 10;
+  const count = readCount('enCount','英文名生成数量','enResult'); if(!count) return;
   const results = [];
 
   for (let i = 0; i < count; i++) {
@@ -482,7 +513,7 @@ function genEnglish() {
 }
 
 function genNickname() {
-  const count = parseInt(document.getElementById('nkCount').value) || 15;
+  const count = readCount('nkCount','昵称生成数量','nkResult'); if(!count) return;
   const styles = getActiveTags('nkStyles');
   const results = [];
 
@@ -519,7 +550,7 @@ function genNickname() {
 }
 
 function genGameId() {
-  const count = parseInt(document.getElementById('gmCount').value) || 15;
+  const count = readCount('gmCount','游戏ID生成数量','gmResult'); if(!count) return;
   const len = parseInt(document.getElementById('idLen').value) || 4;
   const styles = getActiveTags('gmStyles');
   const results = [];

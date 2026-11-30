@@ -55,7 +55,7 @@
 <script src="../../../js/tool-i18n.js" defer></script>
 <!-- TOOLBOX-I18N-SCRIPT -->
 <meta name="title-en" content="Tire Wear">
-<meta name="desc-en" content="Wear per 10,000 km = base wear rate × road condition factor × driving factor × alignment factor (mm/10,000 km; all factors come from dropdown tiers: base…">
+<meta name="desc-en" content="Model depth = max(0, new depth − cumulative wear) (mm); when a measured current depth is entered, the measured value prevails. Remaining distance = max(0…">
 
 
 <link rel="preload" as="style" href="../../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
@@ -107,10 +107,10 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="輸入里程估算輪胎花紋磨損深度，判斷是否需要更換">Estimate tire tread wear depth from mileage and judge whether replacement is needed.</p>
     <div class="formula-box">
       <div class="formula-title">📐 計算公式</div>
-      <div class="formula-eq">每萬km磨損量 = 基礎磨損率 × 路況係數 × 駕駛係數 × 定位係數（mm/萬km，係數均取下拉檔位：基礎 經濟0.15/中端0.12/高階0.09，路況 0.9~1.4，駕駛 0.9~1.2，定位 1~1.5）。校驗：無強校驗，新胎深度空值取 8mm。判據：無固定分級，四係數連乘放大或縮小磨損速率。</div>
-      <div class="formula-eq">累計磨損 = (已行駛里程 ÷ 10000) × 每萬km磨損量（mm）；磨損比例 = 累計磨損 ÷ 新胎深度 × 100（%）。校驗：無強校驗，里程空值按 0 兜底。判據：無固定分級，累計磨損隨里程嚴格線性增長。</div>
-      <div class="formula-eq">當前花紋深度 = max(0, 新胎深度 − 累計磨損)（mm）；剩餘可行駛 = (當前深度 − 法定極限 1.6mm) ÷ 每萬km磨損量 × 10000（km，四捨五入）。校驗：無強校驗，深度下限截斷為 0、磨損率為 0 時剩餘里程記 0。判據：當前深度 &lt;1.6mm 必須更換（法定極限）、&lt;3.0mm 建議儘快更換、其餘磨損正常。</div>
-      <div class="formula-eq">剩餘可行駛 = (當前深度 − 法定極限1.6mm) ÷ 每萬km磨損量 × 10000  [km]</div>
+      <div class="formula-eq">每萬km磨損量 = 基礎磨損率 × 路況係數 × 駕駛係數 × 定位係數（mm/萬km，係數均取下拉檔位：基礎 經濟0.15/中端0.12/高階0.09，路況 0.9~1.4，駕駛 0.9~1.2，定位 1~1.5）。校驗：新胎深度不得留空、須 >0；里程不得留空、須 ≥0，0 合法。判據：模型係數只用於預測，不代表實測磨損。</div>
+      <div class="formula-eq">累計磨損 = (已行駛里程 ÷ 10000) × 每萬km磨損量（mm）；磨損比例 = 累計磨損 ÷ 新胎深度 × 100（%）。校驗：里程須為有效非負數；累計磨損隨里程線性增長，但實際磨損還受胎壓、載荷、單輪偏磨影響。</div>
+      <div class="formula-eq">模型預測深度 = max(0, 新胎深度 − 累計磨損)（mm）；填寫實測當前深度時以實測為準。剩餘可行駛 = max(0, 當前深度 − 1.6mm) ÷ 磨損率 × 10000（km）。校驗：實測/上次深度不得大於新胎深度；兩次實測須同時給出上次深度與間隔里程。判據：模型值不能斷言“正常”，須逐輪多點實測；實測 ≤1.6mm 必須更換、&lt;3.0mm 建議儘快更換。</div>
+      <div class="formula-eq">剩餘可行駛 = max(0, 當前深度 − 1.6mm) ÷ 磨損率 × 10000  [km]（磨損率優先取兩次實測反推值，否則取模型值）</div>
       <div class="formula-desc">說明：基礎磨損率由輪胎檔次（經濟/中端/高階）決定；定位係數反映偏磨/吃胎程度（正常 1.0、偏磨 1.3、嚴重 1.5）。當前深度低於 3mm 建議更換、低於 1.6mm 法定極限必須更換。</div>
     </div>
 
@@ -118,6 +118,11 @@
     <div class="input-row">
       <div><label for="newDepth">新胎花紋深度（mm）</label><input type="number" id="newDepth" value="8" min="1" step="0.5" oninput="calc()" placeholder="如 8"></div>
       <div><label for="mileage">已行駛里程（km）</label><input type="number" id="mileage" value="35000" min="0" oninput="calc()" placeholder="如 35000"></div>
+    </div>
+    <div class="input-row">
+      <div><label for="measuredDepth">實測當前花紋深度（mm，可選）</label><input type="number" id="measuredDepth" min="0" step="0.1" oninput="calc()" placeholder="留空=僅用模型預測"></div>
+      <div><label for="lastDepth">上次實測花紋深度（mm，可選）</label><input type="number" id="lastDepth" min="0" step="0.1" oninput="calc()" placeholder="用於反推實際磨損率"></div>
+      <div><label for="intervalKm">兩次測量間隔里程（km，可選）</label><input type="number" id="intervalKm" min="0" step="100" oninput="calc()" placeholder="如 10000"></div>
     </div>
     <div class="input-row">
       <div><label for="tier">輪胎品牌檔次</label>
@@ -247,37 +252,77 @@
 </div>
 <script>
 function calc(){
-// NUMCLR：全部输入留空时不得输出 0/0.00 的假结果
-var __numReq=['newDepth','mileage'];
-if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
-  const newDepth=+document.getElementById('newDepth').value||8;
-  const mileage=+document.getElementById('mileage').value||0;
+  const newDepthRaw=String(document.getElementById('newDepth').value||'').trim();
+  const mileageRaw=String(document.getElementById('mileage').value||'').trim();
+  const measuredRaw=String((document.getElementById('measuredDepth')||{}).value||'').trim();
+  const lastDepthRaw=String((document.getElementById('lastDepth')||{}).value||'').trim();
+  const intervalRaw=String((document.getElementById('intervalKm')||{}).value||'').trim();
+  const newDepth=parseFloat(newDepthRaw),mileage=parseFloat(mileageRaw);
+  const measured=measuredRaw===''?null:parseFloat(measuredRaw);
+  const lastDepth=lastDepthRaw===''?null:parseFloat(lastDepthRaw);
+  const intervalKm=intervalRaw===''?null:parseFloat(intervalRaw);
+  const bad=[];
+  if(newDepthRaw===''||!Number.isFinite(newDepth)||newDepth<=0) bad.push('新胎花纹深度（>0，不能留空）');
+  if(mileageRaw===''||!Number.isFinite(mileage)||mileage<0) bad.push('已行驶里程（≥0，不能留空，0 合法）');
+  if(measured!==null&&(!Number.isFinite(measured)||measured<0)) bad.push('实测当前花纹深度（≥0）');
+  if(lastDepth!==null&&(!Number.isFinite(lastDepth)||lastDepth<0)) bad.push('上次实测花纹深度（≥0）');
+  if(intervalKm!==null&&(!Number.isFinite(intervalKm)||intervalKm<0)) bad.push('两次测量间隔里程（≥0）');
+  if(Number.isFinite(newDepth)){
+    if(measured!==null&&Number.isFinite(measured)&&measured>newDepth) bad.push('实测当前深度不能大于新胎深度');
+    if(lastDepth!==null&&Number.isFinite(lastDepth)&&lastDepth>newDepth) bad.push('上次实测深度不能大于新胎深度');
+  }
+  if(bad.length){
+    const r=document.getElementById('result');
+    if(r)r.innerHTML='<p style="color:var(--danger);font-weight:600;">⚠️ 请修正：'+bad.join('；')+'。数据不完整或矛盾时清除旧预测，不输出安全结论。</p>';
+    return;
+  }
   const tier=+document.getElementById('tier').value;
   const alignment=+document.getElementById('alignment').value;
   const road=+document.getElementById('road').value;
   const driving=+document.getElementById('driving').value;
 
-  // 每1万km磨损量(mm) = 基础磨损率 × 路况系数 × 驾驶系数 × 定位系数
+  // 模型每1万km磨损量(mm) = 基础磨损率 × 路况系数 × 驾驶系数 × 定位系数
   const wearPer10k=tier*road*driving*alignment;
   const totalWear=(mileage/10000)*wearPer10k;
-  const currentDepth=Math.max(0,newDepth-totalWear);
+  const estimatedDepth=Math.max(0,newDepth-totalWear);
+  const measuredKnown=measured!==null&&Number.isFinite(measured);
+  const currentDepth=measuredKnown?measured:estimatedDepth;
   const wearPct=newDepth>0?(totalWear/newDepth*100):0;
+  const wearPctShown=Math.min(100,Math.max(0,wearPct));
 
-  // 安全标准
-  const minDepth=1.6; // 法定最低
+  // 安全标准（页面固定参考线，不代表所有地区/车型法规）
+  const minDepth=1.6; // 参考最低
   const safeDepth=3.0; // 建议更换
-  const remainDepth=currentDepth-minDepth;
-  const remainKm=wearPer10k>0?Math.round(remainDepth/wearPer10k*10000):0;
+  const remainDepth=Math.max(0,currentDepth-minDepth);
 
-  let status,statusClass,statusText,color;
-  if(currentDepth<minDepth){
-    status='due';statusClass='grade-fail';statusText='已磨损至极限，必须更换';color='#B91C1C';
-  }else if(currentDepth<safeDepth){
-    status='soon';statusClass='grade-pass';statusText='建议尽快更换';color='#92400E';
-  }else{
-    status='ok';statusClass='grade-excellent';statusText='磨损正常';color='#065F46';
+  // 有两次实测且间隔有效时，优先采用实际磨损率；否则退回模型磨损率
+  let actualRate=null, rateNote='';
+  if(measuredKnown&&lastDepth!==null&&Number.isFinite(lastDepth)&&intervalKm!==null&&Number.isFinite(intervalKm)&&intervalKm>0){
+    if(lastDepth>=measured){
+      actualRate=(lastDepth-measured)/intervalKm*10000;
+      rateNote='按两次实测反推';
+    }else{
+      rateNote='上次实测低于当前实测，疑似测量误差；本次不使用历史磨损率';
+    }
+  }else if(measuredKnown&&(lastDepth!==null||intervalKm!==null)){
+    rateNote='历史实测需同时填写上次深度和间隔里程，当前未使用历史磨损率';
   }
+  const rateForRemain=(actualRate!==null)?actualRate:wearPer10k;
+  const remainKm=rateForRemain>0?Math.round(remainDepth/rateForRemain*10000):0;
+  const canProject=rateForRemain>0;
 
+  let status,statusClass,statusText,color,safetyNote;
+  if(measuredKnown){
+    if(currentDepth<=minDepth){status='due';statusClass='grade-fail';statusText='实测已达/低于参考下限，必须更换';color='#B91C1C';}
+    else if(currentDepth<safeDepth){status='soon';statusClass='grade-pass';statusText='实测低于建议更换线';color='#92400E';}
+    else{status='ok';statusClass='grade-excellent';statusText='实测高于建议更换线';color='#065F46';}
+    safetyNote='结论基于本次实测值；仍需逐轮、多点测量并检查胎龄、损伤、鼓包与厂家要求。';
+  }else{
+    if(estimatedDepth<=minDepth){status='due';statusClass='grade-fail';statusText='模型预测已达/低于参考下限，须实测确认';color='#B91C1C';}
+    else if(estimatedDepth<safeDepth){status='soon';statusClass='grade-pass';statusText='模型预测接近更换线，须实测确认';color='#92400E';}
+    else{status='model';statusClass='grade-pass';statusText='模型预测未至更换线（未实测）';color='#92400E';}
+    safetyNote='当前深度为按品牌档次、路况、定位与里程推算的模型预测，不能替代花纹深度尺逐轮、多点实测，也不能作为安全保证。';
+  }
   let html=`<div class="tread-visual">
     <div class="tread-fill" style="height:${Math.max(currentDepth/newDepth*100,5)}%;background:${color};"></div>
     <div class="tread-marker">${currentDepth.toFixed(1)}mm</div>
@@ -288,10 +333,11 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   </div>`;
 
   html+=`<div class="stat-grid">
-    <div class="stat-card"><div class="val">${currentDepth.toFixed(1)}</div><div class="lbl">当前花纹深度(mm)</div></div>
-    <div class="stat-card"><div class="val">${wearPct.toFixed(0)}%</div><div class="lbl">已磨损比例</div></div>
-    <div class="stat-card"><div class="val">${remainKm.toLocaleString()}</div><div class="lbl">剩余可行驶(km)</div></div>
-    <div class="stat-card"><div class="val">${wearPer10k.toFixed(2)}</div><div class="lbl">每万km磨损(mm)</div></div>
+    <div class="stat-card"><div class="val">${currentDepth.toFixed(1)}</div><div class="lbl">${measuredKnown?'实测当前花纹深度(mm)':'模型预测当前深度(mm)'}</div></div>
+    <div class="stat-card"><div class="val">${wearPctShown.toFixed(0)}%</div><div class="lbl">已磨损比例(上限100%)</div></div>
+    <div class="stat-card"><div class="val">${wearPct.toFixed(0)}%</div><div class="lbl">理论累计磨损</div></div>
+    <div class="stat-card"><div class="val">${canProject?remainKm.toLocaleString():'—'}</div><div class="lbl">${actualRate!==null?'按实测磨损率估算剩余(km)':'模型估算剩余(km)'}</div></div>
+    <div class="stat-card"><div class="val">${(actualRate!==null?actualRate:wearPer10k).toFixed(2)}</div><div class="lbl">${actualRate!==null?'实测反推每万km磨损(mm)':'模型每万km磨损(mm)'}</div></div>
   </div>`;
 
   // 花纹深度对照
@@ -301,15 +347,18 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   <div class="tread-visual"><div class="tread-fill" style="height:${1.6/newDepth*100}%;background:#B91C1C;"></div><div class="tread-marker">1.6mm（法定极限）</div></div>`;
 
   if(status==='due'){
-    html+=`<div class="tip-box tip-error" style="margin-top:12px;">🚨 轮胎花纹深度已低于法定极限 1.6mm！继续行驶违法且极其危险，请立即更换轮胎。</div>`;
+    html+=`<div class="tip-box tip-error" style="margin-top:12px;">🚨 ${measuredKnown?'实测花纹深度已达或低于参考下限 1.6mm，继续行驶极其危险，请立即更换轮胎。':'模型预测花纹深度已达或低于参考下限 1.6mm，须立即用花纹深度尺实测确认；确认后请更换轮胎。'}可用剩余里程按 0 计。${wearPct>100?' 理论累计磨损 '+wearPct.toFixed(0)+'%，超出部分只说明模型已越过下限，不代表还能行驶。':''}</div>`;
   }else if(status==='soon'){
-    html+=`<div class="tip-box tip-warn" style="margin-top:12px;">⚠️ 花纹深度已低于 3mm，雨天制动距离会明显增加。建议在近期更换轮胎。</div>`;
+    html+=`<div class="tip-box tip-warn" style="margin-top:12px;">⚠️ ${measuredKnown?'实测花纹深度已低于建议更换线 3mm':'模型预测已接近建议更换线 3mm，须实测确认'}，雨天制动距离会明显增加，建议近期更换轮胎。</div>`;
+  }else if(status==='model'){
+    html+=`<div class="tip-box tip-warn" style="margin-top:12px;">⚠️ 这是模型预测值，不能据此断言轮胎安全；请用花纹深度尺逐轮、多点实测后再决定是否继续使用。${canProject?' 模型估算剩余 '+remainKm.toLocaleString()+'km，仅供规划参考。':''}</div>`;
   }else{
-    html+=`<div class="tip-box tip-success" style="margin-top:12px;">✅ 轮胎磨损正常，预计还可行驶 ${remainKm.toLocaleString()}km。定期检查胎压可延长轮胎寿命。</div>`;
+    html+=`<div class="tip-box tip-success" style="margin-top:12px;">✅ 实测花纹深度高于建议更换线；${canProject?'按当前磨损率估算还可行驶 '+remainKm.toLocaleString()+'km，':'磨损率无法计算，暂不估算剩余里程，'}仍需定期复测并检查胎龄与损伤。</div>`;
   }
+  html+=`<div class="tip-box tip-info" style="margin-top:8px;">ℹ️ ${safetyNote}${rateNote?' '+rateNote+'。':''}</div>`;
 
   // 磨损曲线
-  html+=`<h3 style="margin-top:16px;">📈 磨损趋势</h3><table><thead><tr><th>里程</th><th>花纹深度</th><th>状态</th></tr></thead><tbody>`;
+  html+=`<h3 style="margin-top:16px;">📈 模型磨损趋势（按参数推算，非实测）</h3><table><thead><tr><th>里程</th><th>花纹深度</th><th>状态</th></tr></thead><tbody>`;
   [0,10000,20000,30000,40000,50000,60000,80000].forEach(km=>{
     const w=(km/10000)*wearPer10k;
     const d=Math.max(0,newDepth-w);
@@ -331,7 +380,7 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   </div>`;
 
   const __g0=html;document.getElementById('result').innerHTML=(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—'));
-  window._resultText=`轮胎磨损估算\n当前花纹深度: ${currentDepth.toFixed(1)}mm\n已磨损: ${wearPct.toFixed(0)}%\n剩余可行驶: ${remainKm.toLocaleString()}km\n状态: ${statusText}`;
+  window._resultText=`轮胎磨损估算\n当前花纹深度: ${currentDepth.toFixed(1)}mm\n已磨损: ${wearPct.toFixed(0)}%\n剩余可行驶: ${remainKm.toLocaleString()}km\n已磨损比例(展示上限): ${wearPctShown.toFixed(0)}%\n理论累计磨损: ${wearPct.toFixed(0)}%\n状态: ${statusText}`;
 }
 function copyResult(){if(window._resultText)ToolBox.copyText(window._resultText,'tool.copy_ok');}
 calc();
@@ -354,11 +403,11 @@ calc();
     </a>
     <a href="/zh-tw/tools/automotive/calc-2.html" class="related-tool-card">
       <span class="rt-icon">⚡</span>
-      <span class="rt-info"><span class="rt-name">發動機功率/扭矩換算</span><span class="rt-desc">根據功率、扭矩與轉速之間的物理關係進行換算，支援 kW 與 PS（公制馬力）互轉</span></span>
+      <span class="rt-info"><span class="rt-name">發動機功率/扭矩換算</span><span class="rt-desc">以 kW 為功率輸入，換算 PS/hp；也可由扭矩與轉速計算功率或由功率反推扭矩。</span></span>
     </a>
     <a href="/zh-tw/tools/automotive/oil-change-countdown.html" class="related-tool-card">
       <span class="rt-icon">📅</span>
-      <span class="rt-info"><span class="rt-name">機油更換倒計時</span><span class="rt-desc">輸入已行駛里程、機油週期與駕駛習慣係數，估算下次機油更換的剩餘里程或天數，避免過度保養或超期損傷</span></span>
+      <span class="rt-info"><span class="rt-name">機油更換倒計時</span><span class="rt-desc">輸入上次換油日期與里程、當前里程和機油週期，估算剩餘里程與時間；</span></span>
     </a>
     <a href="/zh-tw/tools/automotive/countdown-engine-oil.html" class="related-tool-card">
       <span class="rt-icon">📅</span>
@@ -370,7 +419,7 @@ calc();
     </a>
     <a href="/zh-tw/tools/automotive/transport-calculator.html" class="related-tool-card">
       <span class="rt-icon">🚚</span>
-      <span class="rt-info"><span class="rt-name">交通物流計算器</span><span class="rt-desc">涵蓋剎車距離、油耗成本、貨物換算、燃油效率、行駛時間、輪胎尺寸等多種交通物流常用計算</span></span>
+      <span class="rt-info"><span class="rt-name">交通物流計算器</span><span class="rt-desc">按里程、油耗、載重/裝載率或貨物重量拆分燃油噸公里成本，並可錄入其他成本檢視總成本；</span></span>
     </a>
   </div>
 </div>

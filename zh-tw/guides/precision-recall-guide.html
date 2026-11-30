@@ -22,7 +22,7 @@
 <meta property="og:image:alt" content="ToolBox - 5000+免費線上工具">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://tools.dicomp.net/zh-tw/guides/precision-recall-guide.html">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"精確率與召回率 使用指南","description":"輸入真正、假正與假負，計算精確率、召回率與 F1 分數，適用於分類模型評估、閾值選擇與不平衡資料診斷。精確率 P = TP/(TP+FP)；召回率 R = TP/(TP+FN)；F1 = 2PR/(P+R)。","author":{"@type":"Organization","name":"ToolBox"},"datePublished":"2026-09-13","dateModified":"2026-09-13","mainEntityOfPage":{"@type":"WebPage","@id":"https://tools.dicomp.net/zh-tw/guides/precision-recall-guide.html"},"image":"https://tools.dicomp.net/og-image.png","publisher":{"@type":"Organization","name":"ToolBox","logo":{"@type":"ImageObject","url":"https://tools.dicomp.net/logo-512.png"}},"inLanguage":"zh-TW"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"精確率與召回率 使用指南","description":"輸入真正、假正與假負，計算精確率、召回率與 F1 分數，適用於分類模型評估、閾值選擇與不平衡資料診斷。精確率 P = TP/(TP+FP)；召回率 R = TP/(TP+FN)；F1 = 2TP/(2TP+FP+FN)。","author":{"@type":"Organization","name":"ToolBox"},"datePublished":"2026-09-13","dateModified":"2026-09-13","mainEntityOfPage":{"@type":"WebPage","@id":"https://tools.dicomp.net/zh-tw/guides/precision-recall-guide.html"},"image":"https://tools.dicomp.net/og-image.png","publisher":{"@type":"Organization","name":"ToolBox","logo":{"@type":"ImageObject","url":"https://tools.dicomp.net/logo-512.png"}},"inLanguage":"zh-TW"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ToolBox","item":"https://tools.dicomp.net/zh-tw/"},{"@type":"ListItem","position":2,"name":"使用指南","item":"https://tools.dicomp.net/zh-tw/guides/index.html"},{"@type":"ListItem","position":3,"name":"精確率與召回率 使用指南","item":"https://tools.dicomp.net/zh-tw/guides/precision-recall-guide.html"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"什麼時候更看重召回？","acceptedAnswer":{"@type":"Answer","text":"漏檢代價高時(癌症篩查、欺詐攔截)，寧肯多報假陽性也要少漏，優先高召回；再用人工或二次模型過濾假陽性。"}},{"@type":"Question","name":"PR 曲線和 ROC 曲線怎麼選？","acceptedAnswer":{"@type":"Answer","text":"類別不平衡時 PR 曲線更敏感、更貼切；ROC 在平衡資料下更穩。AUC-PR 對正類稀少場景更能反映效能。"}}]}</script>
 <style>
@@ -76,11 +76,11 @@ li{margin:8px 0;}
 <h1>精確率與召回率 使用指南</h1>
 <p class="lead">輸入真正、假正與假負，計算精確率、召回率與 F1 分數，適用於分類模型評估、閾值選擇與不平衡資料診斷。</p>
 <h2>計算公式與原理</h2>
-<p><strong>精確率 P = TP/(TP+FP)；召回率 R = TP/(TP+FN)；F1 = 2PR/(P+R)</strong></p><p>P 與 R 天然此消彼長：放寬閾值召回升高但誤報增多。F1 用調和平均綜合兩者，對較小的一方更敏感（接近 0 時 F1 也接近 0），適合作為單一權衡指標；若業務更看重漏檢（如疾病篩查）應改用 F2 加權召回。</p>
+<p><strong>精確率 P = TP/(TP+FP)；召回率 R = TP/(TP+FN)；F1 = 2TP/(2TP+FP+FN)</strong></p><p>P 與 R 天然此消彼長：放寬閾值召回升高但誤報增多。F1 用計數式 2TP/(2TP+FP+FN) 綜合兩者，對較小的一方更敏感；TP=0 且分母有效時 F1 為 0，分母為 0 時才無定義；若業務更看重漏檢（如疾病篩查）應改用 F2 加權召回。</p>
 <h2>使用步驟</h2>
 <ol><li>填寫「TP」。</li><li>填寫「FP」。</li><li>填寫「FN」。</li><li>結果區會即時更新；可一鍵複製結果用於記錄或彙報。</li></ol>
 <h2>典型使用場景</h2>
-<ul><li>精確率 P=TP/(TP+FP) 衡量預測為正的純度；召回 R=TP/(TP+FN) 衡量正類覆蓋。</li><li>F1=2PR/(P+R) 調和平均，二者衝突時綜合評估。</li><li>閾值升高→精確率升、召回降；按業務代價選平衡點(如反欺詐重召回)。</li></ul>
+<ul><li>精確率 P=TP/(TP+FP) 衡量預測為正的純度；召回 R=TP/(TP+FN) 衡量正類覆蓋。</li><li>F1=2TP/(2TP+FP+FN)，二者衝突時綜合評估；P=R=0 時 F1=0。</li><li>閾值升高→精確率升、召回降；按業務代價選平衡點(如反欺詐重召回)。</li></ul>
 <h2>算例參考</h2>
 <ul><li><strong>閾值權衡</strong>：某模型 TP=80,FP=20,FN=10。閾值低時 FP 多 P=80/100=80%、R=80/90=89%；抬高閾值 FP 降為 5 但 FN 升為 30 → P=80/85=94%、R=80/110=73%。</li></ul>
 <h2>注意事項</h2>

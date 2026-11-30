@@ -60,7 +60,7 @@
 
 <script src="../../../js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"PVR 怎麼分級？","acceptedAnswer":{"@type":"Answer","text":"<50 正常、50-100 輕度、100-200 中度、>200 重度，結合 BOOI 綜合決策。"}},{"@type":"Question","name":"BOOI 與 BCI 是怎麼算出來的？","acceptedAnswer":{"@type":"Answer","text":"BOOI = Pdet@Qmax − 2×Qmax，>40 判為梗阻、20–40 為臨界、<20 無梗阻；BCI = Pdet@Qmax + 5×Qmax，>100 表示收縮力正常、<100 提示收縮力減弱。兩者必須合看：高壓低流是梗阻，低壓低流則是收縮乏力，處理方式完全不同。"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"BOOI 與 BCI 怎麼算？","acceptedAnswer":{"@type":"Answer","text":"BOOI = Pdet@Qmax − 2×Qmax；>40 記為本頁梗阻區、20–40 記為可疑區、<20 記為無梗阻區。BCI = Pdet@Qmax + 5×Qmax；>150 記為收縮力較強、100–150 記為中間、<100 記為收縮力減弱。兩者只描述壓力-流率關係，不預測手術獲益。"}},{"@type":"Question","name":"殘餘尿數值怎麼記錄？","acceptedAnswer":{"@type":"Answer","text":"本頁只記錄本次殘餘尿數值，不按固定區間下診斷；單次異常需結合排尿條件、症狀與複查判斷，是否處理由專科決定。"}}]}</script>
 
 <script src="../../../js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
@@ -132,19 +132,19 @@
 </style>
 <section class="deep-dive" data-deep-dive="1">
 <div class="card">
-<h2>📚 深度解析：逼尿肌壓力分級（BOOI/BCI）</h2>
+<h2>📚 深度解析：逼尿肌壓力與尿流率關係（BOOI/BCI）描述</h2>
 <h3>💡 常見使用場景</h3>
 <ul class="dd-list">
-<li>梗阻分級</li>
-<li>收縮力分級</li>
-<li>報告</li>
+<li>壓力-流率描述</li>
+<li>BOOI 分層</li>
+<li>BCI 分層</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">梗阻+正常收縮</div><div class="dd-ex-body">BOOI 50（梗阻）、BCI 130（正常收縮力），處理以解除梗阻為主（如 TURP）。</div></div>
-<div class="dd-example"><div class="dd-ex-title">弱收縮力</div><div class="dd-ex-body">BOOI 10（無梗阻）、BCI 80（弱收縮），排尿困難源於逼尿肌無力，宜間歇導尿而非手術。</div></div>
+<div class="dd-example"><div class="dd-ex-title">BOOI 50、BCI 130</div><div class="dd-ex-body">示例數值 BOOI=50、BCI=130：按本頁閾值分別落在梗阻區與收縮力正常區；兩者只描述本次壓力-流率關係，不據此決定術式。</div></div>
+<div class="dd-example"><div class="dd-ex-title">BOOI 10、BCI 80</div><div class="dd-ex-body">BOOI=10、BCI=80：分別落在無梗阻區與收縮力減弱區；後續評估由專科結合症狀、殘餘尿與影像決定，本頁不給出術式或導尿建議。</div></div>
 <h3>❓ 常見問題（FAQ）</h3>
 <dl class="dd-faq">
-<dt>PVR 怎麼分級？</dt><dd>&lt;50 正常、50-100 輕度、100-200 中度、&gt;200 重度，結合 BOOI 綜合決策。</dd>
-<dt>BOOI 與 BCI 是怎麼算出來的？</dt><dd>BOOI = Pdet@Qmax − 2×Qmax，&gt;40 判為梗阻、20–40 為臨界、&lt;20 無梗阻；BCI = Pdet@Qmax + 5×Qmax，&gt;100 表示收縮力正常、&lt;100 提示收縮力減弱。兩者必須合看：高壓低流是梗阻，低壓低流則是收縮乏力，處理方式完全不同。</dd>
+<dt>BOOI 與 BCI 怎麼算？</dt><dd>BOOI = Pdet@Qmax − 2×Qmax；&gt;40 記為本頁梗阻區、20–40 記為可疑區、&lt;20 記為無梗阻區。BCI = Pdet@Qmax + 5×Qmax；&gt;150 記為收縮力較強、100–150 記為中間、&lt;100 記為收縮力減弱。兩者只描述壓力-流率關係，不預測手術獲益。</dd>
+<dt>殘餘尿數值怎麼記錄？</dt><dd>本頁只記錄本次殘餘尿數值，不按固定區間下診斷；單次異常需結合排尿條件、症狀與複查判斷，是否處理由專科決定。</dd>
 </dl>
 </div>
 </section>
@@ -192,9 +192,10 @@
 function calc(){
 // NUMCLR：全部输入留空时不得输出 0/0.00 的假结果
 var __numReq=['pdet','qmax'];
-if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
-  var pdet=+document.getElementById('pdet').value||0;
-  var qmax=+document.getElementById('qmax').value||0;
+for(var __i=0;__i<__numReq.length;__i++){var __e=document.getElementById(__numReq[__i]);if(!__e||String(__e.value).trim()===''){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请填写逼尿肌压力与最大尿流率两项后再计算；单项缺失不能按 0 代入。</p>';return;}}
+  var pdet=parseFloat(document.getElementById('pdet').value);
+  var qmax=parseFloat(document.getElementById('qmax').value);
+  if(!isFinite(pdet)||!isFinite(qmax)||pdet<0||qmax<=0){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 逼尿肌压力须 ≥0，最大尿流率须 >0；请核对测量值。</p>';return;}
   var pvr=+document.getElementById('pvr').value;
   var doa=+document.getElementById('doa').value;
   var comp=+document.getElementById('comp').value;
@@ -226,13 +227,16 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
     overallAdvice='BOOI='+booi+'（梗阻），BCI='+bci+'（弱收缩力）。提示膀胱出口梗阻伴逼尿肌收缩力受损，建议进一步评估神经因素，手术解除梗阻需谨慎。';
   }else if(obstrLevel==='梗阻'){
     overallTip='warn';
-    overallAdvice='BOOI='+booi+'（梗阻），BCI='+bci+'（'+bciLevel+'）。提示膀胱出口梗阻，建议结合影像尿动力学进一步评估，可考虑解除梗阻的手术治疗（如TURP）。';
+    overallAdvice='BOOI='+booi+'（梗阻），BCI='+bci+'（'+bciLevel+'）。提示膀胱出口梗阻，建议结合影像尿动力学与症状进一步评估；是否手术由专科医生结合个体情况决定，本页不给出术式建议。';
+  }else if(obstrLevel==='可疑梗阻'){
+    overallTip='warn';
+    overallAdvice='BOOI='+booi+'（可疑梗阻，20–40 区间），BCI='+bci+'（'+bciLevel+'）。结果处于可疑区间，不能称为“基本正常”；建议复核测量条件并由专科结合症状、影像与其他检查判断。';
   }else if(bciLevel==='弱收缩力'){
     overallTip='warn';
-    overallAdvice='BOOI='+booi+'（无梗阻），BCI='+bci+'（弱收缩力）。提示逼尿肌收缩力低下，建议排查神经源性膀胱可能，可考虑间歇导尿或药物治疗。';
+    overallAdvice='BOOI='+booi+'（无梗阻），BCI='+bci+'（弱收缩力）。提示逼尿肌收缩力偏低，需结合病史排查神经源性等因素；具体处置由专科医生评估，本页不给出治疗处方。';
   }else{
     overallTip='success';
-    overallAdvice='BOOI='+booi+'（'+obstrLevel+'），BCI='+bci+'（'+bciLevel+'）。尿动力学指标基本正常，建议结合临床症状综合判断。';
+    overallAdvice='BOOI='+booi+'（无梗阻），BCI='+bci+'（'+bciLevel+'）。两项指数未见梗阻或弱收缩，但不能据此排除症状性梗阻或其他排尿障碍，仍需结合临床。';
   }
   var h='<p>BOOI膀胱出口梗阻指数：<strong style="font-size:24px;color:'+obstrColor+';">'+booi+'</strong></p>';
   h+='<p>梗阻判断：<span class="grade-tag" style="background:'+obstrColor+'20;color:'+obstrColor+';">'+obstrLevel+'</span></p>';
@@ -257,11 +261,11 @@ calc();
   <div class="related-tools-grid">
     <a href="/zh-tw/tools/urology/urine-flow-rate.html" class="related-tool-card">
       <span class="rt-icon">📚</span>
-      <span class="rt-info"><span class="rt-name">尿流率(Qmax)正常參考器</span><span class="rt-desc">輸入最大尿流率 Qmax 與排尿量，結合性別評估排尿功能與下尿路梗阻風險，輔助泌尿篩查</span></span>
+      <span class="rt-info"><span class="rt-name">尿流率(Qmax)參考分層</span><span class="rt-desc">輸入最大尿流率 Qmax 與排尿量，按性別給出本頁參考分層，不診斷排尿功能障礙或梗阻</span></span>
     </a>
     <a href="/zh-tw/tools/urology/urethral-stricture.html" class="related-tool-card">
-      <span class="rt-icon">🩺</span>
-      <span class="rt-info"><span class="rt-name">尿道狹窄(尿流率)預判器</span><span class="rt-desc">輸入最大尿流率、平均尿流率等尿流率曲線引數，預判尿道狹窄可能性及梗阻程度分級，輔助攝護腺增生或狹窄的…</span></span>
+      <span class="rt-icon">📋</span>
+      <span class="rt-info"><span class="rt-name">尿道狹窄(尿流率)評分描述</span><span class="rt-desc">輸入最大尿流率、平均尿流率與曲線形態，按本頁評分描述尿流特徵，不診斷尿道狹窄，也不替代造影或尿道鏡</span></span>
     </a>
     <a href="/zh-tw/tools/urology/residual-urine.html" class="related-tool-card">
       <span class="rt-icon">🚻</span>

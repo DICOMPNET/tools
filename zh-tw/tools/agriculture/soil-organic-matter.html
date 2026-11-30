@@ -241,11 +241,12 @@ function calc(){
   var tempCorrection = temp===400 ? 0.50 : temp===550 ? 0.58 : 0.65;
   var organicCarbon = lossRate * tempCorrection;
   var organicMatter = organicCarbon * factor;
+  if(organicCarbon>100||organicMatter>100){ToolBox.setResult('result','<p style="color:var(--danger);">计算结果超过 100%：请检查灼烧前后重量、温度校正系数与换算系数是否误填。</p>');return;}
 
   var grade = organicMatter>=4?'grade-excellent':organicMatter>=3?'grade-good':organicMatter>=2?'grade-good':organicMatter>=1?'grade-pass':'grade-fail';
   var gradeText = organicMatter>=4?'极丰富':organicMatter>=3?'丰富':organicMatter>=2?'中等':organicMatter>=1?'较缺':'极缺';
-  var tipType = organicMatter>=3?'tip-success':organicMatter>=1.5?'tip-info':'tip-warn';
-  var tipContent = organicMatter>=3?'土壤有机质丰富，肥力良好，注意维持。':organicMatter>=1.5?'土壤有机质中等，建议增施有机肥改良。':'土壤有机质偏低，急需增施有机肥、秸秆还田改良土壤。';
+  var tipType = organicMatter>=3?'tip-success':organicMatter>=2?'tip-info':'tip-warn';
+  var tipContent = organicMatter>=4?'土壤有机质极丰富，肥力良好，注意维持并避免过量施肥。':organicMatter>=3?'土壤有机质丰富，肥力良好，注意维持。':organicMatter>=2?'土壤有机质中等，建议增施有机肥改良。':'土壤有机质偏低（<2%），急需增施有机肥、秸秆还田改良土壤。';
 
   var html = '<div class="data-grid">';
   html += '<div class="data-card"><div class="num">'+lossWeight.toFixed(4)+'</div><div class="label">灼烧失重(g)</div></div>';
@@ -301,7 +302,7 @@ calc();
   <div class="related-tools-grid">
     <a href="/zh-tw/tools/agriculture/calc-37.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
-      <span class="rt-info"><span class="rt-name">光照累積量（每日光積分DLI）計算</span><span class="rt-desc">按日光照強度與時長積分計算每日光積分 DLI，評估設施作物光環境是否充足，適用於溫室補光設計、育苗光…</span></span>
+      <span class="rt-info"><span class="rt-name">光照累積量（每日光積分DLI）計算</span><span class="rt-desc">按光照時段內的平均 PAR 與時長積分計算每日光積分 DLI，支援再填一個時段相加；</span></span>
     </a>
     <a href="/zh-tw/tools/agriculture/dry-matter-conversion.html" class="related-tool-card">
       <span class="rt-icon">🔄</span>
@@ -311,11 +312,11 @@ calc();
 
     <a href="/zh-tw/tools/agriculture/temp-time-2.html" class="related-tool-card">
       <span class="rt-icon">🌡️</span>
-      <span class="rt-info"><span class="rt-name">大棚卷膜時間（溫度/風速）建議</span><span class="rt-desc">輸入大棚內外溫度、外界風速與棚膜通風面積，估算自然通風降溫能力並給出卷膜開啟高度與通風時間建議，幫助…</span></span>
+      <span class="rt-info"><span class="rt-name">大棚卷膜時間（溫度/風速）建議</span><span class="rt-desc">輸入棚內外溫度、風速與棚膜面積，估算溫差驅動的經驗通風需求與卷膜開度；</span></span>
     </a>
     <a href="/zh-tw/tools/agriculture/calc-15.html" class="related-tool-card">
       <span class="rt-icon">📅</span>
-      <span class="rt-info"><span class="rt-name">播種日期計算器（按收穫日倒推）</span><span class="rt-desc">播種日期倒推器，根據作物目標收穫期倒推適宜播種時間，幫助種植戶把握最佳播期視窗、安排農事</span></span>
+      <span class="rt-info"><span class="rt-name">播種日期計算器（按收穫日倒推）</span><span class="rt-desc">倒推播種日期並給出通用生育階段示意，安全起始日僅作下限核驗，不代表完整安全視窗</span></span>
     </a>
   </div>
 </div>
@@ -326,7 +327,7 @@ calc();
   </div>
   <div class="tool-intro-body">
     <h4><span class="h4-icon">📝</span>工具簡介</h4>
-    <p data-zh="土壤有機質估算器，基於灼燒失重法估算有機質與有機碳含量，輔助地力評價與培肥決策。有機質（重鉻酸鉀法）= 消耗氧化劑量折算 × 常數 / 土樣乾重。">土壤有機質估算器，基於灼燒失重法估算有機質與有機碳含量，輔助地力評價與培肥決策。有機質（重鉻酸鉀法）= 消耗氧化劑量折算 × 常數 / 土樣乾重。</p>
+    <p data-zh="土壤有機質估算器，基於灼燒失重法估算有機質與有機碳含量，輔助地力評價與培肥決策。有機質 = 燒失率 × 溫度校正係數 × 換算係數。">土壤有機質估算器，基於灼燒失重法估算有機質與有機碳含量，輔助地力評價與培肥決策。有機質 = 燒失率 × 溫度校正係數 × 換算係數。</p>
     <h4><span class="h4-icon">✨</span>功能特點</h4>
     <ul class="intro-features">
       <li>支援多種農業引數</li>

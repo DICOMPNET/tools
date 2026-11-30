@@ -44,8 +44,10 @@
 .gua-detail .nature{font-size:14px;color:var(--primary);font-weight:600;margin-bottom:10px;}
 .gua-detail table{margin-top:10px;font-size:13px;}
 .trigram-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-top:12px;}
-.trigram-card{padding:12px;text-align:center;border-radius:8px;border:1px solid var(--border);cursor:pointer;transition:all 0.15s;}
+.trigram-card{padding:12px;text-align:center;border-radius:8px;border:1px solid var(--border);cursor:pointer;transition:all 0.15s;font:inherit;background:transparent;color:inherit;}
 .trigram-card:hover{background:var(--bg-hover);}
+.trigram-card.active{border-color:var(--primary);background:var(--result-bg);}
+.trigram:focus-visible,.trigram-card:focus-visible{outline:3px solid var(--primary);outline-offset:2px;}
 .trigram-card .name{font-weight:600;font-size:14px;margin-top:6px;}
 .trigram-card .nature{font-size:11px;color:var(--text-muted);}
 </style>
@@ -430,6 +432,10 @@ function renderBagua() {
   trigrams.forEach(g => {
     const div = document.createElement('div');
     div.className = 'trigram';
+    div.tabIndex = 0;
+    div.setAttribute('role','button');
+    div.setAttribute('aria-label', g.name + '卦，' + g.symbol + '，' + g.nature);
+    div.setAttribute('aria-pressed', g.name === currentGua ? 'true' : 'false');
     if (g.name === currentGua) div.classList.add('active');
 
     const lines = g.lines.map(l => `<div class="line ${l ? '' : 'broken'}"></div>`).join('');
@@ -444,6 +450,7 @@ function renderBagua() {
     });
 
     div.onclick = () => showGua(g.name);
+    div.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showGua(g.name); } };
     wrapper.appendChild(div);
   });
 }
@@ -453,8 +460,10 @@ function showGua(name) {
   const g = trigrams.find(x => x.name === name);
   if (!g) return;
 
-  document.querySelectorAll('.trigram').forEach(el => {
-    el.classList.toggle('active', el.querySelector('.name').textContent === name);
+  document.querySelectorAll('.trigram, .trigram-card').forEach(el => {
+    const tx=el.querySelector('.name')?el.querySelector('.name').textContent:''; const hit=tx===name||tx===name+'卦';
+    el.classList.toggle('active', !!hit);
+    el.setAttribute('aria-pressed', hit ? 'true' : 'false');
   });
 
   const __h1=`
@@ -475,11 +484,11 @@ function showGua(name) {
 
 function renderTrigramList() {
   const __h2=trigrams.map(g => `
-    <div class="trigram-card" onclick="showGuaFromList('${g.name}')">
+    <button type="button" class="trigram-card" aria-label="${g.name}卦，${g.symbol}，${g.nature}" aria-pressed="false" onclick="showGuaFromList('${g.name}')">
       <div style="font-size:32px;">${g.symbol}</div>
       <div class="name">${g.name}卦</div>
       <div class="nature">${g.nature} · ${g.element}</div>
-    </div>
+    </button>
   `).join('');if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('trigramList').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('trigramList').innerHTML=__h2;
 }
 
@@ -512,11 +521,11 @@ document.addEventListener('DOMContentLoaded',function(){
   <div class="related-tools-grid">
     <a href="/zh-tw/tools/yi/64-gua.html" class="related-tool-card">
       <span class="rt-icon">📚</span>
-      <span class="rt-info"><span class="rt-name">周易六十四卦查詢（古文工具書）</span><span class="rt-desc">收錄周易六十四卦的卦象、卦辭與爻辭原文及白話譯註，供古籍研讀與傳統文化查閱</span></span>
+      <span class="rt-info"><span class="rt-name">周易六十四卦查詢（古文工具書）</span><span class="rt-desc">收錄六十四卦的卦象、卦辭、象傳與簡要白話概述，可按卦序或上下卦檢索，供傳統文化查閱。</span></span>
     </a>
     <a href="/zh-tw/tools/yi/gua-interpretation.html" class="related-tool-card">
       <span class="rt-icon">📐</span>
-      <span class="rt-info"><span class="rt-name">周易卦辭譯註</span><span class="rt-desc">輸入六個爻的陰陽，按《周易》規則推算本卦與變卦並給出卦辭譯註，供古文學習參考</span></span>
+      <span class="rt-info"><span class="rt-name">周易卦辭譯註</span><span class="rt-desc">輸入六爻陰陽排本卦，給出卦辭、象傳與簡要白話解讀，事業/感情/健康僅為傳統文化參考。</span></span>
     </a>
     <a href="/zh-tw/tools/yi/yi-yao.html" class="related-tool-card">
       <span class="rt-icon">📚</span>

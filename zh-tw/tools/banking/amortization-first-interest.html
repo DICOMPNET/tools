@@ -107,7 +107,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 計算公式</div>
-      <div class="formula-eq">首月利息 I₁ = 貸款本金 × 月利率，月利率 = 年利率% ÷ 100 ÷ 12；首月償還本金 = 本金 − I₁；利息佔本金比 = I₁ ÷ 本金 × 100%（本金按 1 兜底防除零）。校驗：本金與年利率數值輸入無強校驗。判據：等額本息首月利息最重，隨本金攤還逐月遞減。</div>
+      <div class="formula-eq">首月利息 I₁ = 貸款本金 × 月利率，月利率 = 年利率% ÷ 100 ÷ 12；本頁不推算首月還本金（還需月供、期限與還款方式）；利息佔本金比 = I₁ ÷ 本金 × 100%（本金須大於 0）。校驗：本金須大於 0、利率不得為負。判據：等額本息首月利息最重，隨本金攤還逐月遞減。</div>
       <p class="formula-desc">首月利息=貸款總額×月利率，月利率=年利率÷12。等額本息首期剩餘本金即全額，故首月利息最高，之後隨本金攤還逐月遞減。</p>
     </div>
 
@@ -170,7 +170,7 @@
 <div class="tool-notes">
       <div class="tool-notes-title">📌 計算說明</div>
       <ul>
-        <li>50 萬、4.9% → 首月利息約 2041.67。</li>
+        <li>50 萬、4.9% → 首月利息約 2041.67；首月還本金需另輸入月供與期限後才能算。</li>
         <li>等額本息前期利息佔比高。</li>
       </ul>
     </div>
@@ -214,13 +214,13 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 /* TOOLBOX-REQ-GUARD */function __tbReq(ids,names){for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);var v=el?el.value:'';if(v===''||v==null||!isFinite(parseFloat(v))){ToolBox.setResult('result','<p class="tip-error">请填写「'+names[i]+'」后再计算。</p>');return false;}}return true;}
 function calcTool(){
    if(!__tbReq(['p','r'],['贷款本金 P','年利率 r']))return;
-            const P = num('p'), r = num('r') / 100 / 12;
+            const P = num('p'), rPct = num('r'), r = rPct / 100 / 12;
+            if(!isFinite(P)||P<=0||!isFinite(rPct)||rPct<0){ToolBox.setResult('result','<p style="color:var(--danger)">贷款本金须大于 0，年利率不得为负。</p>');return;}
             const I1 = P * r;
             const __g1=dataGrid([
                 [I1.toFixed(2), '首月利息 I₁'],
-                [(P - I1).toFixed(2), '首月还本金'],
                 [(r*12*100).toFixed(3), '年利率 (%)'],
-                [(I1/(P||1)*100).toFixed(4), '首月利息占本金比 (%)']
+                [(I1/P*100).toFixed(4), '首月利息占本金比 (%)']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('p').value = '500000';

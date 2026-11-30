@@ -210,7 +210,7 @@
       <tbody>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="字元定義">Character definition</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="字元統計以 Unicode 碼位為單位，與位元組數和字素簇計數不同">counting proceeds by Unicode code point which differs from bytes and grapheme clusters</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="字元統計以 Unicode 字素簇為單位，emoji 與組合字元不被拆開；中文篩選按 Unicode Han 指令碼屬性，含擴充套件區漢字">counting proceeds by Unicode code point which differs from bytes and grapheme clusters</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Unicode UAX #44, character database">Unicode UAX #44, character database</td>
         </tr>
         <tr>
@@ -270,6 +270,10 @@ function setFilter(btn){
   analyze();
 }
 
+function __graphemes(s){
+  try{ return Array.from(new Intl.Segmenter('zh',{granularity:'grapheme'}).segment(s),function(x){return x.segment;}); }
+  catch(e){ return Array.from(s); }
+}
 function analyze(){
   const text = input.value;
   const result = document.getElementById('result');
@@ -279,8 +283,8 @@ function analyze(){
 
   let processed = ignoreCase ? text.toLowerCase() : text;
   const map = new Map();
-  for(const ch of processed){
-    if(currentFilter === 'zh' && !/[\u4e00-\u9fff]/.test(ch)) continue;
+  for(const ch of __graphemes(processed)){
+    if(currentFilter === 'zh' && !/\p{Script=Han}/u.test(ch)) continue;
     else if(currentFilter === 'en' && !/[a-zA-Z]/.test(ch)) continue;
     else if(currentFilter === 'digit' && !/[0-9]/.test(ch)) continue;
     else if(currentFilter === 'punc' && !/[，。！？；：、""''（）【】《》,.!?;:'"()\[\]<>]/.test(ch)) continue;

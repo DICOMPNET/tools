@@ -114,8 +114,8 @@
     <div class="tab-content active" id="tab0">
           <div class="formula-box">
       <div class="formula-title">📐 計算公式 / 原理</div>
-      <div class="formula-eq">覆蓋度 = 單株冠層投影面積 ÷ (株距 × 行距) × 100% × (1 − 重疊率%)；LAI ≈ 覆蓋度 × 3.5；株數/畝 = 666.67 m² ÷ 單株佔地面積</div>
-      <div class="formula-desc">方式一（行株距法）：單株冠層投影面積按形狀取圓（πr²）、方（邊長²）或橢圓（行向短的半軸式），除以株距 × 行距得基礎覆蓋度，再乘以「1 − 重疊率%」修正相互遮擋，並以 100% 封頂。同時給出簡化葉面積指數 LAI（覆蓋度 × 3.5）與每畝株數。方式二（照片網格法）：以綠色網格數 ÷ 總網格數估算覆蓋度。</div>
+      <div class="formula-eq">覆蓋度 = 單株冠層投影面積 ÷ (株距 × 行距) × 100% × (1 − 重疊率%)；株數/畝 = 666.67 m² ÷ 單株佔地面積；覆蓋度不能直接換算葉面積指數（LAI）</div>
+      <div class="formula-desc">方式一（行株距法）：單株冠層投影面積按形狀取圓（πr²）、方（邊長²）或橢圓（行向短的半軸式），除以株距 × 行距得基礎覆蓋度，再乘以「1 − 重疊率%」修正相互遮擋，並以 100% 封頂。同時給出每畝株數。覆蓋度只描述冠層在地面的投影占比，不能直接換算葉面積指數（LAI）；如需 LAI 請用葉面積儀或分層取樣。方式二（照片網格法）：以綠色網格數 ÷ 總網格數估算覆蓋度。</div>
     </div>
 <div class="input-row">
         <div data-tb="preset" data-tb-presets='[{"label":"行距(cm)60·株距(cm)30·平均冠层直径(cm)3…","labelEn":"rowSpacing=60 · plantSpacing=30 · canop…","values":{"rowSpacing":"60","plantSpacing":"30","canopyDiam":"35","overlap":"5","totalGrid":"100","greenGrid":"65","photoArea":"1","canopyShape":"circle"}}]'></div>
@@ -255,12 +255,14 @@ function switchTab(idx){
   calc();
 }
 var currentTab = 0;
+var lastValid={0:'',1:''};
 function calc(){
   var contents = document.querySelectorAll('.tab-content');
   for(var i=0;i<contents.length;i++){
     if(contents[i].classList.contains('active')){ currentTab = i; break; }
   }
 
+  function fail(tab,msg){lastValid[tab]='';ToolBox.setResult('result'+tab,'<p style="color:var(--danger);">'+msg+'</p>');return false;}
   if(currentTab === 0){
     var rs = +document.getElementById('rowSpacing').value || 0;
     var ps = +document.getElementById('plantSpacing').value || 0;
@@ -268,7 +270,7 @@ function calc(){
     var shape = document.getElementById('canopyShape').value;
     var overlap = +document.getElementById('overlap').value || 0;
 
-    if(rs<=0||ps<=0){ ToolBox.setResult('result0','<p style="color:var(--danger);">行距株距必须大于0</p>'); return; }
+    if(rs<=0||ps<=0){ return fail(0,'行距和株距必须大于 0。'); }
 
     var singleArea;
     if(shape === 'circle'){
@@ -283,7 +285,6 @@ function calc(){
     var coverage = Math.max(0, rawCoverage * (1 - overlap/100));
     coverage = Math.min(coverage, 100);
 
-    var lai = coverage / 100 * 3.5; // 简化LAI估算
     var density = 10000 / plantArea * 10000 / 10000; // 株/亩 = 666.67m² / (plantArea/10000 m²)
     var plantsPerMu = Math.round(666.67 / (plantArea / 10000));
 
@@ -295,22 +296,22 @@ function calc(){
     const __g0='<div class="data-grid">'+
       '<div class="data-card"><div class="num" style="color:var(--primary);font-size:28px;">'+coverage.toFixed(1)+'%</div><div class="label">冠层覆盖度</div></div>'+
       '<div class="data-card"><div class="num">'+plantsPerMu+'</div><div class="label">种植密度(株/亩)</div></div>'+
-      '<div class="data-card"><div class="num">'+lai.toFixed(2)+'</div><div class="label">估算LAI</div></div>'+
       '<div class="data-card"><div class="num">'+singleArea.toFixed(0)+'</div><div class="label">单株冠层(cm²)</div></div>'+
       '</div>'+
       '<p style="margin:10px 0;">评价：<span class="grade-tag '+grade+'">'+gradeText+'</span></p>'+
       '<div class="progress-bar"><div class="progress-fill" style="width:'+coverage+'%;"></div></div>'+
       '<div class="tip-box '+tipType+'" style="margin-top:12px;">'+tipContent+'</div>'+
-      '<div class="tip-box tip-info">公式：覆盖度 = 单株冠层面积 ÷ 单株占地面积 × (1−重叠率) × 100%</div>';if((typeof __g0==='number'&&!isFinite(__g0))||/Infinity|NaN/.test(String(__g0))){ToolBox.setResult('result0','<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>');}else{ToolBox.setResult('result0',__g0);}
+      '<div class="tip-box tip-info">公式：覆盖度 = 单株冠层面积 ÷ 单株占地面积 × (1−重叠率) × 100%</div>';if((typeof __g0==='number'&&!isFinite(__g0))||/Infinity|NaN/.test(String(__g0))){ToolBox.setResult('result0','<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>');}else{ToolBox.setResult('result0',__g0);lastValid[0]=document.getElementById('result0').innerText;}
   } else {
-    var total = +document.getElementById('totalGrid').value || 0;
-    var green = +document.getElementById('greenGrid').value || 0;
-    var area = +document.getElementById('photoArea').value || 0;
-
-    if(total<=0){ ToolBox.setResult('result1','<p style="color:var(--danger);">网格总数必须大于0</p>'); return; }
-    if(area<=0){ ToolBox.setResult('result1','<p style="color:var(--danger);">照片/样方面积必须大于0</p>'); return; }
-    if(green<0){ ToolBox.setResult('result1','<p style="color:var(--danger);">绿色格数不能为负数</p>'); return; }
-    if(green>total){ ToolBox.setResult('result1','<p style="color:var(--danger);">绿色格数不能超过总格数</p>'); return; }
+    var totalRaw=String(document.getElementById('totalGrid').value).trim();
+    var greenRaw=String(document.getElementById('greenGrid').value).trim();
+    var areaRaw=String(document.getElementById('photoArea').value).trim();
+    var total=+totalRaw,green=+greenRaw,area=+areaRaw;
+    if(totalRaw===''||greenRaw===''||areaRaw===''||!isFinite(total)||!isFinite(green)||!isFinite(area))return fail(1,'请填写网格总格数、绿色格数和照片/样方面积；未统计不能按 0 计算。');
+    if(!Number.isInteger(total)||total<=0)return fail(1,'网格总格数须为大于 0 的整数。');
+    if(!Number.isInteger(green)||green<0)return fail(1,'绿色格数须为不小于 0 的整数；未统计请留空，不要填 0。');
+    if(green>total)return fail(1,'绿色格数不能超过网格总格数。');
+    if(area<=0)return fail(1,'照片/样方面积必须大于 0。');
 
     var coverage = (green / total) * 100;
     var canopyArea = area * coverage / 100;
@@ -325,12 +326,13 @@ function calc(){
       '</div>'+
       '<p style="margin:10px 0;">评价：<span class="grade-tag '+grade+'">'+gradeText+'</span></p>'+
       '<div class="progress-bar"><div class="progress-fill" style="width:'+coverage+'%;"></div></div>'+
-      '<div class="tip-box tip-info">公式：覆盖度 = 绿色格数 ÷ 总格数 × 100%</div>';if((typeof __g1==='number'&&!isFinite(__g1))||/Infinity|NaN/.test(String(__g1))){ToolBox.setResult('result1','<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>');}else{ToolBox.setResult('result1',__g1);}
+      '<div class="tip-box tip-info">公式：覆盖度 = 绿色格数 ÷ 总格数 × 100%</div>';if((typeof __g1==='number'&&!isFinite(__g1))||/Infinity|NaN/.test(String(__g1))){ToolBox.setResult('result1','<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>');}else{ToolBox.setResult('result1',__g1);lastValid[1]=document.getElementById('result1').innerText;}
   }
 }
 function copyResult(){
-  var el = document.getElementById('result'+currentTab);
-  if(el) ToolBox.copyText(el.innerText,'tool.copy_ok');
+  var v=lastValid[currentTab];
+  if(!v){ToolBox.showToast('当前没有有效计算结果，请先修正输入后再复制','warning');return;}
+  ToolBox.copyText(v,'tool.copy_ok');
 }
 calc();
 </script>
@@ -372,7 +374,7 @@ calc();
   <div class="related-tools-grid">
     <a href="/zh-tw/tools/agriculture/calculator-calc-density.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
-      <span class="rt-info"><span class="rt-name">種植密度計算器（株距×行距）</span><span class="rt-desc">輸入株距與行距（或頻寬），計算單位面積理論種植密度與總株數，適用於大田作物密植方案、定植規劃與產量潛…</span></span>
+      <span class="rt-info"><span class="rt-name">種植密度計算器（株距×行距）</span><span class="rt-desc">輸入株距與行距，按規則行列均勻網格計算單位面積理論種植密度與總株數；</span></span>
     </a>
     <a href="/zh-tw/tools/agriculture/estimate-area-density.html" class="related-tool-card">
       <span class="rt-icon">📐</span>
@@ -384,7 +386,7 @@ calc();
     </a>
     <a href="/zh-tw/tools/agriculture/calc-37.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
-      <span class="rt-info"><span class="rt-name">光照累積量（每日光積分DLI）計算</span><span class="rt-desc">按日光照強度與時長積分計算每日光積分 DLI，評估設施作物光環境是否充足，適用於溫室補光設計、育苗光…</span></span>
+      <span class="rt-info"><span class="rt-name">光照累積量（每日光積分DLI）計算</span><span class="rt-desc">按光照時段內的平均 PAR 與時長積分計算每日光積分 DLI，支援再填一個時段相加；</span></span>
     </a>
   </div>
 </div>

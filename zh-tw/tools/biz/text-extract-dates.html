@@ -110,7 +110,7 @@
   <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
     <h2 data-zh="📅 提取日期">📅 Date Extractor</h2>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理與說明</div> <div class="formula-eq">按勾選的日期格式（ISO、斜槓、點號、中文、美式、歐式、英文月份）依次用各自正則取全部匹配；含時間判據為 /[ T]\d{1,2}:\d{2}/，未勾選「含時間」時丟棄帶時間的匹配；勾選規範化時把命中串按該格式的規範化函式改寫為 YYYY-MM-DD；勾選去重時以改寫後的串為鍵只保留首次出現；勾選排序時按解析出的 ISO 日期升序排列。輸出條數即結果陣列長度，逐條換行輸出</div>
+  <div class="formula-title">📐 工作原理與說明</div> <div class="formula-eq">按勾選的日期格式（ISO、斜槓、點號、中文、美式、歐式、英文月份）依次用各自正則取全部匹配；含時間判據為 /[ T]\d{1,2}:\d{2}/，未勾選「含時間」時只去掉時間部分、仍保留日期；所有年月日均做真實日曆校驗（如 2024-02-31 判為無效並列入忽略清單）；勾選規範化時把命中串按該格式的規範化函式改寫為 YYYY-MM-DD；勾選去重時以改寫後的串為鍵只保留首次出現；勾選排序時按解析出的 ISO 日期升序排列。輸出條數即結果陣列長度，逐條換行輸出</div>
   <p class="formula-desc" data-zh="本文本工具基於標準字元編碼與文本處理規則，純前端執行，程式碼不離開瀏覽器。 工具名稱：提取日期 - 商業辦公領域的線上工具。">Recognise and extract date expressions (numeric formats plus English month names such as 15 Jan 2024), then optionally normalise, deduplicate, sort and export them for contract review and timeline building. Relative expressions such as "3 days ago" are not parsed.</p>
 </div>
 
@@ -129,7 +129,7 @@
       <label><input type="checkbox" id="us" checked> 美式 (MM/DD/YYYY)</label>
       <label><input type="checkbox" id="eu" checked> 歐式 (DD-MM-YYYY)</label>
       <label><input type="checkbox" id="en" checked> 英文月份 (15 Jan 2024)</label>
-      <label><input type="checkbox" id="time" checked> 含時間</label>
+      <label><input type="checkbox" id="time" checked> 含時間（取消時只提取日期部分）</label>
     </div>
     <div class="checkbox-row">
       <label><input type="checkbox" id="dedup" checked> 去重</label>
@@ -279,21 +279,47 @@ function isoKey(s){
   return s;
 }
 
+function validYMD(y,m,d){
+  y=Number(y);m=Number(m);d=Number(d);
+  if(!(y>=1000&&y<=9999)||!(m>=1&&m<=12)||!(d>=1&&d<=31)) return false;
+  var dt=new Date(Date.UTC(y,m-1,d));
+  return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d;
+}
+function ymdOf(fmt,m){
+  if(fmt==='zh'){var a=m.match(/(\d{4})年(\d{1,2})月(\d{1,2})日/);return a?[a[1],a[2],a[3]]:null;}
+  if(fmt==='us'){var p=m.split('/');return [p[2],p[0],p[1]];}
+  if(fmt==='eu'){var q=m.split('-');return [q[2],q[1],q[0]];}
+  if(fmt==='en'){var n=patterns.en.norm(m);if(!/^\d{4}-\d{2}-\d{2}$/.test(n))return null;var r=n.split('-');return [r[0],r[1],r[2]];}
+  var sep=fmt==='slash'?'/':fmt==='dot'?'.':'-';
+  var z=m.split(/[ T]/)[0].split(sep);return [z[0],z[1],z[2]];
+}
 function extract(){
   var input = document.getElementById('input').value;
   var result = [];
+  var invalid = [];
   var formats = ['iso','slash','dot','zh','us','eu','en'];
   var includeTime = document.getElementById('time').checked;
   var dedup = document.getElementById('dedup').checked;
   var normalize = document.getElementById('normalize').checked;
   var seen = {};
 
+  if(!input.trim()){
+    document.getElementById('count').textContent='0';
+    document.getElementById('result').textContent=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Please enter text...":"请输入文本...");
+    return;
+  }
+
   formats.forEach(function(fmt){
     if(!document.getElementById(fmt).checked) return;
     var matches = input.match(patterns[fmt].re) || [];
     matches.forEach(function(m){
       var hasTime = /[ T]\d{1,2}:\d{2}/.test(m);
-      if(!includeTime && hasTime) return;
+      if(!includeTime && hasTime) m = m.replace(/[ T]\d{1,2}:\d{2}(?::\d{2})?$/,'');
+      var parts = ymdOf(fmt,m);
+      if(!parts || !validYMD(parts[0],parts[1],parts[2])){
+        invalid.push(m);
+        return;
+      }
       var display = normalize ? patterns[fmt].norm(m) : m;
       if(!dedup || !seen[display]){
         seen[display] = true;
@@ -307,12 +333,15 @@ function extract(){
   }
 
   document.getElementById('count').textContent = result.length;
-  document.getElementById('result').textContent = result.length ? result.join('\n') : '请输入文本...';
+  var en=typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn();
+  var text=result.length?result.join('\n'):(en?'No valid dates found.':'未找到有效日期。');
+  if(invalid.length) text+='\n'+(en?'Ignored invalid dates: ':'已忽略无效日期：')+invalid.join('、');
+  document.getElementById('result').textContent=text;
 }
 
 function copyResult(){
   var text = document.getElementById('result').textContent;
-  if(text && text !== ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Please enter text...":"请输入文本...")){
+  if(text && text !== '请输入文本...' && text !== 'Please enter text...' && text !== '未找到有效日期。' && text !== 'No valid dates found.'){
     ToolBox.copyText(text);
   } else {
     ToolBox.showToast(i18nText('toast.copy_target_missing'));

@@ -63,7 +63,7 @@
 
 <script src="../../../js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"組數怎麼定？","acceptedAnswer":{"@type":"Answer","text":"組數留空時按 Sturges 公式 ceil(1+log2 n) 計算；也可手動指定，組數過少會掩蓋結構、過多則每組樣本過少。"}},{"@type":"Question","name":"邊界值算哪組？","acceptedAnswer":{"@type":"Answer","text":"區間採用左閉右開 [a, b)，最後一組閉合為 [a, b]；組界值歸入右側組。"}},{"@type":"Question","name":"適合多大樣本？","acceptedAnswer":{"@type":"Answer","text":"樣本過小時分佈參考性弱，建議結合其他統計一起看，僅作探索性參考。"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"邊界值算哪組？","acceptedAnswer":{"@type":"Answer","text":"所有組都是左閉右開 [a, b)，最後一組閉合為 [a, b]；恰好落在組界上的值歸入右側組，最大值歸入最後一組。"}},{"@type":"Question","name":"為什麼第二組也顯示左閉？","acceptedAnswer":{"@type":"Answer","text":"因為實際分組就是左閉右開，標籤與計數口徑必須一致；此前第二組起顯示左開會把組界值錯誤地排除在標籤外。"}},{"@type":"Question","name":"組距很小時邊界會重疊嗎？","acceptedAnswer":{"@type":"Answer","text":"不會。顯示位數會隨組距自動增加，避免相鄰邊界被四捨五入成同一個數；但極端小數仍受浮點精度限制。"}}]}</script>
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
 <!-- TOOLBOX-HREFLANG -->
@@ -146,9 +146,9 @@
 <div class="dd-example"><div class="dd-ex-title">問卷時長分組</div><div class="dd-ex-body">輸入 50 條作答秒數、設 5 組，工具按極差均分組距，輸出各組頻數與頻率，可看出多數作答集中在哪一區間。</div></div>
 <h3>❓ 常見問題（FAQ）</h3>
 <dl class="dd-faq">
-<dt>組數怎麼定？</dt><dd>組數留空時按 Sturges 公式 ceil(1+log2 n) 計算；也可手動指定，組數過少會掩蓋結構、過多則每組樣本過少。</dd>
-<dt>邊界值算哪組？</dt><dd>區間採用左閉右開 [a, b)，最後一組閉合為 [a, b]；組界值歸入右側組。</dd>
-<dt>適合多大樣本？</dt><dd>樣本過小時分佈參考性弱，建議結合其他統計一起看，僅作探索性參考。</dd>
+<dt>邊界值算哪組？</dt><dd>所有組都是左閉右開 [a, b)，最後一組閉合為 [a, b]；恰好落在組界上的值歸入右側組，最大值歸入最後一組。</dd>
+<dt>為什麼第二組也顯示左閉？</dt><dd>因為實際分組就是左閉右開，標籤與計數口徑必須一致；此前第二組起顯示左開會把組界值錯誤地排除在標籤外。</dd>
+<dt>組距很小時邊界會重疊嗎？</dt><dd>不會。顯示位數會隨組距自動增加，避免相鄰邊界被四捨五入成同一個數；但極端小數仍受浮點精度限制。</dd>
 </dl>
 </div>
 </section>
@@ -190,9 +190,11 @@
 <!-- /注意事項區塊 -->
 </div>
 <script>
+var HIST_DIGITS = 2;
 function histFmt(v) {
-  var s = (Math.round(v * 100) / 100).toFixed(2);
-  return s.replace(/\.?0+$/, '');
+  var s = Number(v).toFixed(HIST_DIGITS);
+  if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, '');
+  return s;
 }
 function gen() {
   var res = document.getElementById('res');
@@ -212,6 +214,8 @@ function gen() {
   var min = Math.min.apply(null, data), max = Math.max.apply(null, data);
   if (max - min <= 1e-12) { res.innerHTML = '<p>所有数据相同（' + histFmt(min) + '），组距为 0，无法分组。</p>'; return; }
   var h = (max - min) / k;
+  // 根据组距决定显示位数，避免小组距时相邻边界显示成同一个数
+  HIST_DIGITS = Math.max(0, Math.min(10, Math.ceil(-Math.log10(h)) + 1));
   var counts = [];
   for (var b = 0; b < k; b++) counts.push(0);
   for (var d = 0; d < data.length; d++) {
@@ -227,7 +231,7 @@ function gen() {
   html += '<table style="width:100%;border-collapse:collapse;font-size:13px;"><thead><tr><th style="text-align:left;' + cell + '">分组区间</th><th style="text-align:right;' + cell + '">频数</th><th style="text-align:right;' + cell + '">频率</th><th style="text-align:right;' + cell + '">频率密度</th></tr></thead><tbody>';
   for (var g = 0; g < k; g++) {
     var lo = min + g * h, hi = min + (g + 1) * h;
-    var lb = g === 0 ? '[' : '(';
+    var lb = '[';  // 所有组都左闭，最后一组右闭
     var rb = g === k - 1 ? ']' : ')';
     var pct = (counts[g] / n * 100).toFixed(1) + '%';
     var dens = (counts[g] / (n * h)).toFixed(4);

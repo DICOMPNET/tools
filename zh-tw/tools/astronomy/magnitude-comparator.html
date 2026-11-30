@@ -206,7 +206,7 @@
     <h2 data-zh="⚖️ 星等亮度對比器">Magnitude Comparator</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px;" data-zh="根據視星等計算兩天體亮度比。公式：F₂/F₁ = 2.512^(m₁−m₂)，即亮度比 = 2.512 的「星等差」次方。星等越小越亮，每差 5 個星等亮度相差 100 倍。">Magnitude Comparator</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理與說明</div> <div class="formula-eq">波格森比率取 2.512。亮度比 F₂/F₁ = 2.512^(m₂ − m₁)；由亮度反算星等差 Δm = −2.5 × log₁₀(F₂/F₁)；相對亮度的對數刻度 = −0.4 × m。條形圖寬度 = (該星等的對數亮度 − 最小對數亮度) ÷ 量程 × 100%，並鉗制在 1.5–100 之間；|Δm| &lt; 0.001 判為等亮；比值過大時改用科學計數法（×10^n）展示</div>
+      <div class="formula-title">📐 工作原理與說明</div> <div class="formula-eq">波格森比率取 2.512。亮度比 F₂/F₁ = 2.512^(m₁ − m₂)；亮度比大於 1 表示物件 B 更亮，小於 1 表示物件 A 更亮；由亮度反算星等差 Δm = −2.5 × log₁₀(F₂/F₁)；相對亮度的對數刻度 = −0.4 × m。條形圖寬度 = (該星等的對數亮度 − 最小對數亮度) ÷ 量程 × 100%，並鉗制在 1.5–100 之間；|Δm| &lt; 0.001 判為等亮；比值過大時改用科學計數法（×10^n）展示</div>
       <div class="formula-desc tb-bi"><span class="t-zh">根據視星等計算兩天體亮度比。公式：F₂/F₁ = 2.512^(m₁−m₂)，即亮度比 = 2.512 的「星等差」次方。星等越小越亮，每差 5 個星等亮度相差 100 倍</span><span class="t-en">Compare apparent magnitudes with the F2/F1 = 2.512 power brightness ratio</span></div>
     </div>
 
@@ -222,7 +222,7 @@
         <span class="obj-tag">🅰️ 物件 A</span>
         <div class="obj-name">
           <label for="nameA">名稱</label>
-          <input type="text" id="nameA" value="太阳" placeholder="天體名稱">
+          <input type="text" id="nameA" value="太阳" placeholder="天體名稱" oninput="calc()">
         </div>
         <div class="obj-mag">
           <label for="magA">視星等 m₁</label>
@@ -234,7 +234,7 @@
         <span class="obj-tag">🅱️ 物件 B</span>
         <div class="obj-name">
           <label for="nameB">名稱</label>
-          <input type="text" id="nameB" value="满月" placeholder="天體名稱">
+          <input type="text" id="nameB" value="满月" placeholder="天體名稱" oninput="calc()">
         </div>
         <div class="obj-mag">
           <label for="magB">視星等 m₂</label>
@@ -549,13 +549,15 @@ window.calc = function(){
   var n1 = $('nameA').value.trim() || '对象 A';
   var n2 = $('nameB').value.trim() || '对象 B';
 
-  if(isNaN(m1) || isNaN(m2)){
+  if(isNaN(m1) || isNaN(m2) || !isFinite(m1) || !isFinite(m2)){
     const __h2='<p style="color:var(--danger);">⚠️ 请输入有效的视星等数值（两个对象都需填写）。</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){$('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('result').innerHTML=__h2;
     return;
   }
 
   var dMag = m1 - m2;                 // 星等差
+  if(!isFinite(dMag)){const __e='<p style="color:var(--danger);">⚠️ 星等差超出可计算范围，请缩小区间。</p>';$('result').innerHTML=__e;return;}
   var ratio = Math.pow(POGSON, dMag); // F2/F1
+  if(!isFinite(ratio)||ratio<=0){const __e2='<p style="color:var(--danger);">⚠️ 亮度比溢出或下溢，请缩小区间。</p>';$('result').innerHTML=__e2;return;}
 
   // 谁更亮：ratio>=1 表示对象 B 更亮
   var factor, brighterName, dimmerName, brighterIsB;
@@ -567,11 +569,14 @@ window.calc = function(){
     brighterName = n1; dimmerName = n2;
   }
 
-  // 对数刻度条形图（固定参考：m 从 -27 到 +30）
+  // 对数刻度条形图：默认参考 m=-27～+30，输入越界时自动扩展，避免不同值都被裁到边界
   var REF_BRIGHT_M = -27;   // 最亮参考（略亮于太阳）
   var REF_DIM_M = 30;       // 最暗参考
-  var refMax = logFlux(REF_BRIGHT_M); // 正值大
-  var refMin = logFlux(REF_DIM_M);    // 负值小
+  var extended = m1 < REF_BRIGHT_M || m1 > REF_DIM_M || m2 < REF_BRIGHT_M || m2 > REF_DIM_M;
+  var domainBright = Math.min(REF_BRIGHT_M, m1, m2) - (extended ? 1 : 0);
+  var domainDim = Math.max(REF_DIM_M, m1, m2) + (extended ? 1 : 0);
+  var refMax = logFlux(domainBright); // 正值大
+  var refMin = logFlux(domainDim);    // 负值小
   var range = refMax - refMin;
   function barPct(m){
     var v = (logFlux(m) - refMin) / range * 100;
@@ -606,7 +611,10 @@ window.calc = function(){
     + renderBar(n1, m1, pctA, 'a')
     + renderBar(n2, m2, pctB, 'b')
     + '</div>'
-    + '<div class="mag-bar-scale"><span>暗 ← 对数亮度刻度 → 亮</span><span>条长按 log₁₀(通量) 映射</span></div>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){$('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('result').innerHTML=__h3;
+    + '<div class="mag-bar-scale"><span>暗 ← 对数亮度刻度 → 亮</span><span>条长按 log₁₀(通量) 映射</span></div>'
+    + '<div class="mag-bar-scale" style="margin-top:4px;color:'+(extended?'var(--warning)':'var(--text-muted)')+';"><span>刻度范围 m = '+formatMag(domainBright)+' ～ '+formatMag(domainDim)+'</span><span>'+(extended?'已按输入扩展，两个越界值可区分':'默认范围 −27 ～ +30')+'</span></div>';
+  // 只校验数值；对象名称允许为 NaN / Infinity 等合法字符串，不应触发结果无效
+  $('result').innerHTML=__h3;
 };
 
 function renderBar(name, mag, pct, key){
@@ -624,7 +632,7 @@ function renderBar(name, mag, pct, key){
 window.copyResult = function(){
   var m1 = parseFloat($('magA').value);
   var m2 = parseFloat($('magB').value);
-  if(isNaN(m1) || isNaN(m2)){
+  if(isNaN(m1) || isNaN(m2) || !isFinite(m1) || !isFinite(m2)){
     ToolBox.showToast(i18nText('toast.msg691'), 'error');
     return;
   }

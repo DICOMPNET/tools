@@ -22,6 +22,7 @@
 <script src="../../../js/common.js" defer></script>
 <style>
 .mc-bar{height:28px;border-radius:14px;overflow:hidden;margin:10px 0;background:linear-gradient(90deg,#065F46 0%,#065F46 12%,#1D4ED8 12%,#1D4ED8 20%,#92400E 20%,#92400E 30%,#B91C1C 30%,#B91C1C 100%);}
+.mc-scale{position:relative;height:18px;margin:2px 0 10px;font-size:11px;color:var(--text-muted)}.mc-scale span{position:absolute;top:0;white-space:nowrap;transform:translateX(-50%)}.mc-scale span:first-child{transform:none}.mc-scale span:last-child{transform:translateX(-100%)}
 .mc-marker{position:relative;height:8px;margin-top:-8px;}
 .mc-arrow{position:absolute;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid var(--text);transform:translateX(-50%);transition:left .4s;}
 </style>
@@ -121,7 +122,7 @@
     <h2 data-zh="🪵 木材含水率">Wood Moisture Content</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="含水率與收縮率換算，判斷木材幹燥程度與適用場景">Moisture Content</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理與說明</div> <div class="formula-eq">木材含水率與幹縮率計算<br>含水率 = (溼重 − 絕乾重) ÷ 絕乾重 × 100%<br>狀態分檔：≤8% 窯幹｜≤12% 氣幹｜≤18% 半乾｜≤25% 溼材｜其他 生材<br>幹縮基準：纖維飽和點 FSP = 30%<br>從 FSP 至當前含水率的收縮幅度 = 30% − 當前含水率<br>徑向收縮率 = 樹種徑向全收縮率 ÷ 30 × 收縮幅度<br>弦向收縮率、體積收縮率同理<br>每 100cm 尺寸收縮量 = 收縮率 cm<br>含水率標尺 0~35% 對映標記位置 = mc/35 × 100%<br>室內用材標準 8%~12%，>12% 需繼續幹燥</div>
+      <div class="formula-title">📐 工作原理與說明</div> <div class="formula-eq">木材含水率與幹縮率計算<br>含水率 = (溼重 − 絕乾重) ÷ 絕乾重 × 100%<br>狀態分檔：≤8% 窯幹｜≤12% 氣幹｜≤18% 半乾｜≤25% 溼材｜其他 生材<br>幹縮基準：纖維飽和點 FSP = 30%<br>從 FSP 至當前含水率的收縮幅度 = 30% − 當前含水率<br>徑向收縮率 = 樹種徑向全收縮率 ÷ 30 × 收縮幅度<br>弦向收縮率、體積收縮率同理<br>每 100cm 尺寸收縮量 = 收縮率 cm<br>含水率標尺 0~35% 對映標記位置 = mc/35 × 100%；刻度文字 12/18/25/35 也按 數值/35 定位，與指標同一座標<br>室內用材標準 8%~12%，>12% 需繼續幹燥</div>
       <p class="formula-desc" data-zh="核心計算公式（按輸入變數）：shrink.tangential÷30×fromFsp；shrink.volumetric÷30×fromFsp；shrink.radial÷30×fromFsp">Key formulas: shrink.tangential÷30×fromFsp; shrink.volumetric÷30×fromFsp; shrink.radial÷30×fromFsp</p>
     </div>
 
@@ -314,10 +315,10 @@ function calc(){
     '<div class="data-card"><div class="num">'+tangentialShrink.toFixed(2)+'%</div><div class="label">弦向收缩率</div></div>'+
     '<div class="data-card"><div class="num">'+volumetricShrink.toFixed(2)+'%</div><div class="label">体积收缩率</div></div>';$('dataGrid').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   var markerPos=Math.min(100,mcPos/35*100);
+  var ticks='<div class="mc-scale" aria-hidden="true">'+[0,12,18,25,35].map(function(v){return '<span style="left:'+(v/35*100).toFixed(2)+'%">'+(v===35?'35%+':v+'%')+'</span>';}).join('')+'</div>';
   var html='<p>含水率：<strong style="font-size:18px;">'+mc.toFixed(2)+'%</strong></p>'+
     '<div class="mc-bar"></div>'+
-    '<div class="mc-marker"><div class="mc-arrow" style="left:'+markerPos+'%;"></div></div>'+
-    '<p style="font-size:11px;color:var(--text-muted);display:flex;justify-content:space-between;"><span>0%</span><span>12%</span><span>18%</span><span>25%</span><span>35%+</span></p>'+
+    '<div class="mc-marker"><div class="mc-arrow" style="left:'+markerPos+'%;"></div></div>'+ticks+
     '<p>状态：<strong>'+status+'</strong></p>'+
     '<p>树种：<strong>'+shrink.name+'</strong></p>'+
     '<p>从纤维饱和点('+fsp.toFixed(0)+'%)到当前含水率的收缩：</p>'+
@@ -331,6 +332,8 @@ function calc(){
   html+='<p style="color:var(--text-muted);font-size:12px;margin-top:8px;">* 收缩率按当前 FSP 与树种系数线性估算；FSP 随树种/温度略有差异，实际收缩还受纹理、干燥工艺与含水率分布影响。</p>';
   if(en){
     html='<p>Moisture content: <strong style="font-size:18px;">'+mc.toFixed(2)+'%</strong></p>'+
+      '<div class="mc-bar"></div>'+
+      '<div class="mc-marker"><div class="mc-arrow" style="left:'+markerPos+'%;"></div></div>'+ticks+
       '<p>State: <strong>'+(mc<=8?'Very low (near oven-dry)':mc<=12?'Common indoor range':mc<=18?'Above common indoor range':mc<=25?'Wet timber':mc<=35?'Green timber':'Very wet timber')+'</strong></p>'+
       '<p>Species: <strong>'+(shrink.nameEn||shrink.name)+'</strong></p>'+
       '<p>Shrinkage from FSP ('+fsp.toFixed(0)+'%) to current moisture:</p>'+

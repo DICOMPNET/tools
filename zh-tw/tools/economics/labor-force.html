@@ -107,7 +107,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="輸入就業人數 E 與失業人數 U，求勞動力規模。">Compute the total labor force as the sum of employed and unemployed persons.</p>
     <div class="formula-box">
       <div class="formula-title">📐 計算公式</div>
-      <div class="formula-eq">勞動力核算：勞動力 LF = 就業人數 E + 失業人數 U（萬人）；失業率 = U ÷ max(LF,10⁻⁹) × 100（%）、就業率 = E ÷ max(LF,10⁻⁹) × 100（%）、就業失業比 = E ÷ max(U,10⁻⁹)。校驗：無強校驗，空值按 0 兜底。判據：無固定分級，失業率與就業率之和為 100%（分母同為勞動力總數）。</div>
+      <div class="formula-eq">勞動力 LF = 就業 E + 失業 U；失業率 = U/LF×100%、就業佔比 = E/LF×100%、就業失業比 = E/U（U=0 時不可計算）。校驗：E、U 非負；LF=0 時各比率均標“不可計算”，不以極小分母偽造結果。判據：失業率與就業佔比之和為 100%。</div>
       <p class="formula-desc">輸入就業人數 E 與失業人數 U，求勞動力規模。</p>
     </div>
 
@@ -200,13 +200,13 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
    if(!__tbReq(['E','U'],['就业 E','失业 U']))return;
             const E=num('E'),U=num('U');
+            if(E<0||U<0){ToolBox.setResult('result','<div class="tip-box tip-error">就业与失业人数须非负。</div>');return;}
             const LF=E+U;
-            const __g1=dataGrid([
-                [LF.toFixed(0),'劳动力 LF'],
-                [(U/Math.max(LF,1e-9)*100).toFixed(2), '失业率 (%)'],
-                [(E/Math.max(LF,1e-9)*100).toFixed(2), '就业率 (%)'],
-                [(E/Math.max(U,1e-9)).toFixed(4), '就业与失业人数比']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
+            const rows=[[LF.toFixed(0),'劳动力 LF'],
+                [LF>0?(U/LF*100).toFixed(2):'不可计算（劳动力为 0）', '失业率 (%)'],
+                [LF>0?(E/LF*100).toFixed(2):'不可计算（劳动力为 0）', '劳动力中的就业占比 (%)'],
+                [U>0?(E/U).toFixed(4):'不可计算（失业为 0）', '就业与失业人数比']];
+            const __g1=dataGrid(rows);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('E').value = '140';
       document.getElementById('U').value = '10';
@@ -225,9 +225,9 @@ function __labor_forceExtras(){
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['劳动力 LF', LF.toFixed(0)],
-            ['失业率 (%)', (U/Math.max(LF,1e-9)*100).toFixed(2)],
-            ['就业率 (%)', (E/Math.max(LF,1e-9)*100).toFixed(2)],
-            ['就业与失业人数比', (E/Math.max(U,1e-9)).toFixed(4)],
+            ['失业率 (%)', LF===0?'不可计算（劳动力为 0）':(U/LF*100).toFixed(2)],
+            ['就业率 (%)', LF===0?'不可计算（劳动力为 0）':(E/LF*100).toFixed(2)],
+            ['就业与失业人数比', U===0?'不可计算（失业为 0）':(E/U).toFixed(4)],
         ]
     });
     TBKit.history.record({E:__labor_forceRaw('E'), U:__labor_forceRaw('U'), LF:LF});

@@ -183,9 +183,9 @@
         <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出處 / 標準" scope="col">Source / Standard</th>
       </tr></thead>
       <tbody>
-        <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="卷膜放風條件">Roll-up vent criteria</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="外温 > 棚內目標下限且相對溼度差 > 10% 時放風">Open when ΔRH &gt; 10%</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="NY/T 610 日光溫室設計規範">NY/T 610</span></td></tr>
-        <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="露點控制">Dew point control</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="T_dew = T − (100−RH)/5（近似）；防结露须棚温 > T_dew">T_dew approximation</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="ASABE D270.5 / 冷凝管理實踐">ASABE D270.5</span></td></tr>
-        <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="溫差防冷害">Cold damage margin</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="放風須保證棚溫降幅 ≤ 3–5℃（喜溫作物）">ΔT ≤ 3-5 °C</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="NY/T 610 / 蔬菜冷害生理閾值">NY/T 610</span></td></tr>
+        <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="高溫通風">High-temperature venting</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="棚温 > 目標+3℃ 或 > 作物耐溫上限">Vent when T &gt; target+3 °C or &gt; crop max</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="本頁經驗閾值（NY/T 610 僅作背景）">Page threshold (NY/T 610 background only)</span></td></tr>
+        <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="高溼排溼">High-humidity venting</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="棚内湿度 > 85% 時短時排溼">Short vent when RH &gt; 85%</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="本頁經驗閾值，需結合室外溼度與作物病害風險">Page threshold; check outdoor RH and disease risk</span></td></tr>
+        <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="大風限制開度">Wind limits opening</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="5 級以上只開頂部小口，並監測降溫是否足夠">At force 5+, top vent only; monitor cooling</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="本頁經驗閾值">Page threshold</span></td></tr>
 
       </tbody>
     </table>
@@ -240,6 +240,7 @@
 
 <script>
 function calc(){
+  lastRollingText='';
   var inTemp = +document.getElementById('inTemp').value || 0;
   var outTemp = +document.getElementById('outTemp').value || 0;
   var targetTemp = +document.getElementById('targetTemp').value || 0;
@@ -250,9 +251,14 @@ function calc(){
   // GHROLCLR：棚内/棚外温度为空时不得给「保持现状 / 温度适宜 / 不需卷膜」的结论
   var __inRaw=String(document.getElementById('inTemp').value).trim();
   var __outRaw=String(document.getElementById('outTemp').value).trim();
-  if(__inRaw==='' || __outRaw===''){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写棚内温度与棚外温度</p>';
-    return;
+  var __targetRaw=String(document.getElementById('targetTemp').value).trim();
+  var __humRaw=String(document.getElementById('humidity').value).trim();
+  var __maxRaw=String(document.getElementById('cropMaxTemp').value).trim();
+  if(__inRaw==='' || __outRaw==='' || __targetRaw==='' || __humRaw==='' || __maxRaw===''){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写棚内温度、棚外温度、目标温度、湿度和作物耐温上限</p>';return;
+  }
+  if(![inTemp,outTemp,targetTemp,humidity,cropMax].every(isFinite)||targetTemp<-20||targetTemp>60||outTemp<-20||outTemp>60||inTemp<-20||inTemp>60||cropMax<=0||cropMax>70||humidity<0||humidity>100||cropMax<=targetTemp){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 温度须在 -20–60℃，湿度 0–100%，作物耐温上限须大于目标温度且不超过 70℃。</p>';return;
   }
 
   var action = ''; // 'up'=卷膜放风, 'down'=放膜保温, 'maintain'=保持
@@ -352,16 +358,24 @@ function calc(){
 
   // 风速修正
   if(wind >= 5 && action === 'up'){
-    advice += ' 注意：大风天气(5级以上)卷膜需谨慎，建议只卷顶部小口，避免大风损坏棚膜。';
-    urgency = urgency==='error'?'error':'warn';
+    if(urgency==='error'){
+      advice += ' 大风(5级以上)下仅开顶部小口可能不足以降温：须同时启用遮阳、风机或湿帘，并持续监测棚温；不要为防风而放弃降温。';
+    } else {
+      advice += ' 大风天气(5级以上)卷膜需谨慎，建议只卷顶部小口，避免大风损坏棚膜。';
+    }
   } else if(wind >= 4 && action === 'up'){
     advice += ' 风力较大(4级)，卷膜幅度减半，注意防风。';
   }
 
-  // 温差修正
+  // 室外条件修正：外温不低于棚内时自然通风降温有限
   var tempDiff = inTemp - outTemp;
-  if(tempDiff > 15 && action === 'up'){
+  if(action === 'up' && outTemp >= inTemp - 1){
+    advice += ' 棚外温度('+outTemp+'℃)已接近或高于棚内，自然通风降温效果有限，应改用遮阳、风机/湿帘，避免引入热风。';
+  } else if(tempDiff > 15 && action === 'up'){
     advice += ' 内外温差大('+tempDiff+'℃)，卷膜要缓慢，避免冷风直吹作物。';
+  }
+  if(action === 'up' && humidity > 85){
+    advice += ' 本页未采集室外湿度：若外湿高于内湿，通风排湿可能无效，须以实测棚内湿度回落为准。';
   }
 
   var actionText = action==='up'?'卷膜通风':action==='down'?'放膜保温':'保持现状';
@@ -419,7 +433,7 @@ calc();
   <div class="related-tools-grid">
     <a href="/zh-tw/tools/agriculture/calc-37.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
-      <span class="rt-info"><span class="rt-name">光照累積量（每日光積分DLI）計算</span><span class="rt-desc">按日光照強度與時長積分計算每日光積分 DLI，評估設施作物光環境是否充足，適用於溫室補光設計、育苗光…</span></span>
+      <span class="rt-info"><span class="rt-name">光照累積量（每日光積分DLI）計算</span><span class="rt-desc">按光照時段內的平均 PAR 與時長積分計算每日光積分 DLI，支援再填一個時段相加；</span></span>
     </a>
     <a href="/zh-tw/tools/agriculture/dry-matter-conversion.html" class="related-tool-card">
       <span class="rt-icon">🔄</span>
@@ -429,11 +443,11 @@ calc();
 
     <a href="/zh-tw/tools/agriculture/temp-time-2.html" class="related-tool-card">
       <span class="rt-icon">🌡️</span>
-      <span class="rt-info"><span class="rt-name">大棚卷膜時間（溫度/風速）建議</span><span class="rt-desc">輸入大棚內外溫度、外界風速與棚膜通風面積，估算自然通風降溫能力並給出卷膜開啟高度與通風時間建議，幫助…</span></span>
+      <span class="rt-info"><span class="rt-name">大棚卷膜時間（溫度/風速）建議</span><span class="rt-desc">輸入棚內外溫度、風速與棚膜面積，估算溫差驅動的經驗通風需求與卷膜開度；</span></span>
     </a>
     <a href="/zh-tw/tools/agriculture/calc-15.html" class="related-tool-card">
       <span class="rt-icon">📅</span>
-      <span class="rt-info"><span class="rt-name">播種日期計算器（按收穫日倒推）</span><span class="rt-desc">播種日期倒推器，根據作物目標收穫期倒推適宜播種時間，幫助種植戶把握最佳播期視窗、安排農事</span></span>
+      <span class="rt-info"><span class="rt-name">播種日期計算器（按收穫日倒推）</span><span class="rt-desc">倒推播種日期並給出通用生育階段示意，安全起始日僅作下限核驗，不代表完整安全視窗</span></span>
     </a>
   </div>
 </div>

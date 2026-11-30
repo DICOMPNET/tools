@@ -143,6 +143,7 @@
     <h3 style="margin:14px 0 8px;">🧱 常見介質特性聲阻抗與入射反射係數</h3>
     <p style="font-size:12px;color:var(--text-muted);margin:0 0 8px;">垂直入射反射係數 R = ((Z₂−Z₁)/(Z₂+Z₁))²，透射係數 T = 1−R，Z₁ 為當前介質（ρ·c）。</p>
     <div id="acoustic_impedanceMedia"></div>
+<p class="formula-desc" style="margin:8px 0 0;">反射/透射按垂直入射、無損流體或簡化縱波模型計算；固體材料引數隨頻率、耦合與損耗變化，表值為教材量級參考，不可直接作為工程驗收或複雜固體介面設計依據。相同阻抗時反射精確為 0%、透射精確為 100%。</p>
     <div id="acoustic_impedanceChart"></div>
     <div id="acoustic_impedanceDiff"></div>
     <div id="acoustic_impedanceHist"></div>
@@ -258,7 +259,8 @@ function __acoustic_impedanceExtras(){
     function __acoustic_impedanceRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var rho=num('rho'),c=num('c');
-    if (!isFinite(__acoustic_impedanceNum('rho')) || !isFinite(__acoustic_impedanceNum('c'))) return;
+    var rawRho=__acoustic_impedanceRaw('rho'), rawC=__acoustic_impedanceRaw('c');
+    if (rawRho===''||rawC===''||!isFinite(__acoustic_impedanceNum('rho'))||!isFinite(__acoustic_impedanceNum('c'))||rho<=0||c<=0) {['acoustic_impedanceTable','acoustic_impedanceMedia','acoustic_impedanceChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#acoustic_impedanceTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -285,8 +287,8 @@ function __acoustic_impedanceExtras(){
     ];
     function __aiFmtR(R){
         var pct=R*100;
-        if(pct<0.0001) return '<0.0001%';
-        if(pct>=99.999) return '>99.999%';
+        if(Math.abs(pct)<5e-9) return '0%（精确）';
+        if(Math.abs(pct-100)<5e-7) return '100%（精确）';
         return pct.toFixed(4)+'%';
     }
     var __aiRows=__aiMedia.map(function(m){
@@ -319,9 +321,9 @@ function __acoustic_impedanceExportMedia(){
 function __acoustic_impedancePresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#acoustic_impedancePresets',[
-        {label:'默认',labelEn:'Default',values:{rho:'1.2', c:'343'}},
-        {label:'示例 2×',labelEn:'Example 2×',values:{rho:'2.4', c:'686'}},
-        {label:'示例 0.5×',labelEn:'Example 0.5×',values:{rho:'0.6', c:'171.5'}},
+        {label:'空气（20°C，ρ≈1.2）',labelEn:'Air (20°C, ρ≈1.2)',values:{rho:'1.2', c:'343'}},
+        {label:'水（20°C，ρ≈998）',labelEn:'Water (20°C, ρ≈998)',values:{rho:'998', c:'1483'}},
+        {label:'玻璃（ρ≈2500）',labelEn:'Glass (ρ≈2500)',values:{rho:'2500', c:'5200'}},
     ],function(){ calcTool(); });
 }
 var __tb_fn0 = calcTool;

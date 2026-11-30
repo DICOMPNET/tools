@@ -132,12 +132,13 @@
       <div><label for="amb">當前環境溫度 (℃)</label><input type="number" id="amb" value="25" oninput="calc()" step="1" placeholder="如 25"></div>
     </div>
     <div class="input-row">
-      <div><label for="p1">前輪實測胎壓 (bar)</label><input type="number" id="p1" value="2.3" oninput="calc()" min="0" step="0.05" placeholder="如 2.3"></div>
-      <div><label for="p2">後輪實測胎壓 (bar)</label><input type="number" id="p2" value="2.3" oninput="calc()" min="0" step="0.05" placeholder="如 2.3"></div>
+      <div><label for="p1">前輪實測胎壓 (表壓 bar)</label><input type="number" id="p1" value="2.3" oninput="calc()" min="0" step="0.05" placeholder="如 2.3"></div>
+      <div><label for="p2">後輪實測胎壓 (表壓 bar)</label><input type="number" id="p2" value="2.3" oninput="calc()" min="0" step="0.05" placeholder="如 2.3"></div>
     </div>
     <div class="input-row">
-      <div><label for="ref">參考溫度 (℃)</label><input type="number" id="ref" value="20" oninput="calc()" step="1" placeholder="如 20"></div>
-      <div><label for="alm">TPMS 報警比例 (%)</label><input type="number" id="alm" value="25" oninput="calc()" min="1" step="1" placeholder="如 25"></div>
+      <div><label for="ref">參考溫度 (℃，留空不折算)</label><input type="number" id="ref" value="20" oninput="calc()" step="1" placeholder="如 20"></div>
+      <div><label for="alm">TPMS 報警比例 (%)</label><input type="number" id="alm" value="25" oninput="calc()" min="1" max="100" step="1" placeholder="如 25"></div>
+      <div><label for="atm">當地大氣壓 (bar，表壓折算)</label><input type="number" id="atm" value="1.013" oninput="calc()" min="0.5" max="1.2" step="0.001" placeholder="如 1.013"></div>
     </div>
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__recommender_6Export()">匯出明細 CSV</button></div><div class="safe-main" id="result"></div> <div id="recommender_6Table"></div> <div id="recommender_6Diff"></div> <div id="recommender_6Chart"></div> <div id="recommender_6Hist"></div>
     <div class="dist-grid" id="distGrid"></div>
@@ -192,7 +193,7 @@
 <li>季節交替或長途滿載前重新核算推薦胎壓，避免熱胎虛高誤判與高溫爆胎風險。</li>
 <li>TPMS 報警燈亮起時先按理想氣體折算排除溫度因素，再判斷是慢漏還是系統誤報。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">轎車胎壓折算與報警下限</div><div class="dd-ex-body">轎車基準前 2.3 / 後 2.3 bar，空載常溫下推薦值即 2.3 bar。實測 25 ℃ 時前後均為 2.3 bar，折算到參考溫度 20 ℃ 後為 2.26 bar，與推薦值偏差 −0.04 bar，落在 ±0.15 bar 容差內，判定正常。若報警比例取 25%，則 TPMS 報警下限為 2.3 × 0.75 = 1.73 bar；滿載時推薦前 2.5 / 後 2.6 bar，報警下限相應升至 1.88 / 1.95 bar。</div></div>
+<div class="dd-example"><div class="dd-ex-title">轎車胎壓折算與報警下限</div><div class="dd-ex-body">轎車基準前 2.3 / 後 2.3 bar，空載常溫下推薦值即 2.3 bar。實測 25 ℃ 時前後均為 2.3 bar，折算到參考溫度 20 ℃ 後為 2.24 bar，與推薦值偏差 −0.06 bar，落在 ±0.15 bar 容差內，判定正常。若報警比例取 25%，則 TPMS 報警下限為 2.3 × 0.75 = 1.73 bar；滿載時推薦前 2.5 / 後 2.6 bar，報警下限相應升至 1.88 / 1.95 bar。</div></div>
 <h3>❓ 常見問題（FAQ）</h3>
 <dl class="dd-faq">
 <dt>熱胎讀數偏高要不要放氣？</dt><dd>不要。行駛後胎溫上升會使胎壓虛高，通常升 10 ℃ 約增 0.07~0.1 bar，屬正常現象。若在熱態放氣，冷卻後反而虧氣並觸發報警。應等停車 3 小時以上或行駛不足 2 km 的冷態再測，或按本頁口徑把熱態讀數折算到參考溫度後再比較。</dd>
@@ -246,7 +247,7 @@
   <div class="related-tools-grid">
     <a href="/zh-tw/tools/automotive/calc-2.html" class="related-tool-card">
       <span class="rt-icon">⚡</span>
-      <span class="rt-info"><span class="rt-name">發動機功率/扭矩換算</span><span class="rt-desc">根據功率、扭矩與轉速之間的物理關係進行換算，支援 kW 與 PS（公制馬力）互轉</span></span>
+      <span class="rt-info"><span class="rt-name">發動機功率/扭矩換算</span><span class="rt-desc">以 kW 為功率輸入，換算 PS/hp；也可由扭矩與轉速計算功率或由功率反推扭矩。</span></span>
     </a>
     <a href="/zh-tw/tools/automotive/countdown-engine-oil.html" class="related-tool-card">
       <span class="rt-icon">📅</span>
@@ -259,11 +260,11 @@
     </a>
     <a href="/zh-tw/tools/automotive/transport-calculator.html" class="related-tool-card">
       <span class="rt-icon">🚚</span>
-      <span class="rt-info"><span class="rt-name">交通物流計算器</span><span class="rt-desc">涵蓋剎車距離、油耗成本、貨物換算、燃油效率、行駛時間、輪胎尺寸等多種交通物流常用計算</span></span>
+      <span class="rt-info"><span class="rt-name">交通物流計算器</span><span class="rt-desc">按里程、油耗、載重/裝載率或貨物重量拆分燃油噸公里成本，並可錄入其他成本檢視總成本；</span></span>
     </a>
     <a href="/zh-tw/tools/automotive/wear-brake.html" class="related-tool-card">
       <span class="rt-icon">🚗</span>
-      <span class="rt-info"><span class="rt-name">剎車盤磨損與更換</span><span class="rt-desc">按盤厚、MIN 極限與跳動量判斷剎車盤能否繼續使用，並估算剩餘可磨壽命</span></span>
+      <span class="rt-info"><span class="rt-name">剎車盤磨損與更換</span><span class="rt-desc">按盤厚、MIN 極限與跳動量分別判斷剎車盤狀態並估算剩餘可磨壽命；</span></span>
     </a>
   </div>
 </div>
@@ -277,11 +278,17 @@ function calc(){
   var vp=str('veh').split('|');
   var lp=str('load').split('|');
   var sea=val('season');
-  var amb=val('amb'), p1=val('p1'), p2=val('p2'), refT=val('ref'), alm=val('alm');
+  var amb=val('amb'), p1=val('p1'), p2=val('p2');
+  var refRaw=String(document.getElementById('ref').value||'').trim();
+  var almRaw=String(document.getElementById('alm').value||'').trim();
+  var atmRaw=String(document.getElementById('atm').value||'').trim();
+  var refKnown=refRaw!=='', almKnown=almRaw!=='';
+  var refT=refKnown?Number(refRaw):NaN, alm=almKnown?Number(almRaw):NaN;
+  var atm=atmRaw===''?NaN:Number(atmRaw);
 
   var baseF=parseFloat(vp[0]), baseR=parseFloat(vp[1]);
   // REC6CLR：环境温度与前后轮实测胎压缺失时不得给「推荐 2.3 bar」结论
-  if(!isFinite(amb)||!isFinite(p1)||!isFinite(p2)||p1<=0||p2<=0){
+  if(!isFinite(amb)||!isFinite(p1)||!isFinite(p2)||p1<=0||p2<=0||amb<=-273.15){
     R.innerHTML='<p style="color:var(--danger)">⚠ 请填写环境温度与前后轮实测胎压</p>';
     if(G)G.innerHTML=''; if(F)F.innerHTML=''; if(A)A.innerHTML='';
     return;
@@ -292,15 +299,27 @@ function calc(){
 
   // 温度折算至参考温度（理想气体近似）
   function tempFix(p){
-    if(!isFinite(amb)||!isFinite(refT)) return p;
-    return p*(refT+273.15)/(amb+273.15);
+    if(!refKnown) return p;
+    // 输入为表压：先加当地大气压转绝对压力，按绝对温度比折算后再减回表压
+    var pAbs=p+atm;
+    return pAbs*(refT+273.15)/(amb+273.15)-atm;
+  }
+  if(!Number.isFinite(atm)||atm<=0){
+    R.innerHTML='<p style="color:var(--danger)">⚠ 请填写有效的当地大气压（表压折算必需）</p>';if(G)G.innerHTML='';if(F)F.innerHTML='';if(A)A.innerHTML='';return;
+  }
+  if(refKnown&&(!Number.isFinite(refT)||refT<=-273.15)){
+    R.innerHTML='<p style="color:var(--danger)">⚠ 参考温度须高于 −273.15℃ 绝对零度</p>';if(G)G.innerHTML='';if(F)F.innerHTML='';if(A)A.innerHTML='';return;
+  }
+  if(almKnown&&(!Number.isFinite(alm)||alm<=0||alm>100)){
+    R.innerHTML='<p style="color:var(--danger)">⚠ TPMS 报警比例须在 1–100%；留空表示不计算报警阈值</p>';if(G)G.innerHTML='';if(F)F.innerHTML='';if(A)A.innerHTML='';return;
   }
   var p1c=tempFix(p1), p2c=tempFix(p2);
   var d1=p1c-recF, d2=p2c-recR;
-  var almF=recF*(1-alm/100), almR=recR*(1-alm/100);
+  var almF=almKnown?recF*(1-alm/100):null, almR=almKnown?recR*(1-alm/100):null;
 
   function stOf(d,rec,alarm){
-    if(alarm>0&&(rec+d)<=alarm*1.02) return ['低压报警', 'bad'];
+    if(!refKnown) return ['无法判定（未折算）', 'info'];
+    if(almKnown&&alarm!==null&&(rec+d)<=alarm) return ['低压报警', 'bad'];
     if(d<-0.15) return ['偏低，需补气', 'warn'];
     if(d>0.15) return ['偏高，可放气', 'warn'];
     return ['正常', 'ok'];
@@ -311,14 +330,14 @@ function calc(){
   const __g1='<div class="result-grid">'
     +'<div class="result-item"><div class="result-label">推荐前胎压</div><div class="result-value">'+fmtLocal(recF,2)+' bar</div></div>'
     +'<div class="result-item"><div class="result-label">推荐后胎压</div><div class="result-value">'+fmtLocal(recR,2)+' bar</div></div>'
-    +'<div class="result-item"><div class="result-label">前轮偏差</div><div class="result-value">'+(d1>0?'+':'')+fmtLocal(d1,2)+' bar</div></div>'
-    +'<div class="result-item"><div class="result-label">后轮偏差</div><div class="result-value">'+(d2>0?'+':'')+fmtLocal(d2,2)+' bar</div></div>'
+    +'<div class="result-item"><div class="result-label">前轮偏差</div><div class="result-value">'+(refKnown?((d1>0?'+':'')+fmtLocal(d1,2)+' bar'):'未折算，无法判定')+'</div></div>'
+    +'<div class="result-item"><div class="result-label">后轮偏差</div><div class="result-value">'+(refKnown?((d2>0?'+':'')+fmtLocal(d2,2)+' bar'):'未折算，无法判定')+'</div></div>'
     +'</div>';R.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
   const __g2='<div class="dist-grid">'
-    +'<div class="dist-card"><h4>前轮状态</h4><p style="font-size:12px;">'+s1[0]+'</p><p>实测折算 '+fmtLocal(p1c,2)+' bar</p></div>'
-    +'<div class="dist-card"><h4>后轮状态</h4><p style="font-size:12px;">'+s2[0]+'</p><p>实测折算 '+fmtLocal(p2c,2)+' bar</p></div>'
-    +'<div class="dist-card"><h4>TPMS 报警下限</h4><p>前 '+fmtLocal(almF,2)+' bar</p><p>后 '+fmtLocal(almR,2)+' bar（−'+fmtLocal(alm,0)+'%）</p></div>'
+    +'<div class="dist-card"><h4>前轮状态</h4><p style="font-size:12px;">'+s1[0]+'</p><p>'+(refKnown?'实测折算 ':'实测未折算 ')+fmtLocal(p1c,2)+' bar</p></div>'
+    +'<div class="dist-card"><h4>后轮状态</h4><p style="font-size:12px;">'+s2[0]+'</p><p>'+(refKnown?'实测折算 ':'实测未折算 ')+fmtLocal(p2c,2)+' bar</p></div>'
+    +'<div class="dist-card"><h4>TPMS 报警下限</h4>'+(almKnown?'<p>前 '+fmtLocal(almF,2)+' bar</p><p>后 '+fmtLocal(almR,2)+' bar（−'+fmtLocal(alm,0)+'%）</p>':'<p>未设置报警比例</p><p>无法计算报警下限</p>')+'</div>'
     +'<div class="dist-card"><h4>前后压差</h4><p>实测 '+fmtLocal(p2-p1,2)+' bar</p><p>推荐 '+fmtLocal(recR-recF,2)+' bar</p></div>'
     +'</div>';G.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
@@ -328,14 +347,14 @@ function calc(){
     var f=baseF+loads[i][1]+sea, r=baseR+loads[i][2]+sea;
     rows+='<tr><td style="padding:5px 8px;">'+loads[i][0]+'</td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(f,2)+'</td>'
-      +'<td style="padding:5px 8px;">'+fmtLocal(f*(1-alm/100),2)+'</td>'
+      +'<td style="padding:5px 8px;">'+(almKnown?fmtLocal(f*(1-alm/100),2):'--')+'</td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(r,2)+'</td>'
-      +'<td style="padding:5px 8px;">'+fmtLocal(r*(1-alm/100),2)+'</td></tr>';
+      +'<td style="padding:5px 8px;">'+(almKnown?fmtLocal(r*(1-alm/100),2):'--')+'</td></tr>';
   }
   const __g3='<div class="formula-title">📐 推荐口径</div> <div class="formula-eq">推荐胎压（前）= 基准值 + 载荷修正 + 季节修正；推荐胎压（后）= 基准值 + 载荷修正 + 季节修正；偏差 = 当前胎压 − 推荐值</div>'
     +'<div class="formula-line">推荐胎压 = 车型基准 + 载重修正 + 季节修正</div>'
-    +'<div class="formula-line">实测折算 = 实测值 × (参考温度 + 273.15) ÷ (环境温度 + 273.15)</div>'
-    +'<div class="formula-line">TPMS 报警下限 = 推荐值 × (1 − 报警比例)</div>'
+    +'<div class="formula-line">实测折算（表压）= (实测表压 + 大气压) × (参考温度 + 273.15) ÷ (环境温度 + 273.15) − 大气压</div>'+ (refKnown?'':'<div class="formula-line">参考温度留空：本次未折算，状态判定已隐藏</div>')
+    +'<div class="formula-line">TPMS 报警下限 = 推荐值 × (1 − 报警比例)'+(almKnown?'':'；本次未设置报警比例')+'</div>'
     +'<div class="formula-line">判定：偏差在 ±0.15 bar 内视为正常</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
     +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">载重</th>'
@@ -346,13 +365,14 @@ function calc(){
     +rows+'</table>';F.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var ad='';
-  if(cls==='ok') ad+='<div class="tip-info">✅ 前后轮胎压折算后均在推荐值 ±0.15 bar 内（前 '+fmtLocal(p1c,2)+' / 后 '+fmtLocal(p2c,2)+' bar），无需调整。</div>';
+  if(!refKnown) ad+='<div class="tip-info">ℹ️ 参考温度留空，本次未做温度折算；已隐藏正常/偏低/偏高判定。填写参考温度后可比较。</div>';
+  else if(cls==='ok') ad+='<div class="tip-info">✅ 前后轮胎压折算后均在推荐值 ±0.15 bar 内（前 '+fmtLocal(p1c,2)+' / 后 '+fmtLocal(p2c,2)+' bar），无需调整。</div>';
   else{
     if(s1[1]!=='ok') ad+='<div class="tip-warn">⚠️ 前轮：'+s1[0]+'，建议调整至 '+fmtLocal(recF,2)+' bar（冷胎）。</div>';
     if(s2[1]!=='ok') ad+='<div class="tip-warn">⚠️ 后轮：'+s2[0]+'，建议调整至 '+fmtLocal(recR,2)+' bar（冷胎）。</div>';
   }
   if(p1>0&&p2>0&&Math.abs((p2-p1)-(recR-recF))>0.15) ad+='<div class="tip-warn">⚠️ 实测前后压差 '+fmtLocal(p2-p1,2)+' bar 与推荐前后差 '+fmtLocal(recR-recF,2)+' bar 偏离较大，请按门框标贴核对前后轮标准值。</div>';
-  if(amb>refT+15) ad+='<div class="tip-info">ℹ️ 当前环境温度 '+fmtLocal(amb,0)+' ℃ 较高，实测读数会自然升高，已按理想气体折算到 '+fmtLocal(refT,0)+' ℃ 再比较。</div>';
+  if(refKnown&&amb>refT+15) ad+='<div class="tip-info">ℹ️ 当前环境温度 '+fmtLocal(amb,0)+' ℃ 较高，实测读数会自然升高，已按理想气体折算到 '+fmtLocal(refT,0)+' ℃ 再比较（按表压+大气压的绝对压力近似）。</div>';
   const __g4=ad;A.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
 calc();

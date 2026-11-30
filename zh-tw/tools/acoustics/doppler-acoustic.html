@@ -108,7 +108,7 @@
       <div class="formula-title">📐 計算公式</div>
       <div class="formula-eq">聲學多普勒（聲源趨近）：f′ = f·v ÷ (v − v_s)（Hz）；遠離情形 f′ = f·v ÷ (v + v_s)；頻率偏移 = f′ − f、聲源速度比 = v_s ÷ v。校驗：f、v、v_s 三項非空守衛，v 為分母、=0 報錯，全 0 報錯；v_s = v 時除零落 «—»。判據：無固定分級，趨近升調、遠離降調。</div>
     </div>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="聲源以速度 v_s 朝向靜止觀察者運動時，觀測頻率升高。">Compute the observed frequency from source and receiver motion and the speed of sound.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="Mobile sound source toward a stationary observer; only the source moves and the model is single-pass.">Compute the observed frequency for a stationary observer when a sound source moves toward or away, using a single-pass, subsonic model.</p>
 
     <div class="input-row">
       <div>
@@ -333,7 +333,8 @@ function __doppler_acousticExtras(){
     if (typeof TBKit === 'undefined') return;
     var f = num('f'), v = num('v'), vs = num('vs');
     var fp = f * v / (v - vs);
-    if (!isFinite(__doppler_acousticNum('f')) || !isFinite(__doppler_acousticNum('v')) || !isFinite(__doppler_acousticNum('vs'))) return;
+    var rawF=__doppler_acousticRaw('f'), rawV=__doppler_acousticRaw('v'), rawVs=__doppler_acousticRaw('vs');
+    if (rawF===''||rawV===''||rawVs===''||!isFinite(__doppler_acousticNum('f'))||!isFinite(__doppler_acousticNum('v'))||!isFinite(__doppler_acousticNum('vs'))||f<=0||v<=0||Math.abs(vs)>=v) {['doppler_acousticTable','daChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#doppler_acousticTable',{
         head: en?['Item','Value']:['项目','数值'],

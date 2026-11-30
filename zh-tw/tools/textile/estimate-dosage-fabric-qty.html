@@ -113,7 +113,7 @@
     <h2 data-zh="📐 面輔料用量估算">Estimate Dosage Fabric Qty</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="輸入單件用料、面料幅寬、生產件數與損耗率，估算面輔料總用量">Estimate Dosage Fabric Qty</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理與說明</div> <div class="formula-eq">服裝用料量與成本計算<br>淨用料長度 = 單件長度 × 件數（m）<br>損耗長度 = 淨用料 × 損耗率%<br>含損耗總長度 = 淨用料 + 損耗長度<br>面料總面積 = 總長度 × 幅寬 ÷ 100（m²，cm→m）<br>面料總成本 = 總長度 × 單價（元/m）<br>單件成本 = 單件長度 × 單價<br>輸入校驗：單件長、幅寬、件數均須 &gt;0<br>損耗率按工藝型別（裁剪/縫製/回絲）設定</div>
+      <div class="formula-title">📐 工作原理與說明</div> <div class="formula-eq">服裝用料量與成本計算<br>淨用料長度 = 單件長度 × 件數（m）<br>損耗長度 = 淨用料 × 損耗率%<br>含損耗總長度 = 淨用料 + 損耗長度<br>面料總面積 = 總長度 × 幅寬 ÷ 100（m²，cm→m）<br>面料總成本 = 總長度 × 單價（元/m）<br>單件淨面料成本 = 單件長度 × 單價<br>含損耗分攤單件成本 = 面料總成本 ÷ 件數（與淨成本僅在損耗為 0 時相同）<br>輸入校驗：單件長、幅寬、件數均須 &gt;0<br>損耗率按工藝型別（裁剪/縫製/回絲）設定</div>
       <p class="formula-desc" data-zh="核心計算公式（按輸入變數）：totalLen×width÷100；perLen×width÷100；netLen×waste÷100">Key formulas: totalLen×width÷100; perLen×width÷100; netLen×waste÷100</p>
     </div>
     <div class="input-row">
@@ -189,14 +189,16 @@ function calc(){
   setInvalid('perLen',perLen===null);setInvalid('width',width===null);setInvalid('qty',qty===null);setInvalid('waste',waste===null);setInvalid('price',price===null);
   if(perLen===null||width===null||qty===null||waste===null||price===null){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请填写完整数据</p>';return;}
   if(perLen<=0||width<=0||qty<=0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">单件长度、幅宽、件数须大于 0</p>';return;}
+  if(!Number.isFinite(waste)||waste<0||waste>100){document.getElementById('res').innerHTML='<p style="color:var(--danger);">⚠ 损耗率须在 0–100% 之间（0 合法，不接受负值）</p>';return;}
+  if(!Number.isFinite(price)||price<0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">⚠ 面料单价须为非负数值（0 合法）</p>';return;}
   var netLen=perLen*qty;
   var wasteLen=netLen*waste/100;
   var totalLen=netLen+wasteLen;
   var fabricArea=totalLen*width/100;
   var perArea=perLen*width/100;
   var totalCost=totalLen*price;
-  var perCost=perLen*price;
-  lastResult='净用料长度 = '+netLen.toFixed(2)+' m\n含损耗总长度 = '+totalLen.toFixed(2)+' m\n面料总面积 = '+fabricArea.toFixed(2)+' m²\n面料总成本 = '+totalCost.toFixed(2)+' 元\n单件成本 = '+perCost.toFixed(2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元");
+  var perCost=perLen*price;var perCostAlloc=totalCost/qty;
+  lastResult='净用料长度 = '+netLen.toFixed(2)+' m\n含损耗总长度 = '+totalLen.toFixed(2)+' m\n面料总面积 = '+fabricArea.toFixed(2)+' m²\n面料总成本 = '+totalCost.toFixed(2)+' 元\n单件净面料成本 = '+perCost.toFixed(2)+' 元\n含损耗分摊单件成本 = '+perCostAlloc.toFixed(2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元");
   const __g3='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+totalLen.toFixed(2)+' m</div><div class="label">含损耗总长度</div></div>'+
     '<div class="data-card"><div class="num">'+fabricArea.toFixed(2)+' m²</div><div class="label">面料总面积</div></div>'+
@@ -205,9 +207,9 @@ function calc(){
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+netLen.toFixed(2)+' m</div><div class="label">净用料长度</div></div>'+
     '<div class="data-card"><div class="num">'+wasteLen.toFixed(2)+' m</div><div class="label">损耗长度</div></div>'+
-    '<div class="data-card"><div class="num">¥'+perCost.toFixed(2)+'</div><div class="label">单件面料成本</div></div>'+
+    '<div class="data-card"><div class="num">¥'+perCost.toFixed(2)+'</div><div class="label">单件净面料成本</div></div>'+'<div class="data-card"><div class="num">¥'+perCostAlloc.toFixed(2)+'</div><div class="label">含损耗分摊单件成本</div></div>'+
     '</div>'+
-    '<p style="font-size:13px;color:var(--text-light);margin-top:8px;">生产 <strong>'+qty+'</strong> 件，单件用料 <strong>'+perLen.toFixed(2)+' m</strong>，幅宽 <strong>'+width.toFixed(0)+' cm</strong>，损耗率 <strong>'+waste.toFixed(1)+'%</strong>。净用布 <strong>'+netLen.toFixed(1)+' m</strong>，含损耗共需 <strong>'+totalLen.toFixed(1)+' m</strong>。</p>';document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+    '<p style="font-size:13px;color:var(--text-light);margin-top:8px;">生产 <strong>'+qty+'</strong> 件，单件用料 <strong>'+perLen.toFixed(2)+' m</strong>，幅宽 <strong>'+width.toFixed(0)+' cm</strong>，损耗率 <strong>'+waste.toFixed(1)+'%</strong>。净用布 <strong>'+netLen.toFixed(1)+' m</strong>，含损耗共需 <strong>'+totalLen.toFixed(1)+' m</strong>；单件净成本 <strong>¥'+perCost.toFixed(2)+'</strong>，含损耗分摊单件成本 <strong>¥'+perCostAlloc.toFixed(2)+'</strong>（= 总成本 ÷ 件数）。</p>';document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   var data={perLen:perLen,width:width,qty:qty,waste:waste,price:price};
   saveHistory('总用量 '+totalLen.toFixed(1)+'m / 成本 ¥'+totalCost.toFixed(0),data);
 }

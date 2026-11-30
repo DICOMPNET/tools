@@ -107,7 +107,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="輸入勞動力 LF 與適齡人口 POP，求勞動參與率。">Calculate the labor force participation rate — the labor force as a percentage of the working-age population.</p>
     <div class="formula-box">
       <div class="formula-title">📐 計算公式</div>
-      <div class="formula-eq">勞動力參與率：LFP = 勞動力 ÷ 適齡人口 × 100（%）；聯動卡：非勞動力 = 適齡 − 勞動力、參與率小數 = 勞動力 ÷ max(適齡,10⁻⁹)、非參與率 = 100 − LFP（%）。校驗：兩項非空守衛，適齡人口為分母、=0 報錯，全 0 報錯。判據：無固定分級，LFP 反映適齡人口的勞動供給活躍度。</div>
+      <div class="formula-eq">勞動參與率 = 勞動力 ÷ 適齡人口 × 100%；非勞動力人口 = 適齡人口 − 勞動力；非參與率 = 100 − 參與率。校驗：勞動力 ≥0、適齡人口 &gt;0、勞動力 ≤ 適齡人口。判據：只反映勞動供給比例，不含就業質量判斷。</div>
       <p class="formula-desc">輸入勞動力 LF 與適齡人口 POP，求勞動參與率。</p>
     </div>
 
@@ -266,11 +266,12 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['lf', 'pop'],["劳动力 LF (万人)", "适龄人口 POP (万人)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const lf=num('lf'),pop=num('pop');
+            if(lf<0||pop<=0||lf>pop){ToolBox.setResult('result','<div class="tip-box tip-error">劳动力与适龄人口须非负，适龄人口须 >0，且劳动力不能超过适龄人口。</div>');return;}
             const lfp=lf/pop*100;
             const __g2=dataGrid([
-                [lfp.toFixed(1),'劳动参与率 LFP (%)'],
+                [lfp.toFixed(1),'劳动参与率（劳动力/适龄人口）(%)'],
                 [(pop-lf).toFixed(2), '非劳动力人口'],
-                [(lf/Math.max(pop,1e-9)).toFixed(4), '参与率小数'],
+                [(lf/pop).toFixed(4), '参与率（小数）'],
                 [(100-lfp).toFixed(1), '非参与率 (%)']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
@@ -292,7 +293,7 @@ function __labor_force_participationExtras(){
         rows: [
             ['劳动参与率 LFP (%)', lfp.toFixed(1)],
             ['非劳动力人口', (pop-lf).toFixed(2)],
-            ['参与率小数', (lf/Math.max(pop,1e-9)).toFixed(4)],
+            ['参与率小数', (lf/pop).toFixed(4)],
             ['非参与率 (%)', (100-lfp).toFixed(1)],
         ]
     });

@@ -257,7 +257,7 @@ var echo=parseFloat(document.getElementById('echo').value);
   var signals=parseFloat(document.getElementById('signals').value);
   var defectArea=parseFloat(document.getElementById('defectArea').value);
   if(!(echo>-200&&echo<200)||!(atten>=0&&atten<200)||!(area>0)||!(signals>=0)||Math.abs(signals-Math.round(signals))>1e-9||!(defectArea>=0)||defectArea>area){
-    window.__detector27Invalid=true;var __t=document.getElementById('detector_27Table');if(__t)__t.innerHTML='';
+    window.__detector27Invalid=true;var __t=document.getElementById('detector_27Table');if(__t)__t.innerHTML='';var __h=document.getElementById('detector_27Hist');if(__h)__h.innerHTML='';
     document.getElementById('res').innerHTML='<div class="tip-box tip-error">请检查：回波幅度须为有限 dB 值，底波衰减须 ≥0，检测面积须 &gt;0，可疑信号数须为 ≥0 的整数，有效缺陷面积须在 0 与检测面积之间。输入无效时不保留旧结论。</div>';
     return;
   }
@@ -306,11 +306,11 @@ calc();
     </a>
     <a href="/zh-tw/tools/bonding/assessor-cycle-lifespan.html" class="related-tool-card">
       <span class="rt-icon">😴</span>
-      <span class="rt-info"><span class="rt-name">疲勞（效能/週期/壽命）評估</span><span class="rt-desc">按粘接接頭在交變載荷下的效能、迴圈次數與老化資料評估疲勞壽命等級並輸出狀態判定，用於結構粘接可靠性校…</span></span>
+      <span class="rt-info"><span class="rt-name">疲勞（效能/週期/壽命）評估</span><span class="rt-desc">按教學用 S-N 假設估算粘接接頭迴圈壽命；</span></span>
     </a>
     <a href="/zh-tw/tools/bonding/detector-26.html" class="related-tool-card">
       <span class="rt-icon">📏</span>
-      <span class="rt-info"><span class="rt-name">膠層（厚度/均勻/缺陷）檢測</span><span class="rt-desc">輸入膠層測量資料，檢測厚度偏差、均勻性與氣孔脫粘等缺陷，輸出缺陷狀況與合格與否判定，用於粘接質量控制</span></span>
+      <span class="rt-info"><span class="rt-name">膠層（厚度/均勻/缺陷）檢測</span><span class="rt-desc">輸入膠層測量資料，記錄厚度偏差、極差/均值與缺陷，按使用者驗收閾值提示超限；</span></span>
     </a>
   </div>
 </div>
@@ -450,6 +450,7 @@ function __detector_27Extras(){
 }
 function __detector_27Export(){
     if (typeof TBKit === 'undefined') return;
+    if (window.__detector27Invalid) { ToolBox.showToast('当前回波/面积/信号数无效，旧结论已清除；请修正后再导出。','warning'); return; }
     try{
         var box=document.querySelector('#detector_27Table');
         if(!box||!box.querySelector('tr')){

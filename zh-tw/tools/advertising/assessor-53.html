@@ -111,7 +111,7 @@
     <h2 data-zh="📋 效果（評估/歸因/報告）模型">📋 Performance (Evaluation / Attribution / Reporting) Model</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="多渠道歸因模型計算器，支援首次觸達/末次觸達/線性/時間衰減/位置歸因，對比各渠道貢獻">Multi-channel attribution calculator supporting first-touch, last-touch, linear, time-decay and position-based models, comparing channel contribution.</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理與說明</div> <div class="formula-eq">多渠道歸因分析（五種模型對比）<br>首次觸達：全部轉化記給第一觸點<br>末次觸達：全部轉化記給最後觸點<br>線性歸因：轉化均分給每個觸點<br>時間衰減：權重 = 2^(位置÷(n−1)) 歸一化，越靠後權重越高（半衰期 7 天近似）<br>位置歸因(U型)：首觸點 40% + 末觸點 40% + 中間觸點均分 20%<br>渠道 ROI = (歸因收入 − 渠道成本) ÷ 渠道成本 × 100%<br>整體 ROI = (總轉化價值 − 總觸點成本) ÷ 總觸點成本 × 100%<br>選型：首觸看認知、末次看收割、線性看長週期、衰減看促銷、U型看首尾</div>
+      <div class="formula-title">📐 工作原理與說明</div> <div class="formula-eq">多渠道歸因分析（五種模型對比）<br>首次觸達：全部轉化記給第一觸點<br>末次觸達：全部轉化記給最後觸點<br>線性歸因：轉化均分給每個觸點<br>後位加權（非時間衰減）：權重 = 2^(位置÷(n−1)) 歸一化，僅按觸點順序遞增；頁面沒有觸點時間輸入，不能解釋為 7 天半衰期<br>位置歸因(U型)：首觸點 40% + 末觸點 40% + 中間觸點均分 20%<br>渠道 ROI = (歸因收入 − 渠道成本) ÷ 渠道成本 × 100%<br>整體 ROI = (總轉化價值 − 總觸點成本) ÷ 總觸點成本 × 100%<br>選型：首觸看認知、末次看收割、線性看長週期、後位加權僅用於順序敏感性檢查、U型看首尾</div>
       <p class="formula-desc" data-zh="核心計算公式（按輸入變數）：totalConv×0.2÷(n-2)">Key formulas: totalConv×0.2÷(n-2)</p>
     </div>
 
@@ -119,10 +119,10 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:8px;">輸入使用者轉化前經過的渠道觸點（最多6個），按時間順序排列</p>
     <div id="touchpoints">
       <div class="input-row"><div style="flex:0 0 30px;"><label>序號</label></div><div><label>渠道名稱</label></div><div><label>觸點成本（元）</label></div></div>
-      <div class="input-row"><div style="flex:0 0 30px;text-align:center;color:var(--text-muted);font-size:13px;padding-bottom:12px;">1</div><div><input type="text" id="ch0" value="搜索广告" style="font-size:16px;" aria-label="渠道 1"></div><div><input type="number" id="cost0" value="5000" style="font-size:16px;" oninput="calc()" placeholder="如 5000" aria-label="渠道 1 成本"></div></div>
-      <div class="input-row"><div style="flex:0 0 30px;text-align:center;color:var(--text-muted);font-size:13px;padding-bottom:12px;">2</div><div><input type="text" id="ch1" value="社交媒体" style="font-size:16px;" aria-label="渠道 2"></div><div><input type="number" id="cost1" value="3000" style="font-size:16px;" oninput="calc()" placeholder="如 3000" aria-label="渠道 2 成本"></div></div>
-      <div class="input-row"><div style="flex:0 0 30px;text-align:center;color:var(--text-muted);font-size:13px;padding-bottom:12px;">3</div><div><input type="text" id="ch2" value="展示广告" style="font-size:16px;" aria-label="渠道 3"></div><div><input type="number" id="cost2" value="2000" style="font-size:16px;" oninput="calc()" placeholder="如 2000" aria-label="渠道 3 成本"></div></div>
-      <div class="input-row"><div style="flex:0 0 30px;text-align:center;color:var(--text-muted);font-size:13px;padding-bottom:12px;">4</div><div><input type="text" id="ch3" value="直接访问" style="font-size:16px;" aria-label="渠道 4"></div><div><input type="number" id="cost3" value="500" style="font-size:16px;" oninput="calc()" placeholder="如 500" aria-label="渠道 4 成本"></div></div>
+      <div class="input-row"><div style="flex:0 0 30px;text-align:center;color:var(--text-muted);font-size:13px;padding-bottom:12px;">1</div><div><input type="text" id="ch0" oninput="calc()" value="搜索广告" style="font-size:16px;" aria-label="渠道 1"></div><div><input type="number" id="cost0" value="5000" style="font-size:16px;" oninput="calc()" placeholder="如 5000" aria-label="渠道 1 成本"></div></div>
+      <div class="input-row"><div style="flex:0 0 30px;text-align:center;color:var(--text-muted);font-size:13px;padding-bottom:12px;">2</div><div><input type="text" id="ch1" oninput="calc()" value="社交媒体" style="font-size:16px;" aria-label="渠道 2"></div><div><input type="number" id="cost1" value="3000" style="font-size:16px;" oninput="calc()" placeholder="如 3000" aria-label="渠道 2 成本"></div></div>
+      <div class="input-row"><div style="flex:0 0 30px;text-align:center;color:var(--text-muted);font-size:13px;padding-bottom:12px;">3</div><div><input type="text" id="ch2" oninput="calc()" value="展示广告" style="font-size:16px;" aria-label="渠道 3"></div><div><input type="number" id="cost2" value="2000" style="font-size:16px;" oninput="calc()" placeholder="如 2000" aria-label="渠道 3 成本"></div></div>
+      <div class="input-row"><div style="flex:0 0 30px;text-align:center;color:var(--text-muted);font-size:13px;padding-bottom:12px;">4</div><div><input type="text" id="ch3" oninput="calc()" value="直接访问" style="font-size:16px;" aria-label="渠道 4"></div><div><input type="number" id="cost3" value="500" style="font-size:16px;" oninput="calc()" placeholder="如 500" aria-label="渠道 4 成本"></div></div>
     </div>
     <div class="input-row">
       <div><label for="totalConv">總轉化次數</label><input type="number" id="totalConv" value="120" style="font-size:16px;" oninput="calc()" placeholder="如 120"></div>
@@ -173,22 +173,32 @@
     <li>首次觸達歸因：100%歸因於第一個觸點渠道</li>
     <li>末次觸達歸因：100%歸因於最後一個觸點渠道</li>
     <li>線性歸因：各觸點均分權重</li>
-    <li>時間衰減歸因：越靠近轉化時間的觸點權重越高</li>
+    <li>後位加權（非時間衰減）：僅按觸點先後順序遞增權重，因沒有時間輸入，不能代表真即時間衰減</li>
     <li>位置歸因（U型）：首尾各40%，中間均分20%</li>
   </ul>
 </div>
 </div>
 <script>
 function calc(){
-  var channels=[],costs=[],valid=0;
+  var channels=[],costs=[],errors=[];
   for(var i=0;i<4;i++){
-    var ch=document.getElementById('ch'+i).value.trim();
-    var cost=+document.getElementById('cost'+i).value||0;
-    if(ch){channels.push(ch);costs.push(cost);valid++;}
+    var ch=String(document.getElementById('ch'+i).value).trim();
+    var costRaw=String(document.getElementById('cost'+i).value).trim();
+    var cost=Number(costRaw);
+    if(ch){
+      if(costRaw===''||!isFinite(cost)||cost<0) errors.push('渠道 '+(i+1)+'「'+ch+'」成本须为非负有限数（空值不接受）');
+      else {channels.push(ch);costs.push(cost);}
+    } else if(costRaw!=='') {
+      errors.push('渠道 '+(i+1)+' 已填成本但名称为空，请补名称或清空成本');
+    }
   }
-  var totalConv=+document.getElementById('totalConv').value||0;
-  var convValue=+document.getElementById('convValue').value||0;
-  var n=valid;
+  var totalConvRaw=String(document.getElementById('totalConv').value).trim();
+  var convValueRaw=String(document.getElementById('convValue').value).trim();
+  var totalConv=Number(totalConvRaw),convValue=Number(convValueRaw);
+  if(!/^\d+$/.test(totalConvRaw)||totalConv<0) errors.push('总转化次数须为非负整数');
+  if(convValueRaw===''||!isFinite(convValue)||convValue<0) errors.push('单次转化价值须为非负有限数');
+  if(errors.length){document.getElementById('res').innerHTML='<p style="color:var(--danger)">请先修正：<br>• '+errors.join('<br>• ')+'</p>';return;}
+  var n=channels.length;
   if(n===0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请至少输入一个渠道触点</p>';return;}
 
   var totalRevenue=totalConv*convValue;
@@ -215,7 +225,7 @@ function calc(){
     {name:'首次触达',data:first},
     {name:'末次触达',data:last},
     {name:'线性归因',data:linear},
-    {name:'时间衰减',data:decay},
+    {name:'后位加权（非时间衰减）',data:decay},
     {name:'位置归因(U型)',data:pos}
   ];
 
@@ -225,7 +235,8 @@ function calc(){
     '<div class="stat-card"><div class="val">¥'+totalRevenue.toLocaleString('zh-CN')+'</div><div class="lbl">总转化价值</div></div>'+
     '<div class="stat-card"><div class="val">¥'+totalCost.toLocaleString('zh-CN')+'</div><div class="lbl">总触点成本</div></div>'+
     '<div class="stat-card"><div class="val">'+(totalCost>0?((totalRevenue-totalCost)/totalCost*100).toFixed(0)+'%':'不适用')+'</div><div class="lbl">整体 ROI</div></div>'+
-    '</div>';
+    '</div>'+
+    '<p style="color:var(--text-muted);font-size:13px;">本报告把全部转化按同一条假设触点序列分配，是“单一假设路径”的归因模拟，不代表每次转化的真实路径，也不能证明渠道因果贡献。零成本渠道 ROI 显示不适用。</p>';
 
   // 各模型对比表
   html+='<table style="margin-top:12px;"><thead><tr><th>渠道</th>';
@@ -258,7 +269,7 @@ function calc(){
 
   html+='<div class="info-box" style="margin-top:12px;">'+
     '<strong>归因模型选择建议：</strong><br>'+
-    '首次触达适合评估品牌认知渠道；末次触达适合直接转化渠道；线性适合长周期均匀路径；时间衰减适合促销活动；位置归因兼顾首尾触点贡献。'+
+    '首次触达适合评估品牌认知渠道；末次触达适合直接转化渠道；线性适合长周期均匀路径；后位加权只用于检查“越靠后权重越高”的顺序敏感性，不能当作时间衰减；位置归因兼顾首尾触点贡献。'+
     '</div>';
 
   const __g2=html;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
@@ -332,7 +343,7 @@ calc();
     </a>
     <a href="/zh-tw/tools/advertising/color-convert.html" class="related-tool-card">
       <span class="rt-icon">🎨</span>
-      <span class="rt-info"><span class="rt-name">色彩轉換</span><span class="rt-desc">色彩空間轉換工具，支援 RGB/HEX/CMYK/HSL 互轉並參考專色，輔助廣告與平面設計中的色彩…</span></span>
+      <span class="rt-info"><span class="rt-name">色彩轉換</span><span class="rt-desc">RGB/HEX 顏色輸入，換算 CMYK、HSL、Lab 參考值，並提供 Pantone 近似色塊示…</span></span>
     </a>
     <a href="/zh-tw/tools/advertising/convert-27.html" class="related-tool-card">
       <span class="rt-icon">🎨</span>

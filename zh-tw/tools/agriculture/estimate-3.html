@@ -168,8 +168,8 @@
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);">FAO-56 Penman-Monteith</td>
         </tr>
         <tr>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="淄濁量">Irrigation</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="淄濁量 = ETc - 有效降雨">irrigation = ETc - effective rain</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="灌溉量">Irrigation</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="灌溉量 = ETc - 有效降雨">irrigation = ETc - effective rain</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Irrigation Scheduling (FAO)</td>
         </tr>
       </tbody>
@@ -198,10 +198,11 @@
   return __r;
 }
 function __tbInputGuardCore(_ids,_labels){
+  _ids=_ids||[];_labels=_labels||[];
   var __TPL='请填写「%s」后再计算。';
   var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
   var _vals=[],_firstBad=-1;
-  var _REQ=['kc', 'et0', 'days', 'area', 'rain'];
+  var _REQ=['kc', 'et0', 'days', 'area'];
   for(var _i=0;_i<_ids.length;_i++){
     var _e=document.getElementById(_ids[_i]);
     if(!_e) continue;
@@ -223,7 +224,7 @@ function __tbInputGuardCore(_ids,_labels){
     return __msg;
   }
   // 分母项：__D 由真浏览器逐项置零探测得出，命中即说明该输入在此页作分母
-  var __D={"area": "area"};
+  var __D={};
   for(var _d=0;_d<_ids.length;_d++){
     if(!(_ids[_d] in __D)) continue;
     var _de=document.getElementById(_ids[_d]);
@@ -265,10 +266,13 @@ function setKc(){
   calc();
 }
 function calc(){
-    var __ig=__tbInputGuard(['kc', 'et0', 'days', 'area', 'rain'],["作物系数 Kc", "参考蒸散发 ET₀（mm/天）", "估算天数（天）", "种植面积（㎡）", "有效降雨（mm，可选）"]);if(__ig){const __g1=__ig;ToolBox.setResult("res",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-var kc=getNum('kc'), et0=getNum('et0'), days=getNum('days'), area=getNum('area'), rain=getNum('rain');
+    var __ig=__tbInputGuard(['kc', 'et0', 'days', 'area'],["作物系数 Kc", "参考蒸散发 ET₀（mm/天）", "估算天数（天）", "种植面积（㎡）"]);if(__ig){const __g1=__ig;ToolBox.setResult("res",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+var kc=getNum('kc'), et0=getNum('et0'), days=getNum('days'), area=getNum('area');
+  var rainRaw=String(document.getElementById('rain').value).trim();
+  var rain=rainRaw===''?0:Number(rainRaw);
+  if(!isFinite(rain)||rain<0){setInvalid(document.getElementById('rain'),true);document.getElementById('res').innerHTML='<p style="color:var(--error);">有效降雨须为非负数，留空按 0 处理。</p>';return;}
   var valid=[kc,et0,days,area,rain].every(function(v){return !isNaN(v)&&v>=0;}) && days>0;
-  ['kc','et0','days','area','rain'].forEach(function(id){setInvalid(document.getElementById(id),isNaN(getNum(id))||getNum(id)<0);});
+  ['kc','et0','days','area'].forEach(function(id){setInvalid(document.getElementById(id),isNaN(getNum(id))||getNum(id)<0);});setInvalid(document.getElementById('rain'),!isFinite(rain)||rain<0);
   if(days===0)setInvalid(document.getElementById('days'),true);
   if(!valid){document.getElementById('res').innerHTML='<p style="color:var(--error);">请填写有效的正数参数。</p>';return;}
   var etc=et0*kc;
@@ -286,7 +290,7 @@ var kc=getNum('kc'), et0=getNum('et0'), days=getNum('days'), area=getNum('area')
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+netM3.toFixed(2)+'</div><div class="label">净灌溉水量（m³）</div></div>'+
     '<div class="data-card"><div class="num">'+(perMuL/1000).toFixed(2)+'</div><div class="label">每亩总需水（m³）</div></div>'+
-    '<div class="data-card"><div class="num">'+(netM3/area*10000).toFixed(2)+'</div><div class="label">每公顷净灌溉（m³）</div></div>'+
+    '<div class="data-card"><div class="num">'+(netMm*10).toFixed(2)+'</div><div class="label">每公顷净灌溉（m³）</div></div>'+
     '</div>';document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   saveHistory();
 }
@@ -307,12 +311,14 @@ function resetAll(){
   ToolBox.showToast(i18nText('toast.reset'),'info');
 }
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_'+(document.title||'calc');}}
+var suppressHistory=false;
 function saveHistory(){
+  if(suppressHistory)return;
   try{
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
     var now=new Date();
-    var item={kc:getNum('kc'),et0:getNum('et0'),days:getNum('days'),area:getNum('area'),rain:getNum('rain'),time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+    var item={crop:document.getElementById('crop').value,kc:getNum('kc'),et0:getNum('et0'),days:getNum('days'),area:getNum('area'),rain:getNum('rain'),time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
     list.unshift(item);
     if(list.length>5)list=list.slice(0,5);
     localStorage.setItem(key,JSON.stringify(list));
@@ -344,9 +350,8 @@ function restoreHistory(idx){
     document.getElementById('days').value=h.days;
     document.getElementById('area').value=h.area;
     document.getElementById('rain').value=h.rain;
-    document.getElementById('crop').value='custom';
-    setKc();
-    calc();
+    document.getElementById('crop').value=h.crop||'custom';
+    suppressHistory=true;setKc();suppressHistory=false;
     ToolBox.showToast(i18nText('toast.history_restored'),'info');
   }catch(e){}
 }
@@ -540,7 +545,7 @@ else document.addEventListener('DOMContentLoaded', __estimate_3Boot);
   <div class="related-tools-grid">
     <a href="/zh-tw/tools/agriculture/calc-37.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
-      <span class="rt-info"><span class="rt-name">光照累積量（每日光積分DLI）計算</span><span class="rt-desc">按日光照強度與時長積分計算每日光積分 DLI，評估設施作物光環境是否充足，適用於溫室補光設計、育苗光…</span></span>
+      <span class="rt-info"><span class="rt-name">光照累積量（每日光積分DLI）計算</span><span class="rt-desc">按光照時段內的平均 PAR 與時長積分計算每日光積分 DLI，支援再填一個時段相加；</span></span>
     </a>
     <a href="/zh-tw/tools/agriculture/dry-matter-conversion.html" class="related-tool-card">
       <span class="rt-icon">🔄</span>
@@ -550,11 +555,11 @@ else document.addEventListener('DOMContentLoaded', __estimate_3Boot);
 
     <a href="/zh-tw/tools/agriculture/temp-time-2.html" class="related-tool-card">
       <span class="rt-icon">🌡️</span>
-      <span class="rt-info"><span class="rt-name">大棚卷膜時間（溫度/風速）建議</span><span class="rt-desc">輸入大棚內外溫度、外界風速與棚膜通風面積，估算自然通風降溫能力並給出卷膜開啟高度與通風時間建議，幫助…</span></span>
+      <span class="rt-info"><span class="rt-name">大棚卷膜時間（溫度/風速）建議</span><span class="rt-desc">輸入棚內外溫度、風速與棚膜面積，估算溫差驅動的經驗通風需求與卷膜開度；</span></span>
     </a>
     <a href="/zh-tw/tools/agriculture/calc-15.html" class="related-tool-card">
       <span class="rt-icon">📅</span>
-      <span class="rt-info"><span class="rt-name">播種日期計算器（按收穫日倒推）</span><span class="rt-desc">播種日期倒推器，根據作物目標收穫期倒推適宜播種時間，幫助種植戶把握最佳播期視窗、安排農事</span></span>
+      <span class="rt-info"><span class="rt-name">播種日期計算器（按收穫日倒推）</span><span class="rt-desc">倒推播種日期並給出通用生育階段示意，安全起始日僅作下限核驗，不代表完整安全視窗</span></span>
     </a>
   </div>
 </div>

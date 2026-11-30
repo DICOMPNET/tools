@@ -107,7 +107,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 計算公式</div>
-      <div class="formula-eq">距離 d = 10^(1 + (m − M)÷5)（秒差距 pc），光年 = d × 3.262；距離模數 = m − M；視差 = 1 ÷ d（角秒）。校驗：視星等 m 與絕對星等 M 兩項數值輸入無強校驗，預設按 0。判據：距離模數每增大 5，距離增大 10 倍，適用於恆星與星團等主序天體的距離估算。</div>
+      <div class="formula-eq">距離 d = 10^(1 + (m − M)÷5)（秒差距 pc），光年 = d × 3.262；距離模數 = m − M；視差 = 1 ÷ d（角秒）。校驗：視星等 m 與絕對星等 M 均須非空且為有限數值，空值提示並清空結果/明細/圖表，不按 0 兜底；0 是合法星等。判據：距離模數每增大 5，距離增大 10 倍，適用於恆星與星團等主序天體的距離估算。</div>
       <p class="formula-desc">由視星等與絕對星等差求天體距離。</p>
     </div>
 
@@ -209,7 +209,7 @@
         </tbody>
       </table>
     </div>
-    <p style="font-size:12px;color:var(--text-muted);margin-top:8px;" data-zh="注：距離模數 m − M = 5·log₁₀(d/10 pc) 未含星際與大氣消光；實測須加 A = 消光改正。">Note: the distance modulus m &#8722; M = 5&#183;log&#8321;&#8320;(d/10 pc) does not include interstellar or atmospheric extinction; add the extinction correction A for real observations.</p>
+    <p style="font-size:12px;color:var(--text-muted);margin-top:8px;" data-zh="注：距離模數 m − M = 5·log₁₀(d/10 pc) 未含星際與大氣消光。若視星等含消光 A，直接代入會把距離高估；真實距離應先用無消光視星等 m₀ = m − A 代入，且 m、M 必須同波段。">Note: the distance modulus m &#8722; M = 5&#183;log&#8321;&#8320;(d/10 pc) excludes interstellar and atmospheric extinction. If m already includes extinction A, plugging it in overestimates the distance; use the extinction-corrected m&#8320; = m &#8722; A, and keep m and M in the same photometric band.</p>
   </div>
 </div>
 
@@ -248,13 +248,19 @@
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            const m = num('m'), M = num('M');
+            var __en=(document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0;
+            var em=document.getElementById('m'), eM=document.getElementById('M');
+            var rm=String(em.value==null?'':em.value).trim(), rM=String(eM.value==null?'':eM.value).trim();
+            em.classList.remove('input-error');eM.classList.remove('input-error');
+            if(rm===''||rM===''){if(rm==='')em.classList.add('input-error');if(rM==='')eM.classList.add('input-error');ToolBox.setResult('result','<p style="color:var(--danger)">'+(__en?'Enter both apparent magnitude m and absolute magnitude M.':'请同时填写视星等 m 与绝对星等 M。')+'</p>');return;}
+            const m = parseFloat(rm), M = parseFloat(rM);
+            if(!isFinite(m)||!isFinite(M)){em.classList.add('input-error');eM.classList.add('input-error');ToolBox.setResult('result','<p style="color:var(--danger)">'+(__en?'Magnitudes must be finite numbers.':'星等必须为有限数值。')+'</p>');return;}
             const d = Math.pow(10, 1 + (m - M) / 5);
             const __g1=dataGrid([
-                [d.toFixed(3), '距离 d (pc)'],
-                [(d * 3.262).toFixed(3), 'd (光年)'],
-                [(m-M).toFixed(3), '距离模数 m-M'],
-                [(1/d).toFixed(6), '视差 (角秒)']
+                [d.toFixed(3), __en?'Distance d (pc)':'距离 d (pc)'],
+                [(d * 3.262).toFixed(3), __en?'d (light-years)':'d (光年)'],
+                [(m-M).toFixed(3), __en?'Distance modulus m-M':'距离模数 m-M'],
+                [(1/d).toFixed(6), __en?'Parallax (arcsec)':'视差 (角秒)']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('m').value = '1';
@@ -266,9 +272,12 @@ function __apparent_magnitude_distanceNum(id){var e=document.getElementById(id);
 function __apparent_magnitude_distanceExtras(){
     function __apparent_magnitude_distanceRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var m = num('m'), M = num('M');
+    var __rm=String(__apparent_magnitude_distanceRaw('m')).trim(), __rM=String(__apparent_magnitude_distanceRaw('M')).trim();
+    var __tbl=document.getElementById('apparent_magnitude_distanceTable');
+    if(__rm===''||__rM===''){if(__tbl)__tbl.innerHTML='';return;}
+    var m = parseFloat(__rm), M = parseFloat(__rM);
+    if(!isFinite(m)||!isFinite(M)){if(__tbl)__tbl.innerHTML='';return;}
     var d = Math.pow(10, 1 + (m - M) / 5);
-    if (!isFinite(__apparent_magnitude_distanceNum('m')) || !isFinite(__apparent_magnitude_distanceNum('M'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#apparent_magnitude_distanceTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -291,9 +300,9 @@ function __apparent_magnitude_distanceExport(){
 function __apparent_magnitude_distancePresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#apparent_magnitude_distancePresets',[
-        {label:'默认',labelEn:'Default',values:{m:'1', M:'1'}},
-        {label:'示例 2×',labelEn:'Example 2×',values:{m:'2', M:'2'}},
-        {label:'示例 0.5×',labelEn:'Example 0.5×',values:{m:'0.5', M:'0.5'}},
+        {label:'10 pc（m−M=0）',labelEn:'10 pc (m−M=0)',values:{m:'1', M:'1'}},
+        {label:'100 pc（m−M=5）',labelEn:'100 pc (m−M=5)',values:{m:'10', M:'5'}},
+        {label:'1 pc（m−M=−5）',labelEn:'1 pc (m−M=−5)',values:{m:'0', M:'5'}},
     ],function(){ calcTool(); });
 }
 var __tb_fn0 = calcTool;
@@ -333,26 +342,29 @@ else document.addEventListener('DOMContentLoaded', __apparent_magnitude_distance
 <li>對比同一星團內不同成員星的距離模數，判斷它們是否大致處於同一距離層，輔助距離標定。</li>
 <li>在科普或教學場景中，把教科書上的星等資料換算成秒差距、光年等直觀距離單位。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">示例：視星等 15、絕對星等 5 的恆星距離</div><div class="dd-ex-body">代入距離模數公式 (m−M)=5·log₁₀(d)−5，得 d=10^((m−M)/5+1)=10^((15−5)/5+1)=10^3=1000 pc，即約 3260 光年。若絕對星等為 −5，則 (15−(−5))/5+1=5，d=100000 pc≈326 光年。</div></div>
+<div class="dd-example"><div class="dd-ex-title">示例：視星等 15、絕對星等 5 的恆星距離</div><div class="dd-ex-body">代入距離模數公式 (m−M)=5·log₁₀(d)−5，得 d=10^((m−M)/5+1)=10^((15−5)/5+1)=10^3=1000 pc，即約 3260 光年。若絕對星等為 −5，則 (15−(−5))/5+1=5，d=100000 pc≈326000 光年。</div></div>
 <h3>❓ 常見問題（FAQ）</h3>
 <dl class="dd-faq">
-<dt>距離模數算出的距離準嗎？</dt><dd>它假設星際消光可忽略。實際星光明暗會被塵埃吸收（紅化），未修正的消光會使距離被低估，銀河系內遠距恆星尤需注意。</dd>
+<dt>距離模數算出的距離準嗎？</dt><dd>它假設星際消光可忽略。實際星光明暗會被塵埃吸收（紅化）：消光使視星等變暗、數值增大，若把含消光的 m 直接代入，會高估距離。應使用同波段的消光改正後視星等 m₀=m−A，銀河系內遠距恆星尤需注意。</dd>
 <dt>視星等與絕對星等怎麼區分？</dt><dd>視星等 m 是地球上看到的亮度，與距離有關；絕對星等 M 是假定放到 10 pc 標準距離處的亮度，反映天體本身發光能力。</dd>
 </dl>
 </div>
 </section>
 
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"距離模數算出的距離準嗎？","acceptedAnswer":{"@type":"Answer","text":"它假設星際消光可忽略。實際星光明暗會被塵埃吸收（紅化），未修正的消光會使距離被低估，銀河系內遠距恆星尤需注意。"}},{"@type":"Question","name":"視星等與絕對星等怎麼區分？","acceptedAnswer":{"@type":"Answer","text":"視星等 m 是地球上看到的亮度，與距離有關；絕對星等 M 是假定放到 10 pc 標準距離處的亮度，反映天體本身發光能力。"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"距離模數算出的距離準嗎？","acceptedAnswer":{"@type":"Answer","text":"它假設星際消光可忽略。實際星光明暗會被塵埃吸收（紅化）：消光使視星等變暗、數值增大，若把含消光的 m 直接代入，會高估距離。應使用同波段的消光改正後視星等 m₀=m−A，銀河系內遠距恆星尤需注意。"}},{"@type":"Question","name":"視星等與絕對星等怎麼區分？","acceptedAnswer":{"@type":"Answer","text":"視星等 m 是地球上看到的亮度，與距離有關；絕對星等 M 是假定放到 10 pc 標準距離處的亮度，反映天體本身發光能力。"}}]}</script>
 <script>
 function __amdsChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var M=num('M');
-  if(!isFinite(M))return;
+  var raw=String(document.getElementById('M').value==null?'':document.getElementById('M').value).trim();
+  var rawm=String(document.getElementById('m').value==null?'':document.getElementById('m').value).trim();
+  var M=parseFloat(raw);
+  if(raw===''||rawm===''||!isFinite(M)||!isFinite(parseFloat(rawm))){var c=document.getElementById('amdsChart');if(c)c.innerHTML='';return;}
   var labels=[],data=[];
   for(var i=-5;i<=10;i+=3){
     var m=M+i;
     var d=Math.pow(10,1+(m-M)/5);
-    labels.push(m.toFixed(0));
+    // 标签与计算点使用同一 m，保留小数/有效数字，避免半整数被四舍五入后错位
+    labels.push(String(Number(m.toPrecision(6))));
     data.push(Math.round(d*1000)/1000);
   }
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());

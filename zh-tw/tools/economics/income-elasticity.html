@@ -107,7 +107,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 計算公式</div>
-      <div class="formula-eq">需求收入彈性 E_i = 需求量變動率 ÷ 收入變動率 =（ΔQ ÷ Q）÷（ΔI ÷ I）；也可用弧彈性公式（ΔQ ÷ 平均需求量）÷（ΔI ÷ 平均收入）計算；E_i 大於 1 為奢侈品、0 至 1 為必需品、等於 0 為中性品、小於 0 為劣等品；彈性大於 1 表示需求增速快於收入增速，可用於預測收入變化對消費結構的帶動作用。</div>
+      <div class="formula-eq">需求收入彈性（中點弧彈性）：E_i = [(Q₂−Q₁)/((Q₁+Q₂)/2)] ÷ [(I₂−I₁)/((I₁+I₂)/2)]。數量/收入須 ≥0，收入不變或中點為 0 時不可計算；數量未變化（E=0）只表示需求不隨收入變化。判據：E_i &gt;1 奢侈品、0–1 必需品、=0 中性、&lt;0 劣等品。</div>
     </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="收入變動對需求量的影響。正常品為正，劣等品為負。">Measure how demand responds to a change in income, classifying the good as a normal or inferior good.</p>
 
@@ -280,10 +280,12 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['q1', 'q2', 'i1', 'i2'],["原数量 Q₁", "新数量 Q₂", "原收入 I₁", "新收入 I₂"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const q1 = num('q1'), q2 = num('q2'), i1 = num('i1'), i2 = num('i2');
+            if(q1<0||q2<0||i1<=0||i2<=0||q1+q2===0||i1+i2===0){ToolBox.setResult('result','<div class="tip-box tip-error">数量须 ≥0 且两者和不等于 0；收入须 >0 且两者和不等于 0。</div>');return;}
             const dQ = (q2 - q1) / ((q1 + q2) / 2);
             const dI = (i2 - i1) / ((i1 + i2) / 2);
+            if(dI===0){ToolBox.setResult('result','<div class="tip-box tip-error">收入未变化，收入弹性无法计算。</div>');return;}
             const e = dQ / dI;
-            const type = e > 0 ? '正常品' : '劣等品';
+            const type = !isFinite(e) ? '不可计算' : (dQ===0 ? '正常品（收入弹性 0，需求不随收入变化）' : (e > 0 ? '正常品' : '劣等品'));
             const __g2=dataGrid([
                 [e.toFixed(3), '收入弹性 E_i'],
                 [type, '商品类型']

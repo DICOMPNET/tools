@@ -118,7 +118,7 @@
 
     <div class="input-row">
       <div><label for="stock">原藥濃度 (%)</label><input type="number" id="stock" value="40" step="0.1" min="0" oninput="calc()" enterkeyhint="done" aria-label="原藥濃度" placeholder="如 40"></div>
-      <div><label for="target">目標濃度 (%)</label><input type="number" id="target" value="0.1" step="0.01" min="0" oninput="calc()" enterkeyhint="done" aria-label="目標濃度" placeholder="如 0.1"></div>
+      <div><label for="target">目標濃度 (%)</label><input type="number" id="target" value="0.1" step="0.01" min="0" oninput="onTargetInput()" enterkeyhint="done" aria-label="目標濃度" placeholder="如 0.1"></div>
     </div>
     <div class="input-row">
       <div><label for="volume">目標稀釋體積 (L)</label><input type="number" id="volume" value="15" step="0.1" min="0" oninput="calc()" enterkeyhint="done" aria-label="目標稀釋體積" placeholder="如 15"></div>
@@ -150,6 +150,7 @@
   return __r;
 }
 function __tbInputGuardCore(_ids,_labels){
+  _ids=_ids||[];_labels=_labels||[];
   var __TPL='请填写「%s」后再计算。';
   var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
   var _vals=[],_firstBad=-1;
@@ -214,14 +215,20 @@ function setInvalid(el,invalid){
 function __calcInvalidClear(){
   var t=document.getElementById('calculator_calc_concentrationTable'); if(t) t.innerHTML='';
 }
+var ratioMode=false,ratioTargetExact=null;
+function onTargetInput(){ratioMode=false;ratioTargetExact=null;calc();}
 function calc(){
     var __ig=__tbInputGuard(['stock', 'target', 'volume', 'ratio'],["原药浓度 (%)", "目标浓度 (%)", "目标稀释体积 (L)", "稀释倍数 (备用)"]);if(__ig){const __g1=__ig;ToolBox.setResult("res",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));__calcInvalidClear();return;}
-var stock=getNum('stock'),target=getNum('target'),volume=getNum('volume');
-  setInvalid(document.getElementById('stock'),stock<=0);
-  setInvalid(document.getElementById('target'),target<0||target>=stock);
+var stock=getNum('stock'),volume=getNum('volume');
+  var ratioVal=Number(document.getElementById('ratio').value);
+  if(ratioMode&&ratioVal>1&&stock>0&&stock<=100)ratioTargetExact=stock/ratioVal;
+  var target=ratioMode&&ratioTargetExact!==null?ratioTargetExact:getNum('target');
+  if(ratioMode&&ratioTargetExact!==null){document.getElementById('target').value=ratioTargetExact.toPrecision(8);}
+  setInvalid(document.getElementById('stock'),stock<=0||stock>100);
+  setInvalid(document.getElementById('target'),target<=0||target>=stock);
   setInvalid(document.getElementById('volume'),volume<=0);
-  if(stock<=0||target<0||target>=stock||volume<=0){
-    document.getElementById('res').innerHTML='<p style="color:var(--error);">请输入有效数值，目标浓度应小于原药浓度</p>';
+  if(stock<=0||stock>100||target<=0||target>=stock||volume<=0){
+    document.getElementById('res').innerHTML='<p style="color:var(--error);">原药浓度须在 0–100%（不含 0），目标浓度须大于 0 且小于原药浓度，稀释体积须大于 0。</p>';
     __calcInvalidClear();
     return;
   }
@@ -240,13 +247,15 @@ function calcByRatio(){
   if(ratioRaw==='')return; // 留空表示不启用倍数模式，保留手工浓度结果
   var ratio=getNum('ratio');
   var stock=getNum('stock');
-  if(ratio<=1||stock<=0){
-    document.getElementById('res').innerHTML='<p style="color:var(--error);">稀释倍数需大于 1 且原药浓度有效；留空则按手工目标浓度计算</p>';
+  if(ratio<=1||stock<=0||stock>100){
+    document.getElementById('res').innerHTML='<p style="color:var(--error);">稀释倍数需大于 1，原药浓度须在 0–100% 之间；留空则按手工目标浓度计算</p>';
     __calcInvalidClear();
     return;
   }
   var target=stock/ratio;
-  document.getElementById('target').value=target.toFixed(4);
+  if(target<=0||target>=stock){document.getElementById('res').innerHTML='<p style="color:var(--error);">由倍数换算的目标浓度无效，请检查原药浓度与倍数。</p>';__calcInvalidClear();return;}
+  ratioMode=true;ratioTargetExact=target;
+  document.getElementById('target').value=target.toPrecision(8);
   calc();
 }
 function copyRes(){
@@ -260,7 +269,7 @@ function resetAll(){
   document.getElementById('volume').value=15;
   document.getElementById('ratio').value='';
   ['stock','target','volume','ratio'].forEach(function(id){setInvalid(document.getElementById(id),false);});
-  calc();
+  ratioMode=false;ratioTargetExact=null;calc();
   ToolBox.showToast(i18nText('toast.reset'),'info');
 }
 document.addEventListener('DOMContentLoaded',function(){
@@ -469,7 +478,7 @@ else document.addEventListener('DOMContentLoaded', __calculator_calc_concentrati
   <div class="related-tools-grid">
     <a href="/zh-tw/tools/agriculture/calc-37.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
-      <span class="rt-info"><span class="rt-name">光照累積量（每日光積分DLI）計算</span><span class="rt-desc">按日光照強度與時長積分計算每日光積分 DLI，評估設施作物光環境是否充足，適用於溫室補光設計、育苗光…</span></span>
+      <span class="rt-info"><span class="rt-name">光照累積量（每日光積分DLI）計算</span><span class="rt-desc">按光照時段內的平均 PAR 與時長積分計算每日光積分 DLI，支援再填一個時段相加；</span></span>
     </a>
     <a href="/zh-tw/tools/agriculture/dry-matter-conversion.html" class="related-tool-card">
       <span class="rt-icon">🔄</span>
@@ -479,11 +488,11 @@ else document.addEventListener('DOMContentLoaded', __calculator_calc_concentrati
 
     <a href="/zh-tw/tools/agriculture/temp-time-2.html" class="related-tool-card">
       <span class="rt-icon">🌡️</span>
-      <span class="rt-info"><span class="rt-name">大棚卷膜時間（溫度/風速）建議</span><span class="rt-desc">輸入大棚內外溫度、外界風速與棚膜通風面積，估算自然通風降溫能力並給出卷膜開啟高度與通風時間建議，幫助…</span></span>
+      <span class="rt-info"><span class="rt-name">大棚卷膜時間（溫度/風速）建議</span><span class="rt-desc">輸入棚內外溫度、風速與棚膜面積，估算溫差驅動的經驗通風需求與卷膜開度；</span></span>
     </a>
     <a href="/zh-tw/tools/agriculture/calc-15.html" class="related-tool-card">
       <span class="rt-icon">📅</span>
-      <span class="rt-info"><span class="rt-name">播種日期計算器（按收穫日倒推）</span><span class="rt-desc">播種日期倒推器，根據作物目標收穫期倒推適宜播種時間，幫助種植戶把握最佳播期視窗、安排農事</span></span>
+      <span class="rt-info"><span class="rt-name">播種日期計算器（按收穫日倒推）</span><span class="rt-desc">倒推播種日期並給出通用生育階段示意，安全起始日僅作下限核驗，不代表完整安全視窗</span></span>
     </a>
   </div>
 </div>

@@ -28,7 +28,7 @@
     <meta name="twitter:title" content="隨機數字（整數/浮點數） - 模擬與測試資料構造">
     <meta name="twitter:description" content="隨機數字（整數/浮點數）是一款免費的線上資料分析工具，在設定範圍內生成隨機整數或浮點數，支援批次與去重，用於抽獎、抽樣、模擬與測試資料構造，純前端即時生成">
 <!-- TOOLBOX-WEBAPP-LD -->
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"能批次去重嗎？","acceptedAnswer":{"@type":"Answer","text":"支援設定數量並勾選去重；數量超過範圍時會提示無法保證唯一，具體以頁面為準。"}},{"@type":"Question","name":"浮點精度如何？","acceptedAnswer":{"@type":"Answer","text":"按設定小數位生成，僅為模擬與測試用，不保證統計均勻性。"}},{"@type":"Question","name":"會留存結果嗎？","acceptedAnswer":{"@type":"Answer","text":"僅本地生成不上傳，關閉即清空，適合臨時取樣。"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"能批次去重嗎？","acceptedAnswer":{"@type":"Answer","text":"可以。去重按最終數值判斷；數量超過區間可抽容量時會提示最大可抽數，不會返回重複值。"}},{"@type":"Question","name":"整數模式能填小數邊界嗎？","acceptedAnswer":{"@type":"Answer","text":"不能。整數模式下上下限必須是整數，否則報錯；需要小數邊界時請切換到小數模式並設小數位。"}},{"@type":"Question","name":"浮點精度如何？","acceptedAnswer":{"@type":"Answer","text":"按設定小數位生成，僅為模擬與測試用，不保證統計均勻性。"}}]}</script>
 
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://tools.dicomp.net/zh-tw/"},{"@type":"ListItem","position":2,"name":"資料分析","item":"https://tools.dicomp.net/zh-tw/tools/data/index.html"},{"@type":"ListItem","position":3,"name":"隨機數字（整數/浮點數）","item":"https://tools.dicomp.net/zh-tw/tools/data/random-6.html"}]}</script>
 <!-- TOOLBOX-WEBAPP-LD -->
@@ -107,7 +107,16 @@
 
 </div>
 
-<div class="input-row"><div><label for="cnt">生成數量</label><input type="number" id="cnt" value="5" min="1" max="50" oninput="gen()" placeholder="如 5（1–50）"></div></div>
+<div class="input-row">
+  <div><label for="numType">數值型別</label><select id="numType" onchange="gen()"><option value="int">整數</option><option value="float">小數</option></select></div>
+  <div><label for="minVal">最小值</label><input type="number" id="minVal" value="1" step="any" oninput="gen()"></div>
+  <div><label for="maxVal">最大值</label><input type="number" id="maxVal" value="100" step="any" oninput="gen()"></div>
+</div>
+<div class="input-row">
+  <div><label for="cnt">生成數量（1–50）</label><input type="number" id="cnt" value="5" min="1" max="50" oninput="gen()" placeholder="如 5（1–50）"></div>
+  <div><label for="decimals">小數位數</label><input type="number" id="decimals" value="4" min="0" max="8" step="1" oninput="gen()"></div>
+  <div><label><input type="checkbox" id="unique" onchange="gen()"> 結果不重複</label></div>
+</div>
 <div class="toolbar"><div id="random_6Presets"></div><button type="button" class="btn primary" onclick="gen()">生成</button><button class="btn" type="button" onclick="__random_6Export()">匯出明細 CSV</button><button type="button" class="btn" onclick="copyRes()">複製</button></div>
 <div class="result-box" id="res"></div> <div id="random_6Table"></div> <div id="random_6Diff"></div> <div id="random_6Chart"></div> <div id="random_6Hist"></div>
   </div>
@@ -135,15 +144,15 @@
 <h3>💡 常見使用場景</h3>
 <ul class="dd-list">
 <li>抽獎抽樣：在編號區間取隨機整數，做公平抽取或樣本抽樣。</li>
-<li>模擬入參：給演算法造隨機浮點輸入，驗證邊界與穩定性。</li>
-<li>測試資料：批次生成數值填充表格或介面報文。</li>
+<li>模擬入參：給演算法造指定小數位的隨機浮點輸入，驗證邊界與穩定性。</li>
+<li>去重取樣：從有限整數區間抽取不重複編號，數量超過容量時先提示而不是靜默重複。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">抽 3 個不重複整數</div><div class="dd-ex-body">設範圍 1–100、數量 3、去重，工具輸出如「17 / 42 / 88」，可直接用於抽獎或抽樣編號。</div></div>
+<div class="dd-example"><div class="dd-ex-title">抽 3 個不重複整數</div><div class="dd-ex-body">設範圍 1–100、數量 3、勾選去重，工具輸出如「17 / 42 / 88」；若範圍 1–2 卻要 3 個不重複整數，會提示最多隻能抽 2 個。</div></div>
 <h3>❓ 常見問題（FAQ）</h3>
 <dl class="dd-faq">
-<dt>能批次去重嗎？</dt><dd>支援設定數量並勾選去重；數量超過範圍時會提示無法保證唯一，具體以頁面為準。</dd>
+<dt>能批次去重嗎？</dt><dd>可以。去重按最終數值判斷；數量超過區間可抽容量時會提示最大可抽數，不會返回重複值。</dd>
+<dt>整數模式能填小數邊界嗎？</dt><dd>不能。整數模式下上下限必須是整數，否則報錯；需要小數邊界時請切換到小數模式並設小數位。</dd>
 <dt>浮點精度如何？</dt><dd>按設定小數位生成，僅為模擬與測試用，不保證統計均勻性。</dd>
-<dt>會留存結果嗎？</dt><dd>僅本地生成不上傳，關閉即清空，適合臨時取樣。</dd>
 </dl>
 </div>
 </section>
@@ -190,16 +199,37 @@ function randFloat(min, max, decimals) {
   const v = Math.random() * (max - min) + min;
   return v.toFixed(decimals);
 }
+function showGenError(msg) { document.getElementById('res').innerHTML = '<p style="color:var(--danger)">' + msg + '</p>'; }
 function gen() {
-  const __rawN=String(document.getElementById('cnt').value).trim(); const __cnt=__rawN===''?NaN:Number(__rawN);
-  if(!Number.isInteger(__cnt)||__cnt<1||__cnt>50){document.getElementById('res').innerHTML='<p style="color:var(--danger)">生成数量必须是 1–50 的整数；空值、0、小数、负数和超限值都不会被替换成默认值。</p>';return;}
-  const n = __cnt;
-  let h = '<p style="margin-bottom:8px;">生成结果（随机数字）：</p>';
-  h += '<table style="width:100%;border-collapse:collapse;font-size:13px;"><thead><tr><th style="text-align:left;border-bottom:1px solid var(--border-color);padding:6px;">序号</th><th style="text-align:left;border-bottom:1px solid var(--border-color);padding:6px;">整数（0-100）</th><th style="text-align:left;border-bottom:1px solid var(--border-color);padding:6px;">浮点数（0-1，4位）</th><th style="text-align:left;border-bottom:1px solid var(--border-color);padding:6px;">范围整数（1000-9999）</th></tr></thead><tbody>';
-  for (let i = 0; i < n; i++) {
-    h += `<tr><td style="padding:5px;border-bottom:1px solid var(--border-color);">${i + 1}</td><td style="padding:5px;border-bottom:1px solid var(--border-color);">${randInt(0, 100)}</td><td style="padding:5px;border-bottom:1px solid var(--border-color);">${randFloat(0, 1, 4)}</td><td style="padding:5px;border-bottom:1px solid var(--border-color);">${randInt(1000, 9999)}</td></tr>`;
+  const rawCnt = String(document.getElementById('cnt').value).trim();
+  const cnt = rawCnt === '' ? NaN : Number(rawCnt);
+  if (!Number.isInteger(cnt) || cnt < 1 || cnt > 50) { showGenError('生成数量必须是 1–50 的整数；空值、0、小数、负数和超限值都不会被替换成默认值。'); return; }
+  const type = document.getElementById('numType').value;
+  const rawMin = String(document.getElementById('minVal').value).trim(), rawMax = String(document.getElementById('maxVal').value).trim();
+  const min = rawMin === '' ? NaN : Number(rawMin), max = rawMax === '' ? NaN : Number(rawMax);
+  if (!isFinite(min) || !isFinite(max)) { showGenError('最小值和最大值必须是有效数字，空值或非数字不会按 0 处理。'); return; }
+  if (min > max) { showGenError('最小值不能大于最大值。'); return; }
+  if (type === 'int' && (!Number.isInteger(min) || !Number.isInteger(max))) { showGenError('整数模式下最小值与最大值必须是整数。'); return; }
+  let d = 0;
+  if (type === 'float') { d = parseInt(document.getElementById('decimals').value, 10); if (!Number.isInteger(d) || d < 0 || d > 8) { showGenError('小数位数必须是 0–8 的整数。'); return; } }
+  const unique = document.getElementById('unique').checked;
+  const step = type === 'int' ? 1 : Math.pow(10, -d);
+  const capacity = Math.floor((max - min) / step + 1e-9) + 1;
+  if (unique && cnt > capacity) { showGenError('去重时最多可抽取 ' + capacity + ' 个不同值（当前范围/精度组合），请减少数量、扩大范围或取消去重。'); return; }
+  const values = [], seen = new Set();
+  let attempts = 0, maxAttempts = unique ? cnt * 200 + 1000 : cnt;
+  while (values.length < cnt) {
+    if (unique && attempts++ > maxAttempts) { showGenError('在当前范围内未能抽到足够的不重复值，请扩大范围、减少数量或取消去重。'); return; }
+    const v = type === 'int' ? randInt(min, max) : randFloat(min, max, d);
+    const key = String(v);
+    if (unique && seen.has(key)) continue;
+    if (unique) seen.add(key);
+    values.push(v);
   }
-  h += '</tbody></table>';
+  const label = type === 'int' ? '随机整数（' + min + '–' + max + '）' : '随机小数（' + min + '–' + max + '，' + d + ' 位）';
+  let h = '<table style="width:100%;border-collapse:collapse;font-size:13px;"><thead><tr><th style="text-align:left;border-bottom:1px solid var(--border-color);padding:6px;">序号</th><th style="text-align:left;border-bottom:1px solid var(--border-color);padding:6px;">' + label + '</th></tr></thead><tbody>';
+  values.forEach((v, i) => { h += '<tr><td style="padding:5px;border-bottom:1px solid var(--border-color);">' + (i + 1) + '</td><td style="padding:5px;border-bottom:1px solid var(--border-color);font-family:monospace;">' + v + '</td></tr>'; });
+  h += '</tbody></table>' + (unique ? '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">已启用去重：共 ' + cnt + ' 个结果，范围内可用组合 ' + capacity + ' 个。</p>' : '');
   const __h0=h;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('res').innerHTML=__h0;
 }
 function copyRes() { ToolBox.copyText(document.getElementById('res').innerText); }
@@ -394,7 +424,7 @@ function __random_6Presets(){
     TBKit.preset.bar('#random_6Presets',[{label:'默认参数',labelEn:'Default',values:{'cnt':'5'}},
   {"label":"抽奖号码 8 个","labelEn":"8 lottery numbers","values":{"cnt":8}},
   {"label":"采样数据 30 个","labelEn":"30 sampled values","values":{"cnt":30}},
-  {"label":"压测数据 100 个","labelEn":"100 stress-test values","values":{"cnt":100}}],function(){ gen(); });
+  {"label":"压测数据 50 个","labelEn":"50 stress-test values","values":{"cnt":50}}],function(){ gen(); });
 }
 var __random_6_f0=(typeof gen==='function')?gen:null;
 if(__random_6_f0){

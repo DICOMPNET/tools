@@ -172,8 +172,8 @@
 <script src="../../../js/tool-i18n.js" defer></script>
 <!-- TOOLBOX-I18N-SCRIPT -->
 
-<meta name="title-en" content="Image Crop">
-<meta name="desc-en" content="Crop images locally: drag a box or handles, lock an aspect ratio, nudge with the keyboard, rotate in 90° steps, or type exact X/Y/W/H. Export PNG/JPEG…">
+<meta name="title-en" content="Image Crop Tool">
+<meta name="desc-en" content="Crop images locally by dragging a box or handles, locking a ratio, keyboard nudging, 90° rotation, or exact X/Y/W/H; export PNG/JPEG.">
 
 
 <link rel="preload" as="style" href="../../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
@@ -266,8 +266,8 @@
       <div class="crop-info" id="crop-info">
         <div class="ci-cell"><label class="ci-label" for="ci-x">X 座標</label><input class="ci-input" id="ci-x" type="number" min="0" step="1" value="0" onchange="applyCropInputs()"></div>
         <div class="ci-cell"><label class="ci-label" for="ci-y">Y 座標</label><input class="ci-input" id="ci-y" type="number" min="0" step="1" value="0" onchange="applyCropInputs()"></div>
-        <div class="ci-cell"><label class="ci-label" for="ci-w">寬度 W</label><input class="ci-input" id="ci-w" type="number" min="1" step="1" value="0" onchange="applyCropInputs()"></div>
-        <div class="ci-cell"><label class="ci-label" for="ci-h">高度 H</label><input class="ci-input" id="ci-h" type="number" min="1" step="1" value="0" onchange="applyCropInputs()"></div>
+        <div class="ci-cell"><label class="ci-label" for="ci-w">寬度 W</label><input class="ci-input" id="ci-w" type="number" min="1" step="1" value="0" oninput="__cropMark('ci-w')" onchange="applyCropInputs()"></div>
+        <div class="ci-cell"><label class="ci-label" for="ci-h">高度 H</label><input class="ci-input" id="ci-h" type="number" min="1" step="1" value="0" oninput="__cropMark('ci-h')" onchange="applyCropInputs()"></div>
       </div>
 
     <div id="icPresets" style="margin:10px 0 6px;"></div>
@@ -898,6 +898,8 @@ function updateCropInfo(){
     if(document.activeElement !== el) el.value = o[k];
   });
 }
+function __cropMark(id){ window.__cropLastField = id; }
+window.__cropMark = __cropMark;
 function applyCropInputs(){
   if(!sourceCanvas) return;
   var x = Number(document.getElementById('ci-x').value);
@@ -908,7 +910,11 @@ function applyCropInputs(){
     __icToast('X/Y/W/H 必须是整数像素，宽高至少为 1。','X/Y/W/H must be whole pixels, with width and height at least 1.','error');
     updateCropInfo(); return;
   }
-  if(aspect){ h = w / aspect; }
+  if(aspect){
+    var activeId = window.__cropLastField || (document.activeElement ? document.activeElement.id : '');
+    if(activeId === 'ci-h'){ w = h * aspect; }
+    else { h = w / aspect; }
+  }
   var box = fitCropBox(x, y, w, h, imgW, imgH, MIN_SIZE, aspect);
   crop = box;
   draw(); updatePreview();

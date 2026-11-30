@@ -169,9 +169,9 @@
 
       <div class="tool-notes-title">⚠️ 使用說明與注意事項</div>
       <ul>
-        <li>水溫修正：&lt;15°C ×0.5、15–25°C ×1.0、25–30°C ×1.1、&gt;30°C ×0.5；水溫須在 0–40℃ 內且必填，留空不會按 0℃ 計算。</li>
+        <li>水溫修正：&lt;10°C 停喂（係數 0）、10–15°C ×0.3 並僅少量試投、15–25°C ×1.0、25–30°C ×1.1、&gt;30°C ×0.5；水溫須在 0–40℃ 內且必填。</li>
         <li>基礎投餵率隨魚體增大遞減（魚苗約 5%–6%，成魚約 1.5%）。</li>
-        <li>飼料粒徑按魚體口徑匹配，約為體重的對應規格查表值。</li>
+        <li>飼料粒徑按體重分檔與品種口徑估算，需再用廠家規格表核實。</li>
         <li>結果僅供參考，實際應結合攝食狀況、天氣與水質動態調整。純前端執行，資料不上傳。</li>
       </ul>
     </div>
@@ -200,7 +200,8 @@ function baseRate(w){
   return 1.5;
 }
 function tempFactor(t){
-  if(t<15)return 0.5;
+  if(t<10)return 0;
+  if(t<15)return 0.3;
   if(t<25)return 1.0;
   if(t<=30)return 1.1;
   return 0.5;
@@ -213,40 +214,75 @@ function feedTimes(w){
   return 2;
 }
 function pelletSize(w){
-  if(w<5)return '0.5 mm（微粒/粉料）';
-  if(w<15)return '1.0 mm';
-  if(w<50)return '1.5 mm';
-  if(w<100)return '2.0 mm';
-  if(w<250)return '2.5 mm';
-  if(w<500)return '3.0 mm';
-  if(w<1000)return '4.0 mm';
-  return '5.0 mm';
+  if(w<5)return '0.5–0.8 mm（微粒/粉料）';
+  if(w<15)return '1.0–1.2 mm';
+  if(w<50)return '1.5–2.0 mm';
+  if(w<100)return '2.0–2.5 mm';
+  if(w<250)return '3.0–4.0 mm';
+  if(w<500)return '4.0–5.0 mm';
+  if(w<1000)return '5.0–6.0 mm';
+  return '6.0–8.0 mm';
 }
 function readInputs(){
   var tempRaw=document.getElementById('temp').value.trim();
-  var weight=getNum('weight'),temp=tempRaw===''?NaN:+tempRaw,biomass=getNum('biomass');
+  var biomassRaw=document.getElementById('biomass').value.trim();
+  var weight=getNum('weight'),temp=tempRaw===''?NaN:+tempRaw;
+  var biomass=biomassRaw===''?NaN:getNum('biomass');
   var sel=document.getElementById('species');
   var coef=sel.selectedIndex>=0?(parseFloat(sel.options[sel.selectedIndex].getAttribute('data-coef'))||1.0):1.0;
   setInvalid(document.getElementById('weight'),!(weight>0));
-  setInvalid(document.getElementById('biomass'),!(biomass>=0));
+  setInvalid(document.getElementById('biomass'),!(biomassRaw===''||biomass>=0));
   setInvalid(document.getElementById('temp'),!(temp>=0&&temp<=40));
-  var valid=weight>0&&biomass>=0&&temp>=0&&temp<=40;
-  return {weight:weight,temp:temp,biomass:biomass,coef:coef,valid:valid};
+  var valid=weight>0&&(biomassRaw===''||biomass>=0)&&temp>=0&&temp<=40;
+  return {weight:weight,temp:temp,biomass:biomass,hasBiomass:biomassRaw!=='',coef:coef,valid:valid};
 }
 function calc(save){
+  window.__aqValid=true;
   var iv=readInputs();
   if(!iv.valid){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger,#B91C1C);">请检查输入：鱼体均重需 >0，存塘总量需 ≥0，水温需在 0–40℃ 且不能留空。</p>';
+    window.__aqValid=false;
+    document.getElementById('res').innerHTML='<p style="color:var(--danger,#B91C1C);">请检查输入：鱼体均重需 >0，存塘总量需 ≥0（可留空，留空时不折算 kg），水温需在 0–40℃ 且不能留空。</p>';
     return;
   }
   var br=baseRate(iv.weight);
   var tf=tempFactor(iv.temp);
   var rate=br*tf*iv.coef;            // %
   var daily=rate/100*iv.biomass;     // kg
-  var times=feedTimes(iv.weight);
+  var times=iv.temp<10?0:feedTimes(iv.weight);
   var perTime=times>0?daily/times:0;
   var pellet=pelletSize(iv.weight);
   var perTon=rate/100*1000;          // 每吨鱼日投喂量 kg
+  if(!iv.hasBiomass){
+    document.getElementById('res').innerHTML='<div class="data-grid">'+
+      '<div class="data-card"><div class="num">'+rate.toFixed(2)+'%</div><div class="label">日投喂率</div></div>'+
+      '<div class="data-card"><div class="num">'+times+'</div><div class="label">建议投喂次数</div></div>'+
+      '<div class="data-card"><div class="num">'+perTon.toFixed(2)+'</div><div class="label">每吨鱼日投喂（kg）</div></div>'+
+      '<div class="data-card"><div class="num" style="font-size:1.05em;">'+pellet+'</div><div class="label">建议饲料粒径</div></div>'+
+      '</div>'+
+      '<p style="margin-top:10px;font-size:13px;color:var(--text-muted);">存塘总量未填写，因此未折算每日总投喂量与每餐量；补填存塘总量后可得到 kg 结果。投喂率为品种通用经验估算，需结合实测采食、水质与天气调整，不适用于冷水鱼或特殊品种。</p>';
+    if(save===true) saveHistory();
+    return;
+  }
+  if(iv.temp<10){
+    document.getElementById('res').innerHTML='<div class="data-grid">'+
+      '<div class="data-card"><div class="num">0</div><div class="label">日投喂量（kg）</div></div>'+
+      '<div class="data-card"><div class="num">0</div><div class="label">建议投喂次数</div></div>'+
+      '<div class="data-card"><div class="num" style="font-size:1.05em;">'+pellet+'</div><div class="label">粒径规格参考（非投喂指令）</div></div>'+
+      '</div>'+
+      '<p style="margin-top:10px;color:var(--danger,#B91C1C);font-size:13px;">水温低于 10℃：多数温水性鱼类已停食，不建议按公式投喂；请以现场摄食、水质和品种状态为准。</p>';
+    if(save===true) saveHistory();
+    return;
+  }
+  if(iv.biomass===0){
+    document.getElementById('res').innerHTML='<div class="data-grid">'+
+      '<div class="data-card"><div class="num">0</div><div class="label">日投喂量（kg）</div></div>'+
+      '<div class="data-card"><div class="num">'+times+'</div><div class="label">建议投喂次数</div></div>'+
+      '<div class="data-card"><div class="num" style="font-size:1.05em;">'+pellet+'</div><div class="label">建议饲料粒径</div></div>'+
+      '</div>'+
+      '<p style="margin-top:10px;font-size:13px;color:var(--text-muted);">存塘总量为 0（当前无鱼），日投喂量为 0；若实际有鱼请补填存塘总量。投喂率为品种通用经验估算，需结合实测采食调整。</p>';
+    if(save===true) saveHistory();
+    return;
+  }
   const __g2='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+rate.toFixed(2)+'%</div><div class="label">日投喂率</div></div>'+
     '<div class="data-card"><div class="num">'+daily.toFixed(2)+'</div><div class="label">日投喂量（kg）</div></div>'+
@@ -257,10 +293,11 @@ function calc(save){
     '<div class="data-card"><div class="num">'+perTon.toFixed(2)+'</div><div class="label">每吨鱼日投喂（kg）</div></div>'+
     '<div class="data-card"><div class="num" style="font-size:1.05em;">'+pellet+'</div><div class="label">建议饲料粒径</div></div>'+
     '</div>'+
-    '<p style="margin-top:10px;font-size:13px;color:var(--text-muted);">基础投喂率 '+br.toFixed(1)+'% × 水温系数 '+tf+' × 品种系数 '+iv.coef.toFixed(1)+'，建议每天分 <strong style="color:var(--primary);">'+times+' 次</strong>投喂。</p>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+    '<p style="margin-top:10px;font-size:13px;color:var(--text-muted);">基础投喂率 '+br.toFixed(1)+'% × 水温系数 '+tf+' × 品种系数 '+iv.coef.toFixed(1)+'，建议每天分 <strong style="color:var(--primary);">'+times+' 次</strong>投喂。投喂率为温水性鱼类/虾蟹通用经验估算，不同品种与生长阶段需以实测采食为准，不适用于冷水鱼或特殊品种。'+(iv.temp<15?'<br><strong style="color:var(--danger,#B91C1C);">10–15℃ 摄食显著减弱，仅按现场摄食少量试投，不建议按公式足量投喂。</strong>':'')+'</p>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   if(save===true) saveHistory();
 }
 function copyRes(){
+  if(window.__aqValid===false){ToolBox.showToast('当前输入无效，请修正后再复制','warning');return;}
   var text=document.getElementById('res').innerText;
   if(!text||text.trim()===''){ToolBox.showToast(i18nText('toast.copy_target_missing'),'warning');return;}
   ToolBox.copyText(text);
@@ -331,6 +368,7 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 });
 calc();
+document.querySelectorAll('input,select').forEach(function(el){el.addEventListener('input',function(){calc(false);});el.addEventListener('change',function(){calc(false);});});
 
 var __frequency_9_last=0,__frequency_9_skip=false;
 function __frequency_9Snap(){
@@ -434,6 +472,7 @@ function __frequency_9Extras(){
     __frequency_9Render(keys,rk,en);
 }
 function __frequency_9Export(){
+    if(window.__aqValid===false){try{ToolBox.showToast('当前输入无效，请修正后再导出','warning');}catch(e){} return;}
     if (typeof TBKit === 'undefined') return;
     try{
         var box=document.querySelector('#frequency_9Table');
@@ -492,11 +531,11 @@ else document.addEventListener('DOMContentLoaded', __frequency_9Boot);
 <li>不同生長階段（魚種/成魚）切換飼料粒徑與投餵頻率。</li>
 <li>夏季高溫與春季低溫的<a class="term-link" href="/zh-tw/tools/fishery/feeding-rate.html">投餵率</a>差異管理，減少浪費與水質壓力。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">以 1000 kg 草魚、水溫 25℃、均重 200 g 估算日投餵</div><div class="dd-ex-body">水溫 25℃ 處於適溫區間，草魚投餵率約 2.5%~3%；日投餵量 = 1000 kg × 3% = 30 kg。分 3~4 次投餵（早中晚），粒徑按口裂選 3~4 mm；若水溫降至 15℃ 以下，投餵率應降到 1% 以內並減少次數。</div></div>
+<div class="dd-example"><div class="dd-ex-title">以 1000 kg 草魚、水溫 25℃、均重 200 g 估算日投餵</div><div class="dd-ex-body">水溫 25℃ 處於適溫區間，草魚投餵率約 2.5%~3%；日投餵量 = 1000 kg × 3% = 30 kg。分 3~4 次投餵（早中晚），粒徑按口裂選 3~4 mm；水溫降至 10–15℃ 時僅少量試投，低於 10℃ 多數溫水性魚類停食。</div></div>
 <h3>❓ 常見問題（FAQ）</h3>
 <dl class="dd-faq">
 <dt>水溫變化怎麼調整投餵率？</dt><dd>多數溫水性魚類在 20~30℃ 攝食旺盛，投餵率取 2%~4%；低於 15℃ 消化力下降，應降到 1% 左右或隔日投；低於 10℃ 多數品種停食。陰雨天、缺氧前後也應減量或停喂。</dd>
-<dt>飼料粒徑怎麼選？</dt><dd>粒徑以魚體口裂能順利吞嚥為準，一般約為魚體體長的 1/4~1/3 或依品種規格表（如草魚 50 g 用 1.5~2 mm、200 g 用 3~4 mm、500 g 用 4~5 mm）。粒徑過大吞食困難、過小粉塵多浪費，應隨生長及時升檔。</dd>
+<dt>飼料粒徑怎麼選？</dt><dd>粒徑以魚體口裂能順利吞嚥為準，按品種、口徑與廠家規格表核對（本頁僅按體重分檔估算：50 g 約 1.5~2 mm、200 g 約 3~4 mm、500 g 約 4~5 mm）。不存在按體長固定比例推算的通用規則；粒徑過大吞食困難、過小粉塵多浪費，應隨生長逐步升檔。</dd>
 </dl>
 </div>
 </section>
@@ -506,19 +545,19 @@ else document.addEventListener('DOMContentLoaded', __frequency_9Boot);
   <div class="related-tools-grid">
     <a href="/zh-tw/tools/aquaculture/fuhua-shuiliu-rongyang-tiaojian.html" class="related-tool-card">
       <span class="rt-icon">🐟</span>
-      <span class="rt-info"><span class="rt-name">孵化（水流/溶氧）條件</span><span class="rt-desc">根據孵化桶容積、進水流量、目標溶氧、進水溶氧與魚卵數量，計算水體交換率並判斷溶氧是否充足</span></span>
+      <span class="rt-info"><span class="rt-name">孵化（水流/溶氧）條件</span><span class="rt-desc">根據孵化桶容積、進水流量、目標/進水溶氧與魚卵數量，計算水體交換率、進水供氧與耗氧餘額，並估算達到目…</span></span>
     </a>
     <a href="/zh-tw/tools/aquaculture/hardness-water-quality.html" class="related-tool-card">
-      <span class="rt-icon">🐟</span>
-      <span class="rt-info"><span class="rt-name">水質（總鹼度/硬度）調節</span><span class="rt-desc">輸入當前總鹼度、目標總鹼度與水體體積，計算需要新增的碳酸氫鈉或石灰用量</span></span>
+      <span class="rt-icon">🔮</span>
+      <span class="rt-info"><span class="rt-name">總鹼度調節估算</span><span class="rt-desc">輸入當前總鹼度、目標總鹼度與水體體積，估算鹼度缺口與小蘇打理論當量（不計算硬度）</span></span>
     </a>
     <a href="/zh-tw/tools/aquaculture/area-power.html" class="related-tool-card">
       <span class="rt-icon">📐</span>
-      <span class="rt-info"><span class="rt-name">增氧機（功率/面積）配備</span><span class="rt-desc">輸入池塘面積、水深、養殖品種與目標溶氧提升量，估算所需增氧機總功率與臺數，輔助水產養殖增氧裝置配置</span></span>
+      <span class="rt-info"><span class="rt-name">增氧機（功率/面積）配備</span><span class="rt-desc">輸入池塘面積、水深、品種、目標溶氧提升量、曝氣時長與單臺功率，並可選填生物量/耗氧率，估算靜態提升與…</span></span>
     </a>
     <a href="/zh-tw/tools/aquaculture/density-7.html" class="related-tool-card">
       <span class="rt-icon">🚚</span>
-      <span class="rt-info"><span class="rt-name">運輸（密度/增氧）存活率</span><span class="rt-desc">根據運輸時間、水溫、裝載密度與魚體均重，估算活魚運輸存活率、風險等級與建議密度</span></span>
+      <span class="rt-info"><span class="rt-name">運輸（密度/增氧）存活率</span><span class="rt-desc">根據運輸時間、水溫、裝載密度與魚體均重，給出示意性風險指數與模型分級，並反解“達到 95% 模型存活…</span></span>
     </a>
   </div>
 </div>
@@ -547,7 +586,7 @@ else document.addEventListener('DOMContentLoaded', __frequency_9Boot);
     </div>
 </div>
 <!-- /SEO 介紹區塊 -->
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"水溫變化怎麼調整投餵率？","acceptedAnswer":{"@type":"Answer","text":"多數溫水性魚類在 20~30℃ 攝食旺盛，投餵率取 2%~4%；低於 15℃ 消化力下降，應降到 1% 左右或隔日投；低於 10℃ 多數品種停食。陰雨天、缺氧前後也應減量或停喂。"}},{"@type":"Question","name":"飼料粒徑怎麼選？","acceptedAnswer":{"@type":"Answer","text":"粒徑以魚體口裂能順利吞嚥為準，一般約為魚體體長的 1/4~1/3 或依品種規格表（如草魚 50 g 用 1.5~2 mm、200 g 用 3~4 mm、500 g 用 4~5 mm）。粒徑過大吞食困難、過小粉塵多浪費，應隨生長及時升檔。"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"水溫變化怎麼調整投餵率？","acceptedAnswer":{"@type":"Answer","text":"多數溫水性魚類在 20~30℃ 攝食旺盛，投餵率取 2%~4%；低於 15℃ 消化力下降，應降到 1% 左右或隔日投；低於 10℃ 多數品種停食。陰雨天、缺氧前後也應減量或停喂。"}},{"@type":"Question","name":"飼料粒徑怎麼選？","acceptedAnswer":{"@type":"Answer","text":"粒徑以魚體口裂能順利吞嚥為準，按品種、口徑與廠家規格表核對（本頁僅按體重分檔估算：50 g 約 1.5~2 mm、200 g 約 3~4 mm、500 g 約 4~5 mm）。不存在按體長固定比例推算的通用規則；粒徑過大吞食困難、過小粉塵多浪費，應隨生長逐步升檔。"}}]}</script>
 
 
 <script>/*TBKIT-INJECT-START*/

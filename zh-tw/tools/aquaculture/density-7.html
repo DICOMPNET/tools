@@ -7,11 +7,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="toolbox" content="cat=engineer,industry=aquaculture,icon=🚚,bg=#e3f2fd">
-<meta name="description" content="運輸（密度/增氧）存活率是一款免費的線上水產養殖工具，根據運輸時間、水溫、裝載密度與魚體均重，估算活魚運輸存活率、風險等級與建議密度。魚苗或成魚長途運輸前，估算裝載密度與是否需持續增氧或降溫，避免途中缺氧死亡。">
+<meta name="description" content="根據運輸時間、水溫、裝載密度與魚體均重，給出示意性風險指數與模型分級，並反解“達到 95% 模型存活率”的建議密度；模型未經獨立實測驗證，不能當作存活保證">
 <title>運輸（密度/增氧）存活率 - 裝載密度與魚體均重</title>
 <link rel="canonical" href="https://tools.dicomp.net/zh-tw/tools/aquaculture/density-7.html">
 <meta property="og:title" content="運輸（密度/增氧）存活率 - 裝載密度與魚體均重">
-<meta property="og:description" content="運輸（密度/增氧）存活率是一款免費的線上水產養殖工具，根據運輸時間、水溫、裝載密度與魚體均重，估算活魚運輸存活率、風險等級與建議密度。魚苗或成魚長途運輸前，估算裝載密度與是否需持續增氧或降溫，避免途中缺氧死亡。">
+<meta property="og:description" content="根據運輸時間、水溫、裝載密度與魚體均重，給出示意性風險指數與模型分級，並反解“達到 95% 模型存活率”的建議密度；模型未經獨立實測驗證，不能當作存活保證">
 <meta property="og:url" content="https://tools.dicomp.net/zh-tw/tools/aquaculture/density-7.html">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="../../../css/common.css">
@@ -28,9 +28,9 @@
 <meta name="twitter:image:alt" content="ToolBox - 5000+免費線上工具">
     <meta property="og:type" content="website">
     <meta name="twitter:title" content="運輸（密度/增氧）存活率 - 裝載密度與魚體均重">
-    <meta name="twitter:description" content="運輸（密度/增氧）存活率是一款免費的線上水產養殖工具，根據運輸時間、水溫、裝載密度與魚體均重，估算活魚運輸存活率、風險等級與建議密度。魚苗或成魚長途運輸前，估算裝載密度與是否需持續增氧或降溫，避免途中缺氧死亡。">
+    <meta name="twitter:description" content="根據運輸時間、水溫、裝載密度與魚體均重，給出示意性風險指數與模型分級，並反解“達到 95% 模型存活率”的建議密度；模型未經獨立實測驗證，不能當作存活保證">
 <!-- TOOLBOX-WEBAPP-LD -->
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"運輸（密度/增氧）存活率","url":"https://tools.dicomp.net/zh-tw/tools/aquaculture/density-7.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":"zh-TW","description":"運輸（密度/增氧）存活率是一款免費的線上水產養殖工具，根據運輸時間、水溫、裝載密度與魚體均重，估算活魚運輸存活率、風險等級與建議密度。魚苗或成魚長途運輸前，估算裝載密度與是否需持續增氧或降溫，避免途中缺氧死亡。","image":"https://tools.dicomp.net/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"運輸（密度/增氧）存活率","url":"https://tools.dicomp.net/zh-tw/tools/aquaculture/density-7.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":"zh-TW","description":"根據運輸時間、水溫、裝載密度與魚體均重，給出示意性風險指數與模型分級，並反解“達到 95% 模型存活率”的建議密度；模型未經獨立實測驗證，不能當作存活保證","image":"https://tools.dicomp.net/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}</script>
 <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
@@ -50,7 +50,7 @@
 
 
 <meta name="title-en" content="Live Fish Transport Density Survival Estimator">
-<meta name="desc-en" content="Estimate live fish transport survival rate, risk level and recommended density from transport time, water temperature, loading density and average fish weight">
+<meta name="desc-en" content="Survival rate in transport by density">
 
 
 <link rel="preload" as="style" href="../../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
@@ -194,7 +194,7 @@ function readInputs(){
   var hours=getStrictNum('hours'),temp=getStrictNum('temp'),density=getStrictNum('density'),weight=getStrictNum('weight');
   var hoursOk=isFinite(hours)&&hours>0&&hours<=240;
   var tempOk=isFinite(temp)&&temp>=-2&&temp<=40;
-  var densityOk=isFinite(density)&&density>=0;
+  var densityOk=isFinite(density)&&density>0;
   var weightOk=isFinite(weight)&&weight>0;
   setInvalid(document.getElementById('hours'),!hoursOk);
   setInvalid(document.getElementById('temp'),!tempOk);
@@ -204,14 +204,16 @@ function readInputs(){
   return {hours:hours,temp:temp,density:density,weight:weight,valid:valid};
 }
 function calc(save){
+  window.__aqValid=true;
   var iv=readInputs();
   if(!iv.valid){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger,#B91C1C);">请输入有效参数：运输时间需大于 0（≤240 小时），水温需在 -2–40 ℃，密度需 ≥0，鱼体均重需 >0。</p>';
+    window.__aqValid=false;
+    document.getElementById('res').innerHTML='<p style="color:var(--danger,#B91C1C);">请输入有效参数：运输时间需大于 0（≤240 小时），水温需在 -2–40 ℃，装载密度需 >0（未装鱼时无存活率可评估），鱼体均重需 >0。</p>';
     document.getElementById('resRefBar').innerHTML='';
     return;
   }
   var wt=tempCoef(iv.temp);
-  var wd=Math.max(iv.density/100,0.3);
+  var wd=Math.max(iv.density/100,0.3); // 0.3 为模型下限，低密度区间结果相同
   var ws=Math.min(Math.max(iv.weight/100,0.5),2.0);
   var risk=iv.hours*wt*wd*ws;
   var fix=0.5;
@@ -231,23 +233,24 @@ function calc(save){
   }
   // 风险等级
   var level,color,advice;
-  if(survival>=95){level='低风险';color='#065F46';advice='运输条件良好，注意常规增氧与监测即可。';}
+  if(survival>=95){level='低风险';color='#065F46';advice='模型判为低风险，但仍须常规增氧与现场监测；不代表实际运输安全。';}
   else if(survival>=90){level='中等风险';color='#1D4ED8';advice='建议加强增氧，适当降低密度或缩短运输时间。';}
   else if(survival>=80){level='较高风险';color='#92400E';advice='建议降低装载密度、降温并持续增氧，中途观察鱼况。';}
   else{level='高风险';color='#B91C1C';advice='存活率偏低，建议大幅降密度、分车运输或暂停运输。';}
   if(!isFinite(suggest)){advice='当前时长/水温/均重组合下，模型已触及密度系数下限，单靠降密度无法把存活率拉到 95%；请优先缩短运输时间、降低水温或选用更小规格的鱼，并全程增氧。';}
   const __g2='<div class="data-grid">'+
-    '<div class="data-card"><div class="num" style="color:'+color+';">'+survival.toFixed(1)+'%</div><div class="label">预估存活率</div></div>'+
+    '<div class="data-card"><div class="num" style="color:'+color+';">'+survival.toFixed(1)+'%</div><div class="label">示意存活率（经验模型）</div></div>'+
     '<div class="data-card"><div class="num">'+risk.toFixed(2)+'</div><div class="label">风险指数</div></div>'+
     '<div class="data-card"><div class="num">'+(isFinite(suggest)?suggest.toFixed(0)+'<span style="font-size:12px;"> kg/m³</span>':'不可达 95%')+'</div><div class="label">建议密度</div></div>'+
-    '<div class="data-card"><div class="num" style="color:'+color+';">'+level+'</div><div class="label">风险等级</div></div>'+
+    '<div class="data-card"><div class="num" style="color:'+color+';">'+level+'</div><div class="label">模型风险等级</div></div>'+
     '</div>'+
     '<p style="margin-top:10px;font-size:13px;color:var(--text-muted);">建议：'+advice+'</p>'+
-    '<p style="margin-top:6px;font-size:12px;color:var(--text-muted);">'+suggestNote+'（模型假设：风险指数 = 时长 × 温度系数 × 密度系数 × 体重系数，存活率 = 100 − 0.5 × 风险指数；为经验估算，不等于实际存活率。）</p>';try{ if(typeof survival==='number'&&isFinite(survival)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:survival,unit:'%',bands:[{"lo":95,"hi":null,"label":{"zh":"低风险","en":"Low risk"},"color":"#065F46"},{"lo":90,"hi":95,"label":{"zh":"中等风险","en":"Moderate risk"},"color":"#92400E"},{"lo":null,"hi":90,"label":{"zh":"较高风险","en":"High risk"},"color":"#B91C1C"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
+    '<p style="margin-top:6px;font-size:12px;color:var(--text-muted);">'+suggestNote+'（模型假设：风险指数 = 时长 × 温度系数 × 密度系数 × 体重系数，存活率 = 100 − 0.5 × 风险指数；为经验估算，不等于实际存活率。）</p>';try{ if(typeof survival==='number'&&isFinite(survival)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:survival,unit:'%',bands:[{"lo":95,"hi":null,"label":{"zh":"低风险","en":"Low risk"},"color":"#065F46"},{"lo":90,"hi":95,"label":{"zh":"中等风险","en":"Moderate risk"},"color":"#1D4ED8"},{"lo":80,"hi":90,"label":{"zh":"较高风险","en":"Higher risk"},"color":"#92400E"},{"lo":null,"hi":80,"label":{"zh":"高风险","en":"High risk"},"color":"#B91C1C"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   if(save===true) saveHistory();
 }
 function copyRes(){
+  if(window.__aqValid===false){ToolBox.showToast('当前输入无效，请修正后再复制','warning');return;}
   var text=document.getElementById('res').innerText;
   if(!text||text.trim()===''){ToolBox.showToast(i18nText('toast.copy_target_missing'),'warning');return;}
   ToolBox.copyText(text);
@@ -312,6 +315,7 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 });
 calc();
+document.querySelectorAll('input,select').forEach(function(el){el.addEventListener('input',function(){calc(false);});el.addEventListener('change',function(){calc(false);});});
 
 var __density_7_last=0,__density_7_skip=false;
 function __density_7Snap(){
@@ -415,6 +419,7 @@ function __density_7Extras(){
     __density_7Render(keys,rk,en);
 }
 function __density_7Export(){
+    if(window.__aqValid===false){try{ToolBox.showToast('当前输入无效，请修正后再导出','warning');}catch(e){} return;}
     if (typeof TBKit === 'undefined') return;
     try{
         var box=document.querySelector('#density_7Table');
@@ -469,14 +474,14 @@ else document.addEventListener('DOMContentLoaded', __density_7Boot);
 <h2>📚 深度解析：運輸（密度/增氧）存活率</h2>
 <h3>💡 常見使用場景</h3>
 <ul class="dd-list">
-<li>魚苗或成魚長途運輸前，估算裝載密度與是否需持續增氧或降溫，避免途中缺氧死亡。</li>
-<li>活魚配送企業按運輸距離與水溫制定不同季節的裝載與增氧標準。</li>
-<li>對比充氧密封袋與開放式魚簍兩種運輸方式的可允許密度差異。</li>
+<li>魚苗或成魚長途運輸前，用示意性風險分級判斷是否需要降密度、控溫或持續增氧。</li>
+<li>活魚配送企業比較不同季節、運輸時長與水溫下的模型風險差異。</li>
+<li>明確模型不能比較密封充氧袋與開放魚簍：兩種方式需按供氧量、溶氧與裝載實測另行評估。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">以 4 小時、18℃、草魚種估算裝載密度</div><div class="dd-ex-body">草魚種均重 50 g、水溫 18℃、運輸 4 小時：低溫下代謝較低，開放式魚簍允許密度約 200~250 kg/m³；若改用密封充氧袋並加冰控溫至 12℃，密度可提升至 300~400 kg/m³。超過 6 小時或水溫 &gt;25℃ 須下調密度並加密增氧。</div></div>
+<div class="dd-example"><div class="dd-ex-title">以 4 小時、18℃、草魚種估算模型風險</div><div class="dd-ex-body">草魚種均重 50 g、水溫 18℃、運輸 4 小時時，頁面按經驗模型給出示意風險指數與分級；該結果不能推出“開放式魚簍允許 200~250 kg/m³”或“密封充氧袋可到 300~400 kg/m³”這類具體密度。不同運輸方式必須另測供氧量、溶氧、水溫與裝載量，並由專業人員評估。</div></div>
 <h3>❓ 常見問題（FAQ）</h3>
 <dl class="dd-faq">
-<dt>運輸密度是不是越低越好？</dt><dd>並非越低越好。密度過低水體小、水質波動與魚體碰撞應激反而大；應在保證溶氧與氨氮可控前提下取經濟密度。一般短途 200~300 kg/m³、長途配合控溫與充氧可更高，具體依品種與水溫調整。</dd>
+<dt>運輸密度是不是越低越好？</dt><dd>不能簡單認為越低越好。密度過低會增加水質波動與碰撞應激；但具體經濟密度取決於品種、水溫、運輸方式、供氧量與時長。本頁模型只能給示意風險，不能替代針對運輸方式的實測驗證。</dd>
 <dt>運輸途中如何判斷缺氧風險？</dt><dd>觀察魚浮頭、狂遊、體色發暗、聚集水面急促呼吸即為缺氧徵兆。預防靠控制密度、持續增氧（純氧更佳）、降溫降代謝，並在長途運輸中定期換水或補充新水。</dd>
 </dl>
 </div>
@@ -487,15 +492,15 @@ else document.addEventListener('DOMContentLoaded', __density_7Boot);
   <div class="related-tools-grid">
     <a href="/zh-tw/tools/aquaculture/fuhua-shuiliu-rongyang-tiaojian.html" class="related-tool-card">
       <span class="rt-icon">🐟</span>
-      <span class="rt-info"><span class="rt-name">孵化（水流/溶氧）條件</span><span class="rt-desc">根據孵化桶容積、進水流量、目標溶氧、進水溶氧與魚卵數量，計算水體交換率並判斷溶氧是否充足</span></span>
+      <span class="rt-info"><span class="rt-name">孵化（水流/溶氧）條件</span><span class="rt-desc">根據孵化桶容積、進水流量、目標/進水溶氧與魚卵數量，計算水體交換率、進水供氧與耗氧餘額，並估算達到目…</span></span>
     </a>
     <a href="/zh-tw/tools/aquaculture/hardness-water-quality.html" class="related-tool-card">
-      <span class="rt-icon">🐟</span>
-      <span class="rt-info"><span class="rt-name">水質（總鹼度/硬度）調節</span><span class="rt-desc">輸入當前總鹼度、目標總鹼度與水體體積，計算需要新增的碳酸氫鈉或石灰用量</span></span>
+      <span class="rt-icon">🔮</span>
+      <span class="rt-info"><span class="rt-name">總鹼度調節估算</span><span class="rt-desc">輸入當前總鹼度、目標總鹼度與水體體積，估算鹼度缺口與小蘇打理論當量（不計算硬度）</span></span>
     </a>
     <a href="/zh-tw/tools/aquaculture/area-power.html" class="related-tool-card">
       <span class="rt-icon">📐</span>
-      <span class="rt-info"><span class="rt-name">增氧機（功率/面積）配備</span><span class="rt-desc">輸入池塘面積、水深、養殖品種與目標溶氧提升量，估算所需增氧機總功率與臺數，輔助水產養殖增氧裝置配置</span></span>
+      <span class="rt-info"><span class="rt-name">增氧機（功率/面積）配備</span><span class="rt-desc">輸入池塘面積、水深、品種、目標溶氧提升量、曝氣時長與單臺功率，並可選填生物量/耗氧率，估算靜態提升與…</span></span>
     </a>
     <a href="/zh-tw/tools/aquaculture/frequency-9.html" class="related-tool-card">
       <span class="rt-icon">📡</span>
@@ -528,7 +533,7 @@ else document.addEventListener('DOMContentLoaded', __density_7Boot);
     </div>
 </div>
 <!-- /SEO 介紹區塊 -->
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"運輸密度是不是越低越好？","acceptedAnswer":{"@type":"Answer","text":"並非越低越好。密度過低水體小、水質波動與魚體碰撞應激反而大；應在保證溶氧與氨氮可控前提下取經濟密度。一般短途 200~300 kg/m³、長途配合控溫與充氧可更高，具體依品種與水溫調整。"}},{"@type":"Question","name":"運輸途中如何判斷缺氧風險？","acceptedAnswer":{"@type":"Answer","text":"觀察魚浮頭、狂遊、體色發暗、聚集水面急促呼吸即為缺氧徵兆。預防靠控制密度、持續增氧（純氧更佳）、降溫降代謝，並在長途運輸中定期換水或補充新水。"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"運輸密度是不是越低越好？","acceptedAnswer":{"@type":"Answer","text":"不能簡單認為越低越好。密度過低會增加水質波動與碰撞應激；但具體經濟密度取決於品種、水溫、運輸方式、供氧量與時長。本頁模型只能給示意風險，不能替代針對運輸方式的實測驗證。"}},{"@type":"Question","name":"運輸途中如何判斷缺氧風險？","acceptedAnswer":{"@type":"Answer","text":"觀察魚浮頭、狂遊、體色發暗、聚集水面急促呼吸即為缺氧徵兆。預防靠控制密度、持續增氧（純氧更佳）、降溫降代謝，並在長途運輸中定期換水或補充新水。"}}]}</script>
 
 
 <script>/*TBKIT-INJECT-START*/

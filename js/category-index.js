@@ -16,9 +16,15 @@
   if (!lists.length) return;
 
   var cache = {};
+  function assetUrl(url) {
+    try {
+      if (window.I18n && typeof window.I18n.assetUrl === 'function') return window.I18n.assetUrl(url);
+    } catch (e) {}
+    return url;
+  }
   function load(ind) {
     if (cache[ind]) return cache[ind];
-    cache[ind] = fetch('/json/industry-' + ind + '.json', { credentials: 'same-origin' })
+    cache[ind] = fetch(assetUrl('/json/industry-' + ind + '.json'), { credentials: 'same-origin' })
       .then(function (r) { return r.ok ? r.json() : []; })
       .catch(function () { return []; });
     return cache[ind];

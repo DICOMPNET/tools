@@ -107,7 +107,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="輸入產量增量 ΔQ 與勞動增量 ΔL，求勞動邊際產量。">Compute the marginal product of labor as the extra output produced by one additional unit of labor (ΔQ/ΔL).</p>
     <div class="formula-box">
       <div class="formula-title">📐 計算公式</div>
-      <div class="formula-eq">勞動邊際產量：MPL = ΔQ ÷ ΔL；聯動量：倒數 = 1 ÷ max(MPL,10⁻⁹)、百分數 = MPL×100（%）、由產出反推勞動增量 = ΔQ ÷ max(MPL,10⁻⁹)。校驗：ΔQ、ΔL 兩項非空守衛，ΔL 置 0 報「分母不能為 0」，全 0 報錯。判據：無固定分級，MPL 遞減對應邊際報酬遞減規律。</div>
+      <div class="formula-eq">MPL = ΔQ/ΔL（產量單位/勞動單位）；ΔQ 可為負、ΔL 須 &gt;0；MPL=0 時倒數與“由產出反推勞動增量”不可計算，不以極小分母兜底。判據：MPL 遞減對應邊際報酬遞減，負值表示增加勞動反而減產。</div>
       <p class="formula-desc">輸入產量增量 ΔQ 與勞動增量 ΔL，求勞動邊際產量。</p>
     </div>
 
@@ -257,12 +257,12 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['dq', 'dl'],["产量增量 ΔQ", "劳动增量 ΔL"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const dq=num('dq'),dl=num('dl');
+            if(!isFinite(dq)||!isFinite(dl)||dl<=0){ToolBox.setResult('result','<div class="tip-box tip-error">ΔQ 须为有限数（可为负），ΔL 须 >0。</div>');return;}
             const mpl=dq/dl;
             const __g2=dataGrid([
-                [mpl.toFixed(2),'劳动边际产量 MPL'],
-                [(1/Math.max(mpl,1e-9)).toFixed(4), 'MPL 倒数'],
-                [(mpl*100).toFixed(2), 'MPL 百分数'],
-                [(dq/Math.max(mpl,1e-9)).toFixed(3), '由产出反推劳动投入增量']
+                [mpl.toFixed(2),'劳动边际产量 MPL（产量单位/劳动单位）'],
+                [mpl===0?'不可计算（MPL=0）':(1/mpl).toFixed(4), 'MPL 倒数'],
+                [mpl===0?'不可计算（MPL=0）':(dq/mpl).toFixed(3), '由产出反推劳动投入增量']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('dq').value = '50';
@@ -282,9 +282,9 @@ function __marginal_product_laborExtras(){
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['劳动边际产量 MPL', mpl.toFixed(2)],
-            ['MPL 倒数', (1/Math.max(mpl,1e-9)).toFixed(4)],
+            ['MPL 倒数', mpl===0?'不可计算（MPL=0）':(1/mpl).toFixed(4)],
             ['MPL 百分数', (mpl*100).toFixed(2)],
-            ['由产出反推劳动投入增量', (dq/Math.max(mpl,1e-9)).toFixed(3)],
+            ['由产出反推劳动投入增量', mpl===0?'不可计算（MPL=0）':(dq/mpl).toFixed(3)],
         ]
     });
     TBKit.history.record({dq:__marginal_product_laborRaw('dq'), dl:__marginal_product_laborRaw('dl'), mpl:mpl});

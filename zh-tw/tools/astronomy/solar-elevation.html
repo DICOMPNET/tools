@@ -123,7 +123,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px;" data-zh="輸入日期、時間與經緯度，計算太陽高度角、方位角、赤緯、時角，並繪製當日太陽軌跡。">Solar Elevation</p>
     <div class="formula-box">
       <div class="formula-title">📐 工作原理與說明</div> <div class="formula-eq">太陽位置計算（近似演算法）<br>赤緯 δ = 23.45° × sin(360° × (年內第n天+284)/365)<br>時差 EoT = 9.87·sin(2B) − 7.53·cos(B) − 1.5·sin(B)（分鐘，B = 360°×(n−81)/365）<br>太陽時 = 本地時間 − 時區 + 經度/15 + EoT/60；時角 H = 15° × (太陽時 − 12)<br>高度角 α = arcsin(sinδ·sinφ + cosδ·cosφ·cosH)<br>方位角 A = atan2(sinH, cosH·sinφ − tanδ·cosφ) + 180°（北=0 順時針）</div>
-      <p class="formula-desc" data-zh="核心計算公式（按輸入變數）：Math.round(rect.height × dpr)；Math.round(rect.width × dpr)；xOf(((hour % 24) + 24) % 24)">Key formulas: Math.round(rect.height × dpr); Math.round(rect.width × dpr); xOf(((hour % 24) + 24) % 24)</p>
+      <p class="formula-desc" data-zh="核心公式（近似演算法）：赤緯 δ=23.45°·sin(360°·(n+284)/365)；時差 EoT=9.87·sin2B−7.53·cosB−1.5·sinB（分鐘，B=360°·(n−81)/365）；太陽時=本地時間−估算時區+經度/15+EoT/60；時角 H=15°·(太陽時−12)；高度角 α=arcsin(sinδ·sinφ+cosδ·cosφ·cosH)；方位角 A=atan2(sinH, cosH·sinφ−tanδ·cosφ)+180°（北=0，順時針）。單位：角度為度、時間為小時、經度東正西負；時區由輸入框給出（預設按 round(經度/15) 估算，可手動改為法定時區/夏令時）；近似演算法忽略大氣折射、海拔與極區奇點。">Core formulas (approximate): declination δ=23.45°·sin(360°·(n+284)/365); equation of time EoT=9.87·sin2B−7.53·cosB−1.5·sinB (minutes, B=360°·(n−81)/365); solar time=local time−estimated time zone+longitude/15+EoT/60; hour angle H=15°·(solar time−12); elevation α=arcsin(sinδ·sinφ+cosδ·cosφ·cosH); azimuth A=atan2(sinH, cosH·sinφ−tanδ·cosφ)+180° (north=0, clockwise). Units: angles in degrees, time in hours, longitude positive east; the time zone comes from the input (default estimate round(longitude/15), editable for legal time or DST); this approximation ignores atmospheric refraction, altitude and polar singularities.</p>
     </div>
 
     <div class="preset-row">
@@ -144,11 +144,11 @@
     <div class="input-row">
       <div>
         <label for="dateInput">日期</label>
-        <input type="date" id="dateInput">
+        <input type="date" id="dateInput" onchange="calc()">
       </div>
       <div>
         <label for="timeInput">時間（當地時間）<button type="button" class="btn" style="padding:2px 8px;font-size:11px;margin-left:6px;" onclick="setNow()">此刻</button></label>
-        <input type="time" id="timeInput" step="60">
+        <input type="time" id="timeInput" step="60" onchange="calc()">
       </div>
     </div>
 
@@ -160,6 +160,10 @@
       <div>
         <label for="lonInput">經度（°，東經為正）</label>
         <input type="number" id="lonInput" value="116.4074" step="0.0001" oninput="calc()" placeholder="如 116.4074">
+      </div>
+      <div>
+        <label for="tzInput">時區 UTC 偏移（小時）<button type="button" class="btn" style="padding:2px 8px;font-size:11px;margin-left:6px;" onclick="estimateTz()">按經度估算</button></label>
+        <input type="number" id="tzInput" value="8" step="0.5" min="-12" max="14" oninput="calc()" placeholder="如 8、5.5、-5">
       </div>
     </div>
 
@@ -304,7 +308,7 @@
       </ul>
       <h4><span class="h4-icon">🧮</span> 計算公式</h4>
       <p style="font-family:'SF Mono','Courier New',monospace;font-size:12.5px;line-height:1.8;">太陽赤緯 δ = 23.45° × sin(360° × (n + 284) / 365)<br>時角 H = 15° × (太陽時 − 12)<br>高度角 α = arcsin(sinδ·sinφ + cosδ·cosφ·cosH)<br>方位角 A = arctan2(sinH, cosH·sinφ − tanδ·cosφ) + 180°</p>
-      <p style="font-size:12.5px;color:var(--text-muted);margin-top:4px;">其中 n 為年積日，φ 為緯度。時區由經度估算（round(經度/15)），並引入時差方程（EoT）修正。</p>
+      <p style="font-size:12.5px;color:var(--text-muted);margin-top:4px;">其中 n 為年積日，φ 為緯度。時區由輸入框給出（預設 round(經度/15) 估算，可手動校正），並引入時差方程（EoT）修正。</p>
       </div>
   </div>
 
@@ -330,7 +334,7 @@
     <ul>
       <li>本工具純前端執行，資料不會上傳到伺服器</li>
       <li>計算採用簡化天文模型，結果僅供參考，不替代專業天文資料</li>
-      <li>時區由經度自動估算，跨時區地區請按當地法定時間換算</li>
+      <li>時區預設由經度估算，可在輸入框改為法定時區或夏令時偏移</li>
       <li>未考慮海拔、大氣折射與夏令時影響，日出日落約有幾分鐘誤差</li>
       <li>建議在主流瀏覽器（Chrome/Safari/Firefox/Edge）中使用</li>
     </ul>
@@ -352,26 +356,25 @@
 
   /* ============ 城市预设 ============ */
   var PRESETS = {
-    beijing:  { name:'北京',     lat:39.9042,  lon:116.4074 },
-    shanghai: { name:'上海',     lat:31.2304,  lon:121.4737 },
-    guangzhou:{ name:'广州',     lat:23.1291,  lon:113.2644 },
-    chengdu:  { name:'成都',     lat:30.5728,  lon:104.0668 },
+    beijing:  { name:'北京', tz:8, lat:39.9042,  lon:116.4074 },
+    shanghai: { name:'上海', tz:8, lat:31.2304,  lon:121.4737 },
+    guangzhou:{ name:'广州', tz:8, lat:23.1291,  lon:113.2644 },
+    chengdu:  { name:'成都', tz:8, lat:30.5728,  lon:104.0668 },
     harbin:   { name:'哈尔滨',   lat:45.8038,  lon:126.5350 },
     urumqi:   { name:'乌鲁木齐', lat:43.8256,  lon:87.6168 },
-    lhasa:    { name:'拉萨',     lat:29.6500,  lon:91.1000 },
-    haikou:   { name:'海口',     lat:20.0440,  lon:110.1990 },
-    newyork:  { name:'纽约',     lat:40.7128,  lon:-74.0060 },
-    london:   { name:'伦敦',     lat:51.5074,  lon:-0.1278 },
-    tokyo:    { name:'东京',     lat:35.6762,  lon:139.6503 },
-    sydney:   { name:'悉尼',     lat:-33.8688, lon:151.2093 }
+    lhasa:    { name:'拉萨', tz:8, lat:29.6500,  lon:91.1000 },
+    haikou:   { name:'海口', tz:8, lat:20.0440,  lon:110.1990 },
+    newyork:  { name:'纽约', tz:-5, lat:40.7128,  lon:-74.0060 },
+    london:   { name:'伦敦', tz:0, lat:51.5074,  lon:-0.1278 },
+    tokyo:    { name:'东京', tz:9, lat:35.6762,  lon:139.6503 },
+    sydney:   { name:'悉尼', tz:10, lat:-33.8688, lon:151.2093 }
   };
 
   /* ============ 天文计算 ============ */
-  // 年积日
+  // 年积日：用 UTC 日历值计算，避免夏令时使两个当地午夜相差 23/25 小时
   function dayOfYear(date){
-    var start = new Date(date.getFullYear(), 0, 0);
-    var diff = date - start;
-    return Math.floor(diff / 86400000);
+    var y = date.getFullYear(), m = date.getMonth(), d = date.getDate();
+    return Math.floor((Date.UTC(y, m, d) - Date.UTC(y, 0, 0)) / 86400000);
   }
   // 太阳赤纬（Cooper 公式，度）
   function declination(n){
@@ -460,6 +463,8 @@
     var now = new Date();
     dateInput.value = now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate());
     timeInput.value = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+    var tEl=document.getElementById('tzInput');
+    if(tEl) tEl.value = String(estTimezone(parseFloat(document.getElementById('lonInput').value)||0));
   }
 
   function setNow(){
@@ -470,6 +475,12 @@
     ToolBox.showToast(i18nText('toast.msg305'));
   }
   window.setNow = setNow;
+  window.estimateTz = function(){
+    var lon=parseFloat(document.getElementById('lonInput').value);
+    if(!isFinite(lon)||lon<-180||lon>180){ToolBox.showToast((document.documentElement.getAttribute('lang')||'').indexOf('zh')!==0?'Enter a valid longitude first.':'请先填写有效经度。','error');return;}
+    document.getElementById('tzInput').value = String(estTimezone(lon));
+    calc();
+  };
 
   // 预设按钮
   document.querySelectorAll('[data-preset]').forEach(function(btn){
@@ -478,6 +489,7 @@
       if(!p) return;
       latInput.value = p.lat;
       lonInput.value = p.lon;
+      var tzEl=document.getElementById('tzInput');if(tzEl) tzEl.value = String(p.tz!=null?p.tz:estTimezone(p.lon));
       calc();
       ToolBox.showToast('已切换为 ' + p.name + '（' + p.lat + '°, ' + p.lon + '°）');
     });
@@ -485,36 +497,52 @@
 
   /* ============ 读取输入并计算 ============ */
   function readDateTime(){
-    var d = dateInput.value ? new Date(dateInput.value + 'T00:00:00') : new Date();
-    if(isNaN(d.getTime())) d = new Date();
-    var t = timeInput.value || '12:00';
-    var parts = t.split(':');
-    var localHours = (+parts[0]) + (+parts[1] || 0) / 60;
-    return { date:d, localHours:localHours };
+    if(!dateInput.value || !timeInput.value) return null;
+    var d = new Date(dateInput.value + 'T00:00:00');
+    if(isNaN(d.getTime())) return null;
+    var parts = timeInput.value.split(':');
+    var hh = +parts[0], mm = +parts[1];
+    if(!isFinite(hh) || !isFinite(mm) || hh<0 || hh>23 || mm<0 || mm>59) return null;
+    return { date:d, localHours:hh + mm/60 };
+  }
+
+  function clearSolarOutput(){
+    resultGrid.innerHTML='';sunGrid.innerHTML='';sunDetail.innerHTML='';hourlyTable.innerHTML='';
+    drawChart(null);lastResult=null;
   }
 
   function calc(){
+    var __en=((typeof TBKit!=='undefined'&&TBKit.util.isEn())||(document.documentElement.getAttribute('lang')||'').indexOf('zh')!==0);
+    if(!dateInput.value || !timeInput.value){
+      statusBox.className='tip-box tip-error';
+      statusBox.textContent=__en?'Please fill in both the date and local time; results are cleared until both are provided.':'请同时填写日期与当地时间；缺失时已清除结论，补齐后再计算。';
+      clearSolarOutput();return;
+    }
+    var dtCheck=readDateTime();
+    if(!dtCheck){
+      statusBox.className='tip-box tip-error';
+      statusBox.textContent=__en?'The date or time is invalid; please check and re-enter.':'日期或时间格式无效，请检查后重新填写。';
+      clearSolarOutput();return;
+    }
     var lat = parseFloat(latInput.value);
     var lon = parseFloat(lonInput.value);
-    if(isNaN(lat) || isNaN(lon)){
+    var tzin = parseFloat(document.getElementById('tzInput').value);
+    if(!isFinite(lat) || !isFinite(lon) || lat<-90 || lat>90 || lon<-180 || lon>180){
       statusBox.className = 'tip-box tip-error';
-      statusBox.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter valid latitude and longitude.":"请输入有效的纬度和经度。");
-      resultGrid.innerHTML='';
-      sunGrid.innerHTML='';
-      sunDetail.innerHTML='';
-      hourlyTable.innerHTML='';
-      drawChart(null);
-      lastResult = null;
-      return;
+      statusBox.textContent = __en?'Enter a valid latitude (−90° to 90°) and longitude (−180° to 180°); out-of-range coordinates are not clamped.':'请输入有效纬度（−90°～90°）与经度（−180°～180°），越界坐标不会被静默夹到边界。';
+      clearSolarOutput();return;
     }
-    lat = clamp(lat, -90, 90);
-    lon = clamp(lon, -180, 180);
+    if(!isFinite(tzin) || tzin<-12 || tzin>14){
+      statusBox.className = 'tip-box tip-error';
+      statusBox.textContent = __en?'Time zone offset must be −12 to +14 hours; click “Estimate from longitude” to fill a default.':'时区偏移需在 −12～+14 小时；可点“按经度估算”填入默认值。';
+      clearSolarOutput();return;
+    }
 
     var dt = readDateTime();
     var n = dayOfYear(dt.date);
     var dec = declination(n);
     var eot = equationOfTime(n);
-    var tz = estTimezone(lon);
+    var tz = tzin;
     var st = solarTime(dt.localHours, lon, tz, eot);
     var ha = hourAngle(st);
     var elev = elevation(lat, dec, ha);
@@ -527,7 +555,7 @@
     const __g6='📅 ' + dt.date.getFullYear() + '-' + pad2(dt.date.getMonth()+1) + '-' + pad2(dt.date.getDate())
       + '　🕘 当地时间 ' + formatHours(dt.localHours)
       + '　🌐 纬度 ' + lat.toFixed(4) + '°　经度 ' + lon.toFixed(4) + '°'
-      + '<br>估算时区 UTC' + (tz >= 0 ? '+' : '') + tz + '　太阳时 ' + formatHours(st) + '　太阳赤纬 ' + dec.toFixed(2) + '°'
+      + '<br>输入时区 UTC' + (tz >= 0 ? '+' : '') + tz + '　太阳时 ' + formatHours(st) + '　太阳赤纬 ' + dec.toFixed(2) + '°'
       + '<br>' + (aboveHorizon ? '☀️ 太阳位于地平线之上' : '🌑 太阳位于地平线之下');statusBox.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
 
     // 实时结果卡片
@@ -536,7 +564,7 @@
       + dataCard(dec.toFixed(2) + '°', '太阳赤纬 δ')
       + dataCard(ha.toFixed(2) + '°', '时角 H')
       + dataCard(formatHours(st), '太阳时')
-      + dataCard((tz >= 0 ? '+' : '') + tz + ' h', '估算时区');resultGrid.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
+      + dataCard((tz >= 0 ? '+' : '') + tz + ' h', '输入时区');resultGrid.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
 
     // 日出日落卡片
     renderSun(times, lat, dec, lon, tz, eot);

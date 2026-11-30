@@ -276,11 +276,13 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['L', 'n', 'c'],["房间尺寸 L (m)", "模式阶数 n", "声速 c (m/s)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const L=num('L'),n=num('n'),c=num('c');
+            if(!(L>0)||!(c>0)||!(n>0)||n!==Math.floor(n)||n>50){ToolBox.setResult('result','<p style="color:var(--danger)">房间尺寸与声速须为正数，阶数须为 1–50 的整数。</p>');return;}
+            const f0=c/(2*L);
             const __g2=dataGrid([
-                [(n*c/(2*L)).toFixed(2),'轴向共振频率 (Hz)'],
-                [(2*L/(n||1)).toFixed(4), '对应波长 (m)'],
-                [(c/(2*L)).toFixed(2), '基模频率 (Hz)'],
-                [(n*c/L).toFixed(2), '二次轴向频率 (Hz)']
+                [(n*f0).toFixed(2),'当前阶数轴向共振频率 f_n (Hz)'],
+                [(2*L/n).toFixed(4), '当前阶数对应波长 (m)'],
+                [f0.toFixed(2), '基模频率 f_1 (Hz)'],
+                [(c/L).toFixed(2), '二阶轴向模态频率 f_2 = c/L (Hz)']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
             try{ calcFullModes(); }catch(e){}
         }
@@ -300,14 +302,25 @@ function calcFullModes(){
   var en=false; try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(err){}
   var T={axial: en?'Axial':'轴向', tang: en?'Tangential':'切向', obl: en?'Oblique':'斜向'};
   var modes=[];
-  for(var nx=0;nx<=3;nx++)for(var ny=0;ny<=3;ny++)for(var nz=0;nz<=3;nz++){
-    if(nx+ny+nz===0) continue;
-    var f=(c/2)*Math.sqrt((nx/Lx)*(nx/Lx)+(ny/Ly)*(ny/Ly)+(nz/Lz)*(nz/Lz));
-    var ty=(nx>0&&ny>0&&nz>0)?T.obl:((nx>0&&ny>0)||(nx>0&&nz>0)||(ny>0&&nz>0))?T.tang:T.axial;
-    modes.push({f:f, ty:ty, n:[nx,ny,nz]});
+  var N=3, top=[];
+  while(N<=96){
+    modes=[];
+    for(var nx=0;nx<=N;nx++)for(var ny=0;ny<=N;ny++)for(var nz=0;nz<=N;nz++){
+      if(nx+ny+nz===0) continue;
+      var f=(c/2)*Math.sqrt((nx/Lx)*(nx/Lx)+(ny/Ly)*(ny/Ly)+(nz/Lz)*(nz/Lz));
+      var ty=(nx>0&&ny>0&&nz>0)?T.obl:((nx>0&&ny>0)||(nx>0&&nz>0)||(ny>0&&nz>0))?T.tang:T.axial;
+      modes.push({f:f, ty:ty, n:[nx,ny,nz]});
+    }
+    modes.sort(function(a,b){return a.f-b.f;});
+    top=modes.slice(0,12);
+    var cut=top[top.length-1].f;
+    var safe=true;
+    if(c/2*(N+1)/Lx<=cut)safe=false;
+    if(c/2*(N+1)/Ly<=cut)safe=false;
+    if(c/2*(N+1)/Lz<=cut)safe=false;
+    if(safe)break;
+    N*=2;
   }
-  modes.sort(function(a,b){return a.f-b.f;});
-  var top=modes.slice(0,12);
   var h='<div style="font-size:13px;line-height:1.95">';
   for(var i=0;i<top.length;i++){
     h+='<div>'+(i+1)+'. '+top[i].ty+' ('+top[i].n.join(',')+') — '+top[i].f.toFixed(2)+' Hz</div>';
@@ -358,20 +371,30 @@ function __room_axial_modeExtras(){
     function __room_axial_modeRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var L=num('L'),n=num('n'),c=num('c');
-    if (!isFinite(__room_axial_modeNum('L')) || !isFinite(__room_axial_modeNum('n')) || !isFinite(__room_axial_modeNum('c'))) return;
+    var rawL=__room_axial_modeRaw('L'), rawN=__room_axial_modeRaw('n'), rawC=__room_axial_modeRaw('c');
+    if (rawL===''||rawN===''||rawC===''||!isFinite(__room_axial_modeNum('L'))||!isFinite(__room_axial_modeNum('n'))||!isFinite(__room_axial_modeNum('c'))||L<=0||c<=0||n<=0||n!==Math.floor(n)||n>50) {
+        ['room_axial_modeTable','room_axial_modeModes','room_axial_modeChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+        return;
+    }
     var en=TBKit.util.isEn();
+    var f0=c/(2*L);
     TBKit.matrix.table('#room_axial_modeTable',{
         head: en?['Item','Value']:['项目','数值'],
-        rows: [
-            ['轴向共振频率 (Hz)', (n*c/(2*L)).toFixed(2)],
-            ['对应波长 (m)', (2*L/(n||1)).toFixed(4)],
-            ['基模频率 (Hz)', (c/(2*L)).toFixed(2)],
-            ['二次轴向频率 (Hz)', (n*c/L).toFixed(2)],
+        rows: en?[
+            ['Current-order axial resonance f_n (Hz)', (n*f0).toFixed(2)],
+            ['Wavelength at current order (m)', (2*L/n).toFixed(4)],
+            ['Fundamental mode f_1 (Hz)', f0.toFixed(2)],
+            ['Second axial mode f_2 = c/L (Hz)', (c/L).toFixed(2)],
+        ]:[
+            ['当前阶数轴向共振频率 f_n (Hz)', (n*f0).toFixed(2)],
+            ['当前阶数对应波长 (m)', (2*L/n).toFixed(4)],
+            ['基模频率 f_1 (Hz)', f0.toFixed(2)],
+            ['二阶轴向模态频率 f_2 = c/L (Hz)', (c/L).toFixed(2)],
         ]
     });
     // 前 12 阶轴向共振频率（f_n = n·c/(2L)）
     var __ramF0=c/(2*L);
-    var __ramN=Math.max(1,Math.min(50,Math.round(n)));
+    var __ramN=n;
     var __ramOct=[31.5,63,125,250,500,1000,2000,4000,8000,16000];
     function __ramOctLabel(fr){
         var best=__ramOct[0],bd=1e9;
@@ -394,7 +417,7 @@ function __room_axial_modeExtras(){
             {name: en?'Frequency (Hz)':'频率 (Hz)', data: __ramRows.map(function(r){return +r[1];})}
         ]
     });
-    TBKit.history.record({L:__room_axial_modeRaw('L'), n:__room_axial_modeRaw('n'), c:__room_axial_modeRaw('c'), result: c/(2*L)});
+    TBKit.history.record({L:__room_axial_modeRaw('L'), n:__room_axial_modeRaw('n'), c:__room_axial_modeRaw('c'), result: n*c/(2*L), f0:c/(2*L)});
     function __room_axial_modeRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#room_axial_modeHist',function(rec){ __room_axial_modeRestore(rec); calcTool(); });
 }
@@ -410,8 +433,8 @@ function __room_axial_modePresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#room_axial_modePresets',[
         {label:'默认',labelEn:'Default',values:{L:'5', n:'1', c:'343'}},
-        {label:'示例 2×',labelEn:'Example 2×',values:{L:'10', n:'2', c:'686'}},
-        {label:'示例 0.5×',labelEn:'Example 0.5×',values:{L:'2.5', n:'0.5', c:'171.5'}},
+        {label:'长房间',labelEn:'Long room',values:{L:'10', n:'1', c:'343'}},
+        {label:'小房间',labelEn:'Small room',values:{L:'2.5', n:'1', c:'343'}},
     ],function(){ calcTool(); });
 }
 var __tb_fn0 = calcTool;

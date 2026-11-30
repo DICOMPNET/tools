@@ -410,11 +410,13 @@ function setActiveBleach(level){
 function setSkin(skin){
   currentSkin=skin;
   document.querySelectorAll('.skin-btn').forEach(b=>b.classList.toggle('active',b.dataset.skin===skin));
+  calculate();
 }
 
 function setBase(level){
   currentBase=level;
   document.querySelectorAll('.base-btn').forEach(b=>b.classList.toggle('active',parseInt(b.dataset.level)===level));
+  calculate();
 }
 
 function calcQuantity(){
@@ -439,6 +441,7 @@ function calcQuantity(){
     </div>`;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('quantityDetail').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('quantityDetail').innerHTML=__h2;
 }
 
+var __lastHairColors=[],__lastHairParams=null;
 function generateRecommendation(){
   const bleach=parseInt(document.getElementById('bleachLevel').value);
   const colors=hairColorData[currentSkin];
@@ -462,6 +465,9 @@ function generateRecommendation(){
     }
   });
   html+='</div>';
+  var __visible=[];
+  colors.forEach(function(c){if(bleach>=c.bleach||c.bleach===0)__visible.push(c);});
+  __lastHairColors=__visible.slice();__lastHairParams={skin:currentSkin,base:currentBase,bleach:bleach,length:length};
 
   html+='<div class="tip-box tip-success" style="margin-top:16px;">';
   html+='<strong>💡 配色建议：</strong><br>';
@@ -481,9 +487,13 @@ function generateRecommendation(){
 }
 
 function showFade(colorName){
-  const fade=fadeProcess[colorName]||['#666','#888','#aaa','#ccc','#ddd'];
-  const weeks=['刚染','1周','2周','3周','4周+'];
+  const fade=fadeProcess[colorName];
   const el=document.getElementById('fadeTimeline');
+  if(!fade){
+    el.innerHTML='<div class="tip-box tip-warn"><strong>暂无「'+colorName+'」的褪色示意图。</strong><br>本工具未收录该发色的逐周褪色数据，不用灰色阶代替预测。实际褪色受染料、底色、漂发程度与洗护习惯影响；建议向发型师确认该色号的褪色表现。</div>';
+    return;
+  }
+  const weeks=['刚染','1周','2周','3周','4周+'];
   const __h4=fade.map((c,i)=>`<div class="fade-step">
     <div class="fade-swatch" style="background:${c};"></div>
     <div class="fade-label">${weeks[i]}</div>
@@ -493,12 +503,14 @@ function showFade(colorName){
 function calculate(){
   const bleach=parseInt(document.getElementById('bleachLevel').value);
   setActiveBleach(bleach);
+  generateRecommendation();
 }
 
 function saveResult(){
   const skinNames={cool:'冷白皮',warm:'暖黄皮',neutral:'自然肤色',dark:'健康黑皮'};
   const bleach=parseInt(document.getElementById('bleachLevel').value);
-  const colors=hairColorData[currentSkin].filter(c=>bleach>=c.bleach).slice(0,3).map(c=>c.name).join('、');
+  if(!__lastHairColors.length){ToolBox.showToast('当前参数下没有可选发色，未保存','warning');return;}
+  const colors=__lastHairColors.slice(0,3).map(c=>c.name).join('、');
   const record={
     date:new Date().toISOString().split('T')[0],
     time:new Date().toTimeString().slice(0,5),
@@ -694,12 +706,12 @@ else document.addEventListener('DOMContentLoaded', __hair_colorBoot);
   <h3 class="related-tools-title">🔗 相關工具</h3>
   <div class="related-tools-grid">
     <a href="/zh-tw/tools/beauty/recommender-cycle.html" class="related-tool-card">
-      <span class="rt-icon">🧑⚕️</span>
-      <span class="rt-info"><span class="rt-name">護理（產品/手法/週期）推薦</span><span class="rt-desc">輸入膚質與目標，按規則生成配套的護膚產品、手法步驟與護理週期建議，結果可直接複製作為日常護理方案</span></span>
+      <span class="rt-icon">🎲</span>
+      <span class="rt-info"><span class="rt-name">護理流程隨機參考（產品/手法/週期）</span><span class="rt-desc">從固定資料庫（8 條）隨機抽取護理流程，逐條展示部位、手法與週期建議，僅作隨機參考；</span></span>
     </a>
     <a href="/zh-tw/tools/beauty/recommender-face-shape.html" class="related-tool-card">
-      <span class="rt-icon">💄</span>
-      <span class="rt-info"><span class="rt-name">臉型與髮型匹配推薦系統</span><span class="rt-desc">輸入臉型特徵，推薦相匹配的髮型輪廓與修剪要點，幫助根據五官比例挑選顯臉小、更協調的髮型方案</span></span>
+      <span class="rt-icon">🎲</span>
+      <span class="rt-info"><span class="rt-name">臉型髮型隨機參考（非匹配推薦）</span><span class="rt-desc">從 7 條臉型方案中隨機抽取，列出臉型、髮型、妝容與注意事項，僅作隨機參考；</span></span>
     </a>
     <a href="/zh-tw/tools/beauty/hair-dye-ratio.html" class="related-tool-card">
       <span class="rt-icon">💄</span>

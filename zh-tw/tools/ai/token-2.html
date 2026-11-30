@@ -110,13 +110,15 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="估算 LLM API 輸入輸出 Token 費用。">Estimate API cost from input and output token counts and unit price, to budget a LLM feature before launch.</p>
         <div class="formula-box">
       <div class="formula-title">📐 計算公式 / 原理</div>
-      <div class="formula-eq">輸入費用 = 輸入 tokens / 10⁶ × 輸入單價；輸出費用 = 輸出 tokens / 10⁶ × 輸出單價；人民幣 ≈ 美元 × 匯率</div>
-      <div class="formula-desc">大模型 API 普遍按輸入與輸出分別計價，且輸出單價通常高於輸入，因此壓縮提示詞與控制生成長度都能直接省錢。換算人民幣時匯率按當期取值，另需考慮批次/緩存摺扣與最低計費粒度。 Token 數本身由文本估算時，見「Token 數量估算」與「Token 用量估算」頁（兩頁統一 1.5/4/2.5 字元每 token 口徑）；本頁只做費用換算。</div>
+      <div class="formula-eq">輸入費用 = 輸入 tokens / 10⁶ × 輸入單價；輸出費用 = 輸出 tokens / 10⁶ × 輸出單價；人民幣 ≈ 美元 × 手動匯率</div>
+      <div class="formula-desc">大模型 API 普遍按輸入與輸出分別計價，且輸出單價通常高於輸入，因此壓縮提示詞與控制生成長度都能直接省錢。換算人民幣使用下方手動匯率，頁面不接外部介面，也不會自動更新牌價；請按使用日期填寫並記錄來源。另需考慮批次/緩存摺扣與最低計費粒度。 Token 數本身由文本估算時，見「Token 數量估算」與「Token 用量估算」頁（兩頁統一 1.5/4/2.5 字元每 token 口徑）；本頁只做費用換算。</div>
     </div>
 <div class="input-row"><label for="input_tokens">輸入 Token 數</label><input type="number" id="input_tokens" value="1000" step="1" oninput="calc()" placeholder="如 1000"></div>
     <div class="input-row"><label for="output_tokens">輸出 Token 數</label><input type="number" id="output_tokens" value="500" step="1" oninput="calc()" placeholder="如 500"></div>
     <div class="input-row"><label for="input_price">輸入單價 $/1M</label><input type="number" id="input_price" value="2" step="any" oninput="calc()" placeholder="如 2"></div>
     <div class="input-row"><label for="output_price">輸出單價 $/1M</label><input type="number" id="output_price" value="6" step="any" oninput="calc()" placeholder="如 6"></div>
+    <div class="input-row"><label for="fx">USD→CNY 匯率（手動）</label><input type="number" id="fx" value="7.2" step="any" oninput="calc()" placeholder="e.g. 7.20 (use the rate for your date)"></div>
+    <div style="font-size:12px;color:var(--text-muted);margin:-4px 0 10px;">匯率來源：手動輸入（本頁不聯網）；適用日期：你填寫的當天牌價，請自行備註。</div>
     <div id="t2Presets"></div>
     <div class="toolbar">
       <button class="btn primary" onclick="calc()">計算</button>
@@ -131,8 +133,8 @@
   </div>
   <div class="card formula-box">
     <h3>📐 計算公式與說明</h3>
-    <div class="formula-eq">費用判讀（與上式互補）：單項費用=Token 數÷1,000,000×每百萬單價（USD），輸入、輸出分開計價後相加為總費用；人民幣≈總費用×7.2（頁面固定匯率常數，非即時牌價）。校驗：無強校驗，空值按 0 兜底。判據：無固定分級，單價按 $/1M tokens 口徑，token 數翻倍費用同比例翻倍。</div>
-    <p style="font-size:13px;color:var(--text-muted);margin-top:12px;">匯率按 1 USD ≈ 7.2 CNY 估算。</p>
+    <div class="formula-eq">費用判讀：單項費用=Token 數÷1,000,000×每百萬單價（USD），輸入、輸出分開計價後相加；人民幣=總費用×手動匯率。校驗：token 數為非負整數，單價 ≥0，匯率 >0，缺項不按 0。判據：無固定分級，token 數或單價翻倍費用同比例翻倍；匯率變化隻影響人民幣折算。</div>
+    <p style="font-size:13px;color:var(--text-muted);margin-top:12px;">匯率由使用者手動填寫（預設 7.2，僅作示例），不聯網、不自動更新。</p>
   </div>
 </div>
 
@@ -232,28 +234,23 @@
 
 <script>
 function calc(){
-  /* TB_EMPTY_GUARD：关键输入全部为空时不输出 0/结论 */
-  var __emptyIds=['input_tokens','output_tokens','input_price','output_price'];
-  if(__emptyIds.every(function(id){var el=document.getElementById(id);return !el||String(el.value).trim()==='';})){
-    var __rz=document.getElementById('result');
-    if(__rz)__rz.innerHTML='<p style="color:var(--text-muted);font-size:13px;">请输入参数后再计算。</p>';
-    return;
-  }
-
-  const input_tokens = +document.getElementById('input_tokens').value || 0;
-  const output_tokens = +document.getElementById('output_tokens').value || 0;
-  const input_price = +document.getElementById('input_price').value || 0;
-  const output_price = +document.getElementById('output_price').value || 0;
-  let html = '';
-  const __v0 = (input_tokens/1000000*input_price);
-  html += `<p>输入费用：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(4)}</strong> USD</p>`;
-  const __v1 = (output_tokens/1000000*output_price);
-  html += `<p>输出费用：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(4)}</strong> USD</p>`;
-  const __v2 = (input_tokens/1000000*input_price+output_tokens/1000000*output_price);
-  html += `<p>总费用：<strong style="font-size:18px;color:var(--primary);">${__v2.toFixed(4)}</strong> USD</p>`;
-  const __v3 = ((input_tokens/1000000*input_price+output_tokens/1000000*output_price)*7.2);
-  html += `<p>人民币约：<strong style="font-size:18px;color:var(--primary);">${__v3.toFixed(4)}</strong> CNY</p>`;
-  const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  function num(id){const e=document.getElementById(id);if(!e||e.value.trim()==='')return NaN;const v=Number(e.value);return Number.isFinite(v)?v:NaN;}
+  const it=num('input_tokens'),ot=num('output_tokens'),ip=num('input_price'),op=num('output_price'),fx=num('fx');
+  let err='';
+  if(!(Number.isInteger(it)&&it>=0&&Number.isInteger(ot)&&ot>=0))err='输入/输出 Token 数必须为非负整数';
+  else if(!(ip>=0&&op>=0))err='输入/输出单价必须 ≥0';
+  else if(!(fx>0))err='USD→CNY 汇率必须大于 0';
+  if(err){document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+err+'；已清除旧结果。</p>';return;}
+  const ci=it/1e6*ip, co=ot/1e6*op, tot=ci+co, cny=tot*fx;
+  let html='';
+  html+=`<p>输入费用：<strong style="font-size:18px;color:var(--primary);">${ci.toFixed(4)}</strong> USD</p>`;
+  html+=`<p>输出费用：<strong style="font-size:18px;color:var(--primary);">${co.toFixed(4)}</strong> USD</p>`;
+  html+=`<p>总费用：<strong style="font-size:18px;color:var(--primary);">${tot.toFixed(4)}</strong> USD</p>`;
+  html+=`<p>人民币约：<strong style="font-size:18px;color:var(--primary);">${cny.toFixed(4)}</strong> CNY（汇率 ${fx}，手动输入）</p>`;
+    const box=document.getElementById('result');
+  const keep=Array.prototype.slice.call(box.children).filter(function(n){return n.id && /(Chart|Table|Diff|Hist)$/.test(n.id);});
+  box.innerHTML=html;
+  keep.forEach(function(n){box.appendChild(n);});
 }
 function copyResult() {
   const txt = document.getElementById('result').innerText;
@@ -274,19 +271,20 @@ function __t2Export(){ if(typeof TBKit==='undefined')return; try{ if(!TBKit.util
 function __t2Extras(){
     if(typeof TBKit==='undefined')return;
     try{
-        var it=__t2N('input_tokens'), ot=__t2N('output_tokens'), ip=__t2N('input_price'), op=__t2N('output_price');
+        var it=__t2N('input_tokens'), ot=__t2N('output_tokens'), ip=__t2N('input_price'), op=__t2N('output_price'), fx=__t2N('fx');
+        if(!(Number.isInteger(it)&&it>=0&&Number.isInteger(ot)&&ot>=0&&ip>=0&&op>=0&&fx>0))return;
         var ci=it/1000000*ip, co=ot/1000000*op, tot=ci+co;
         TBKit.chart.pie('#t2Chart',{items:[
             {label:__t2L('input cost','输入成本'),value:ci},
             {label:__t2L('output cost','输出成本'),value:co||0.000001}
         ],height:230,title:__t2L('Cost share: input vs output','成本构成：输入 vs 输出')});
         var rows=__t2L(
-            [['input tokens (M)',(it/1e6).toFixed(6)],['output tokens (M)',(ot/1e6).toFixed(6)],['input price (USD/M)',ip.toFixed(2)],['output price (USD/M)',op.toFixed(2)],['input cost (USD)',ci.toFixed(6)],['output cost (USD)',co.toFixed(6)],['total (USD)',tot.toFixed(6)],['30 calls est. (USD)',(tot*30).toFixed(4)],['CNY approx. (×7.2)',(tot*7.2).toFixed(6)]],
-            [['输入 token (百万)',(it/1e6).toFixed(6)],['输出 token (百万)',(ot/1e6).toFixed(6)],['输入单价 (USD/百万)',ip.toFixed(2)],['输出单价 (USD/百万)',op.toFixed(2)],['输入成本 (USD)',ci.toFixed(6)],['输出成本 (USD)',co.toFixed(6)],['单次合计 (USD)',tot.toFixed(6)],['30 次同规格调用 (USD)',(tot*30).toFixed(4)],['人民币约 (×7.2, CNY)',(tot*7.2).toFixed(6)]]);
+            [['input tokens (M)',(it/1e6).toFixed(6)],['output tokens (M)',(ot/1e6).toFixed(6)],['input price (USD/M)',ip.toFixed(2)],['output price (USD/M)',op.toFixed(2)],['input cost (USD)',ci.toFixed(6)],['output cost (USD)',co.toFixed(6)],['total (USD)',tot.toFixed(6)],['30 calls est. (USD)',(tot*30).toFixed(4)],['CNY approx. (manual fx)',(tot*fx).toFixed(6)]],
+            [['输入 token (百万)',(it/1e6).toFixed(6)],['输出 token (百万)',(ot/1e6).toFixed(6)],['输入单价 (USD/百万)',ip.toFixed(2)],['输出单价 (USD/百万)',op.toFixed(2)],['输入成本 (USD)',ci.toFixed(6)],['输出成本 (USD)',co.toFixed(6)],['单次合计 (USD)',tot.toFixed(6)],['30 次同规格调用 (USD)',(tot*30).toFixed(4)],['人民币约 (手动汇率, CNY)',(tot*fx).toFixed(6)]]);
         TBKit.matrix.table('#t2Table',{head:__t2L(['Metric','Value'],['指标',((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Value":"数值")]),rows:rows});
-        TBKit.history.record({total:Number(tot.toFixed(6)),input_tokens:it,output_tokens:ot,input_price:ip,output_price:op}, 800);
+        TBKit.history.record({total:Number(tot.toFixed(6)),input_tokens:it,output_tokens:ot,input_price:ip,output_price:op,fx:fx}, 800);
         TBKit.util.diffBox('#t2Diff',['total']);
-        TBKit.history.mount('#t2Hist',function(v){ if(v.total!=null){document.getElementById('input_tokens').value=v.input_tokens;document.getElementById('output_tokens').value=v.output_tokens;document.getElementById('input_price').value=v.input_price;document.getElementById('output_price').value=v.output_price;} calc(); });
+        TBKit.history.mount('#t2Hist',function(v){ if(v.total!=null){document.getElementById('input_tokens').value=v.input_tokens;document.getElementById('output_tokens').value=v.output_tokens;document.getElementById('input_price').value=v.input_price;document.getElementById('output_price').value=v.output_price;document.getElementById('fx').value=v.fx;} calc(); });
     }catch(e){}
 }
 function __t2Presets(){

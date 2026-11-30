@@ -112,10 +112,11 @@
 </div>
 
 <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">酒店服務質量檢查評估（6維度，每項1-5分）</p>
-<div class="input-row"><div><label for="q1">1. 前臺服務</label><select id="q1" onchange="calc()" style="font-size:16px;"><option value="5">優秀 (5分)</option><option value="4">良好 (4分)</option><option value="3">一般 (3分)</option><option value="2">較差 (2分)</option><option value="1">差 (1分)</option></select></div><div><label for="q2">2. 客房清潔度</label><select id="q2" onchange="calc()" style="font-size:16px;"><option value="5">優秀 (5分)</option><option value="4">良好 (4分)</option><option value="3">一般 (3分)</option><option value="2">較差 (2分)</option><option value="1">差 (1分)</option></select></div></div>
-<div class="input-row"><div><label for="q3">3. 設施完好度</label><select id="q3" onchange="calc()" style="font-size:16px;"><option value="5">完好 (5分)</option><option value="4">較好 (4分)</option><option value="3">一般 (3分)</option><option value="2">有損壞 (2分)</option><option value="1">嚴重損壞 (1分)</option></select></div><div><label for="q4">4. 餐飲服務</label><select id="q4" onchange="calc()" style="font-size:16px;"><option value="5">優秀 (5分)</option><option value="4">良好 (4分)</option><option value="3">一般 (3分)</option><option value="2">較差 (2分)</option><option value="1">差 (1分)</option></select></div></div>
-<div class="input-row"><div><label for="q5">5. 安全管理</label><select id="q5" onchange="calc()" style="font-size:16px;"><option value="5">完善 (5分)</option><option value="4">較好 (4分)</option><option value="3">一般 (3分)</option><option value="2">不足 (2分)</option><option value="1">缺失 (1分)</option></select></div><div><label for="q6">6. 客戶滿意度</label><select id="q6" onchange="calc()" style="font-size:16px;"><option value="5">非常滿意 (5分)</option><option value="4">滿意 (4分)</option><option value="3">一般 (3分)</option><option value="2">不滿意 (2分)</option><option value="1">很不滿意 (1分)</option></select></div></div>
+<div class="input-row"><div><label for="q1">1. 前臺服務</label><select id="q1" onchange="calc()" style="font-size:16px;"><option value="">未評估</option><option value="5">優秀 (5分)</option><option value="4">良好 (4分)</option><option value="3">一般 (3分)</option><option value="2">較差 (2分)</option><option value="1">差 (1分)</option></select></div><div><label for="q2">2. 客房清潔度</label><select id="q2" onchange="calc()" style="font-size:16px;"><option value="">未評估</option><option value="5">優秀 (5分)</option><option value="4">良好 (4分)</option><option value="3">一般 (3分)</option><option value="2">較差 (2分)</option><option value="1">差 (1分)</option></select></div></div>
+<div class="input-row"><div><label for="q3">3. 設施完好度</label><select id="q3" onchange="calc()" style="font-size:16px;"><option value="">未評估</option><option value="5">完好 (5分)</option><option value="4">較好 (4分)</option><option value="3">一般 (3分)</option><option value="2">有損壞 (2分)</option><option value="1">嚴重損壞 (1分)</option></select></div><div><label for="q4">4. 餐飲服務</label><select id="q4" onchange="calc()" style="font-size:16px;"><option value="">未評估</option><option value="5">優秀 (5分)</option><option value="4">良好 (4分)</option><option value="3">一般 (3分)</option><option value="2">較差 (2分)</option><option value="1">差 (1分)</option></select></div></div>
+<div class="input-row"><div><label for="q5">5. 安全管理</label><select id="q5" onchange="calc()" style="font-size:16px;"><option value="">未評估</option><option value="5">完善 (5分)</option><option value="4">較好 (4分)</option><option value="3">一般 (3分)</option><option value="2">不足 (2分)</option><option value="1">缺失 (1分)</option></select></div><div><label for="q6">6. 客戶滿意度</label><select id="q6" onchange="calc()" style="font-size:16px;"><option value="">未評估</option><option value="5">非常滿意 (5分)</option><option value="4">滿意 (4分)</option><option value="3">一般 (3分)</option><option value="2">不滿意 (2分)</option><option value="1">很不滿意 (1分)</option></select></div></div>
 <div class="toolbar"><div id="checker_assessorPresets"></div><button type="button" class="btn primary" onclick="calc()">評估質量</button><button class="btn" type="button" onclick="__checker_assessorExport()">匯出明細 CSV</button><button type="button" class="btn" onclick="ToolBox.copyFromElement('res','tool.copy_ok')">複製結果</button></div>
+<div style="margin:8px 0;"><button type="button" class="btn btn-secondary" onclick="fillExample()" style="font-size:13px;"><span data-zh="示例：全部 5 分">Example: all 5</span></button></div>
 <div class="result-box" id="res"></div>
 <div id="resRefBar" style="margin-top:12px"></div> <div id="checker_assessorTable"></div> <div id="checker_assessorDiff"></div> <div id="checker_assessorChart"></div> <div id="checker_assessorHist"></div>
   </div>
@@ -195,23 +196,33 @@
 function __tbEn(){try{return !!(window.I18n&&I18n.isEnglish&&I18n.isEnglish());}catch(e){return false;}}
 function __tbSt(zh,en){return __tbEn()?en:zh;}
 function calc(){
+  var __miss=0;for(var __i=1;__i<=6;__i++){if(document.getElementById('q'+__i).value==='')__miss++;}
+  if(__miss){
+    var __en=__tbEn(),__cnt=6-__miss;
+    document.getElementById('res').innerHTML='<p style="color:var(--text-muted)">'+(__en?'Complete all items to see the overall rating. Assessed '+__cnt+'/6.':'请完成全部项目后再查看总体评级。已评估 '+__cnt+'/6。')+'</p>';
+    var __rf=document.getElementById('resRefBar');if(__rf)__rf.innerHTML='';
+    return;
+  }
   var total=0;var items=['前台服务','客房清洁度','设施完好度','餐饮服务','安全管理','客户满意度'];
+  var OPTS=[['','差','较差','一般','良好','优秀'],['','差','较差','一般','良好','优秀'],['','严重损坏','有损坏','一般','较好','完好'],['','差','较差','一般','良好','优秀'],['','缺失','不足','一般','较好','完善'],['','很不满意','不满意','一般','满意','非常满意']];
+  var EN=['Front desk service','Room cleanliness','Facility condition','Dining service','Safety management','Guest satisfaction'];
   for(var i=1;i<=6;i++){total+=+document.getElementById('q'+i).value;}
   var avg=total/6;var status,color,tip,advice;
-  if(avg>=4.5){status='服务质量优秀';color='var(--success)';tip='success';advice='服务质量优秀，建议保持标准，可作为标杆推广。';}
-  else if(avg>=3.5){status='服务质量良好';color='var(--success)';tip='success';advice='服务质量良好，建议优化薄弱环节。';}
-  else if(avg>=2.5){status='服务质量一般';color='var(--warning)';tip='warn';advice='服务质量一般，需制定提升计划，加强培训和检查。';}
-  else{status='服务质量差';color='var(--danger)';tip='error';advice='服务质量差，需立即整改，限期复查。';}
+  if(avg>=4.5){status=__tbSt('服务质量优秀','Excellent service quality');color='var(--success)';tip='success';advice=__tbSt('服务质量优秀，建议保持标准，可作为标杆推广。','Excellent service quality: maintain the standard and share it as a benchmark.');}
+  else if(avg>=3.5){status=__tbSt('服务质量良好','Good service quality');color='var(--success)';tip='success';advice=__tbSt('服务质量良好，建议优化薄弱环节。','Good service quality: improve the weaker areas.');}
+  else if(avg>=2.5){status=__tbSt('服务质量一般','Fair service quality');color='var(--warning)';tip='warn';advice=__tbSt('服务质量一般，需制定提升计划，加强培训和检查。','Fair service quality: create an improvement plan and strengthen training and inspections.');}
+  else{status=__tbSt('服务质量差','Poor service quality');color='var(--danger)';tip='error';advice=__tbSt('服务质量差，需立即整改，限期复查。','Poor service quality: rectify immediately and re-audit within a deadline.');}
   var rows=[];var weak=[];
-  for(var i=0;i<6;i++){var v=+document.getElementById('q'+(i+1)).value;rows.push([items[i],document.getElementById('q'+(i+1)).selectedOptions[0].text,v<=2?__tbSt('⚠ 需改进','⚠ Needs improvement'):__tbSt('✓ 达标','✓ Meets standard')]);if(v<=2)weak.push(items[i]);}
-  var h='<p>服务质量总分：<strong style="font-size:28px;color:'+color+';">'+total+'</strong> / 30 <span style="font-size:14px;color:var(--text-muted);">（均值'+avg.toFixed(2)+'）</span></p>';
-  h+='<p>质量等级：<span class="grade-tag" style="background:'+color+'20;color:'+color+';">'+status+'</span></p>';
-  h+=ToolBox.createTable(['检查项','评分','状态'],rows);
+  for(var i=0;i<6;i++){var v=+document.getElementById('q'+(i+1)).value;var score=__tbSt(OPTS[i][v], ['','Poor','Below average','Fair','Good','Excellent'][v]);rows.push([__tbSt(items[i],EN[i]),score,v<=2?__tbSt('⚠ 需改进','⚠ Needs improvement'):__tbSt('✓ 达标','✓ Meets standard')]);if(v<=2)weak.push(__tbSt(items[i],EN[i]));}
+  var h='<p>'+__tbSt('服务质量总分：','Service quality total: ')+'<strong style="font-size:28px;color:'+color+';">'+total+'</strong> / 30 <span style="font-size:14px;color:var(--text-muted);">'+__tbSt('（均值','(mean ')+avg.toFixed(2)+'）</span></p>';
+  h+='<p>'+__tbSt('质量等级：','Quality grade: ')+'<span class="grade-tag" style="background:'+color+'20;color:'+color+';">'+status+'</span></p>';
+  h+=ToolBox.createTable([__tbSt('检查项','Inspection item'),__tbSt('评分','Score'),__tbSt('状态','Status')],rows);
   h+='<div class="tip-box tip-'+tip+'">'+advice+'</div>';
-  if(weak.length)h+='<div class="info-box"><strong>重点提升项：</strong>'+weak.join('、')+'</div>';
-  const __g1=h;try{ if(typeof avg==='number'&&isFinite(avg)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:avg,unit:'',bands:[{"lo":4.5,"hi":null,"label":{"zh":"服务质量优秀","en":"Excellent service quality"},"color":"var(--success)"},{"lo":3.5,"hi":4.5,"label":{"zh":"服务质量良好","en":"Good service quality"},"color":"var(--success)"},{"lo":2.5,"hi":3.5,"label":{"zh":"服务质量一般","en":"Fair service quality"},"color":"var(--warning)"},{"lo":null,"hi":2.5,"label":{"zh":"服务质量差","en":"Poor service quality"},"color":"var(--danger)"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
-  document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  if(weak.length)h+='<div class="info-box"><strong>'+__tbSt('重点提升项：','Priority improvements: ')+'</strong>'+weak.join(__tbSt('、',', '))+'</div>';
+  document.getElementById('res').innerHTML=h;
+  try{ if(typeof avg==='number'&&isFinite(avg)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:avg,unit:'',bands:[{"lo":4.5,"hi":null,"label":{"zh":"服务质量优秀","en":"Excellent service quality"},"color":"var(--success)"},{"lo":3.5,"hi":4.5,"label":{"zh":"服务质量良好","en":"Good service quality"},"color":"var(--success)"},{"lo":2.5,"hi":3.5,"label":{"zh":"服务质量一般","en":"Fair service quality"},"color":"var(--warning)"},{"lo":null,"hi":2.5,"label":{"zh":"服务质量差","en":"Poor service quality"},"color":"var(--danger)"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
 }
+function fillExample(){for(var __i=1;__i<=6;__i++)document.getElementById('q'+__i).value='5';calc();}
 calc();
 </script>
 
@@ -227,11 +238,11 @@ calc();
   <div class="related-tools-grid">
     <a href="/zh-tw/tools/hotel/currency-exchange.html" class="related-tool-card">
       <span class="rt-icon">💱</span>
-      <span class="rt-info"><span class="rt-name">外幣兌換</span><span class="rt-desc">手動輸入銀行或外匯平臺提供的即時匯率後，在任意兩種貨幣間雙向換算金額並生成速查表，適合出境旅遊、海淘…</span></span>
+      <span class="rt-info"><span class="rt-name">外幣兌換</span><span class="rt-desc">輸入金額、手續費率與手動匯率，可按“到手淨額”或“應付總額”兩種口徑雙向換算，並生成金額速查表；</span></span>
     </a>
     <a href="/zh-tw/tools/hotel/itinerary-planner.html" class="related-tool-card">
       <span class="rt-icon">📏</span>
-      <span class="rt-info"><span class="rt-name">行程時間分配</span><span class="rt-desc">輸入旅行總天數、每日有效遊玩時長及各景點優先順序，按權重分配遊覽時間並自動保留休息與用餐緩衝，生成兼顧…</span></span>
+      <span class="rt-info"><span class="rt-name">行程時間分配</span><span class="rt-desc">按優先順序把扣除 15% 緩衝後的可遊玩時間分配到各景點，先保證每個景點最低時長，再按權重分配剩餘時間…</span></span>
     </a>
     <a href="/zh-tw/tools/hotel/occupancy-revpar.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
@@ -239,15 +250,15 @@ calc();
     </a>
     <a href="/zh-tw/tools/hotel/tip-calculator.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
-      <span class="rt-info"><span class="rt-name">小費計算</span><span class="rt-desc">輸入消費金額與小費比例（或按服務檔次預設），計算小費金額、含小費總額及多人分攤後的人均費用，支援不同…</span></span>
+      <span class="rt-info"><span class="rt-name">小費計算</span><span class="rt-desc">按賬單模式計算小費、稅費、總額與人均分攤，並按幣種精度顯示（JPY 0 位、KWD 3 位）；</span></span>
     </a>
     <a href="/zh-tw/tools/hotel/assessor-62.html" class="related-tool-card">
       <span class="rt-icon">📋</span>
-      <span class="rt-info"><span class="rt-name">加盟（標準/支援/評估）體系</span><span class="rt-desc">酒店加盟（標準/支援/評估）體系工具。</span></span>
+      <span class="rt-info"><span class="rt-name">加盟（標準/支援/評估）體系自評</span><span class="rt-desc">從 5 個維度做自評彙總，並單列自評偏低項、加盟費/合同期限是否填寫、關鍵資料核驗比例等待核驗風險；</span></span>
     </a>
     <a href="/zh-tw/tools/hotel/luggage-weight.html" class="related-tool-card">
       <span class="rt-icon">⚖️</span>
-      <span class="rt-info"><span class="rt-name">行李重量建議</span><span class="rt-desc">根據旅行天數、出行型別（商務/休閒/戶外）、性別與交通方式，推薦隨身與托執行李的總重量區間，並附常見…</span></span>
+      <span class="rt-info"><span class="rt-name">行李重量建議</span><span class="rt-desc">按旅行天數與可調整的衣物、日用品、裝置、箱體重量估算打包總重量；</span></span>
     </a>
   </div>
 </div>

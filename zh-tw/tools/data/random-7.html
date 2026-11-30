@@ -63,7 +63,7 @@
 
 <script src="../../../js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"支援哪些格式？","acceptedAnswer":{"@type":"Answer","text":"可按頁面選項切換常見日期格式；具體以頁面為準，均本地生成。"}},{"@type":"Question","name":"含端點嗎？","acceptedAnswer":{"@type":"Answer","text":"按頁面採用的含端規則處理；結論以頁面說明為準，建議抽樣後核對邊界。"}},{"@type":"Question","name":"會記錄嗎？","acceptedAnswer":{"@type":"Answer","text":"僅本地生成不上傳，關閉即不留存。"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"終點日期能生成嗎？","acceptedAnswer":{"@type":"Answer","text":"能。按日曆日閉區間抽樣，起始日和結束日都包含；起止同一天時只會生成該日。"}},{"@type":"Question","name":"跨夏令時會偏移嗎？","acceptedAnswer":{"@type":"Answer","text":"不會。抽樣與格式化都按 UTC 年月日計算，不隨本地時區或夏令時改變日期。"}},{"@type":"Question","name":"終止早於起始怎麼辦？","acceptedAnswer":{"@type":"Answer","text":"會提示終止日期不能早於起始日期，不生成結果；無效日期（如 2026-02-30）也會報錯。"}}]}</script>
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
 <!-- TOOLBOX-HREFLANG -->
@@ -103,11 +103,20 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="指定範圍">Random Date</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理與說明</div>
-      <div class="formula-eq">隨機日期在起止範圍內取值：隨機時間戳 = 起始時間戳 + random() ×（結束時間戳 − 起始時間戳），再按目標格式輸出；可限定僅工作日（跳過週六週日）、僅某月或某年；跨閏年時 2 月天數按格里高利曆規則自動校正為 29 天或 28 天。</div>
+      <div class="formula-eq">隨機日期按日曆日在閉區間均勻抽樣：先取起止日期的 UTC 日序號，隨機整數日 = 起始日序號 + randInt(0, 終止日序號 − 起始日序號)，起止日期本身都包含；用 UTC 日序號避免本地時區夏令時造成偏差，再按所選格式輸出。</div>
 
 </div>
 
-<div class="input-row"><div><label for="cnt">生成數量</label><input type="number" id="cnt" value="5" min="1" max="50" oninput="gen()" placeholder="如 5（1–50）"></div></div>
+<div class="input-row">
+  <div><label for="startDate">起始日期</label><input type="date" id="startDate" value="2020-01-01" onchange="gen()"></div>
+  <div><label for="endDate">終止日期</label><input type="date" id="endDate" value="2030-12-31" onchange="gen()"></div>
+</div>
+<div class="input-row">
+  <div><label for="fmt">日期格式</label><select id="fmt" onchange="gen()">
+    <option value="iso">YYYY-MM-DD</option><option value="slash">YYYY/MM/DD</option><option value="cn">YYYY年MM月DD日</option><option value="us">MM/DD/YYYY</option><option value="compact">YYYYMMDD</option>
+  </select></div>
+  <div><label for="cnt">生成數量（1–50）</label><input type="number" id="cnt" value="5" min="1" max="50" oninput="gen()" placeholder="如 5（1–50）"></div>
+</div>
 <div class="toolbar"><div id="random_7Presets"></div><button type="button" class="btn primary" onclick="gen()">生成</button><button class="btn" type="button" onclick="__random_7Export()">匯出明細 CSV</button><button type="button" class="btn" onclick="copyRes()">複製</button></div>
 <div class="result-box" id="res"></div> <div id="random_7Table"></div> <div id="random_7Diff"></div> <div id="random_7Chart"></div> <div id="random_7Hist"></div>
   </div>
@@ -135,15 +144,15 @@
 <h3>💡 常見使用場景</h3>
 <ul class="dd-list">
 <li>測試填充：給日期欄位造隨機樣本，驗證範圍校驗與排序。</li>
+<li>邊界核對：起止同一天只生成該日，相鄰兩天兩端都能被抽到。</li>
 <li>排期模擬：在專案區間隨機取若干日期，做甘特或里程碑草擬。</li>
-<li>演示樣例：快速造一段時間用於頁面佔位展示。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">生成 2026 年內隨機日</div><div class="dd-ex-body">設起 2026-01-01、止 2026-12-31，工具輸出如「2026-07-14」，可切 YYYY/MM/DD 等格式複製進表單。</div></div>
+<div class="dd-example"><div class="dd-ex-title">生成 2026 年內隨機日</div><div class="dd-ex-body">設起 2026-01-01、止 2026-12-31，工具輸出如「2026-07-14」；切到斜槓格式則輸出「2026/07/14」，日期本身不變。</div></div>
 <h3>❓ 常見問題（FAQ）</h3>
 <dl class="dd-faq">
-<dt>支援哪些格式？</dt><dd>可按頁面選項切換常見日期格式；具體以頁面為準，均本地生成。</dd>
-<dt>含端點嗎？</dt><dd>按頁面採用的含端規則處理；結論以頁面說明為準，建議抽樣後核對邊界。</dd>
-<dt>會記錄嗎？</dt><dd>僅本地生成不上傳，關閉即不留存。</dd>
+<dt>終點日期能生成嗎？</dt><dd>能。按日曆日閉區間抽樣，起始日和結束日都包含；起止同一天時只會生成該日。</dd>
+<dt>跨夏令時會偏移嗎？</dt><dd>不會。抽樣與格式化都按 UTC 年月日計算，不隨本地時區或夏令時改變日期。</dd>
+<dt>終止早於起始怎麼辦？</dt><dd>會提示終止日期不能早於起始日期，不生成結果；無效日期（如 2026-02-30）也會報錯。</dd>
 </dl>
 </div>
 </section>
@@ -186,20 +195,40 @@
 </div>
 <script>
 function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
-function formatDate(d) {
-  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+function parseDay(s) {
+  s = String(s || '').trim();
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return NaN;
+  const y = +m[1], mo = +m[2], da = +m[3];
+  const dt = new Date(Date.UTC(y, mo - 1, da));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== da) return NaN;
+  return Date.UTC(y, mo - 1, da);
+}
+function formatDate(d, fmt) {
+  if(!d||typeof d.getUTCFullYear!=='function') return '—';
+  const y = d.getUTCFullYear(), mo = d.getUTCMonth() + 1, da = d.getUTCDate();
+  const yy = String(y), mm = String(mo).padStart(2, '0'), dd = String(da).padStart(2, '0');
+  if (fmt === 'slash') return yy + '/' + mm + '/' + dd;
+  if (fmt === 'cn') return yy + '年' + mm + '月' + dd + '日';
+  if (fmt === 'us') return mm + '/' + dd + '/' + yy;
+  if (fmt === 'compact') return yy + mm + dd;
+  return yy + '-' + mm + '-' + dd;
 }
 function gen() {
   const __rawN=String(document.getElementById('cnt').value).trim(); const __cnt=__rawN===''?NaN:Number(__rawN);
   if(!Number.isInteger(__cnt)||__cnt<1||__cnt>50){document.getElementById('res').innerHTML='<p style="color:var(--danger)">生成数量必须是 1–50 的整数；空值、0、小数、负数和超限值都不会被替换成默认值。</p>';return;}
+  const startDay = parseDay(document.getElementById('startDate').value);
+  const endDay = parseDay(document.getElementById('endDate').value);
+  if (!isFinite(startDay) || !isFinite(endDay)) { document.getElementById('res').innerHTML='<p style="color:var(--danger)">请填写有效的起始与终止日期（YYYY-MM-DD）。</p>'; return; }
+  if (endDay < startDay) { document.getElementById('res').innerHTML='<p style="color:var(--danger)">终止日期不能早于起始日期。</p>'; return; }
   const n = __cnt;
-  const start = new Date(2020, 0, 1);
-  const end = new Date(2030, 11, 31);
-  const range = end.getTime() - start.getTime();
-  let h = '<p style="margin-bottom:8px;">生成结果（随机日期，范围 2020-01-01 至 2030-12-31）：</p>';
+  const totalDays = Math.round((endDay - startDay) / 86400000) + 1;
+  const fmt = document.getElementById('fmt').value;
+  const startTxt = formatDate(new Date(startDay), 'iso'), endTxt = formatDate(new Date(endDay), 'iso');
+  let h = '<p style="margin-bottom:8px;">生成结果（闭区间 ' + startTxt + ' 至 ' + endTxt + '，含起止日期；格式 ' + fmt + '）：</p>';
   for (let i = 0; i < n; i++) {
-    const d = new Date(start.getTime() + Math.random() * range);
-    h += `<p style="padding:4px 0;">${i + 1}. <strong>${formatDate(d)}</strong></p>`;
+    const d = new Date(startDay + randInt(0, totalDays - 1) * 86400000);
+    h += `<p style="padding:4px 0;">${i + 1}. <strong>${formatDate(d, fmt)}</strong></p>`;
   }
   const __h0=h;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('res').innerHTML=__h0;
 }

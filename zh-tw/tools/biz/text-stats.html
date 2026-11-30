@@ -113,8 +113,8 @@
   <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
     <h2 data-zh="📊 文本統計工具">📊 Text Statistics Tool</h2>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理與說明</div> <div class="formula-eq">文本統計與閱讀估算<br>中文字數 = [\u4e00-\u9fff] 漢字匹配數；英文單詞 = [a-zA-Z]+ 連續字母串數<br>句子數 = [。！？!?] 與英文句末 . ! ? 匹配數；段落數 = 空行(\n\s*\n) 分割數<br>位元組數 = UTF-8 編碼 Blob 大小；空白字元 = 總字元 − 不含空格字元<br>閱讀時間 = max(⌈中文字數÷400⌉, ⌈英文詞÷200⌉, 1) 分鐘<br>朗讀時間 = ⌈(中文字數 + 英文詞) ÷ 250⌉ 分鐘<br>平均句長 = 詞數 ÷ 句子數；難度：&gt;25 詞/句 困難｜&gt;15 中等｜≤15 簡單</div>
-  <p class="formula-desc" data-zh="本文本工具基於標準字元編碼與文本處理規則，純前端執行，程式碼不離開瀏覽器。 工具名稱：文本統計 - 商業辦公領域的線上工具。">Count characters, words, lines, word frequency and readability metrics with separate Chinese and English counts for drafting, length-limit checks and content review.</p>
+  <div class="formula-title">📐 工作原理與說明</div> <div class="formula-eq">文本統計與閱讀估算<br>中文字數 = Unicode Han 指令碼屬性匹配數（含擴充套件區漢字）；英文單詞 = [a-zA-Z]+ 連續字母串數<br>句子數 = [。！？!?] 與英文句末 . ! ? 匹配數；段落數 = 空行(\n\s*\n) 分割數<br>位元組數 = UTF-8 編碼 Blob 大小；空白字元 = 總字元 − 不含空格字元<br>閱讀時間 = max(⌈中文字數÷400⌉, ⌈英文詞÷200⌉, 1) 分鐘<br>朗讀時間 = ⌈(中文字數 + 英文詞) ÷ 250⌉ 分鐘<br>平均句長 = 詞數 ÷ 句子數；難度：&gt;25 詞/句 困難｜&gt;15 中等｜≤15 簡單</div>
+  <p class="formula-desc" data-zh="字元數按 Unicode 字素簇統計，emoji 與組合音標算 1 個；中文字數按 Unicode Han 指令碼屬性統計，覆蓋擴充套件 A/B 等區漢字，與 Word「中文字元」口徑接近。純前端執行，程式碼不離開瀏覽器。 工具名稱：文本統計 - 商業辦公領域的線上工具。">Count characters, words, lines, word frequency and readability metrics with separate Chinese and English counts for drafting, length-limit checks and content review.</p>
 </div>
 
     <label for="input">輸入文本</label>
@@ -243,6 +243,10 @@ function toggleToolTheme(){
 
 const input = document.getElementById('input');
 
+function __graphemes(s){
+  try{ return Array.from(new Intl.Segmenter('zh',{granularity:'grapheme'}).segment(s),function(x){return x.segment;}); }
+  catch(e){ return Array.from(s); }
+}
 function analyze(){
   const text = input.value;
   if(!text){
@@ -250,9 +254,10 @@ function analyze(){
     const __h1='';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('detailList').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('detailList').innerHTML=__h1;
     return;
   }
-  const chars = text.length;
-  const charsNoSpace = text.replace(/\s/g,'').length;
-  const chineseChars = (text.match(/[\u4e00-\u9fff]/g)||[]).length;
+  const __clusters = __graphemes(text);
+  const chars = __clusters.length;
+  const charsNoSpace = __clusters.filter(c => !/\s/.test(c)).length;
+  const chineseChars = (text.match(/\p{Script=Han}/gu)||[]).length;
   const chinesePunc = (text.match(/[，。！？；：、""''（）【】《》]/g)||[]).length;
   const englishWords = (text.match(/[a-zA-Z]+/g)||[]).length;
   const digits = (text.match(/[0-9]/g)||[]).length;
@@ -273,7 +278,7 @@ function analyze(){
   const speakTime = Math.ceil((chineseChars + englishWords) / 250);
 
   const stats = [
-    {num: chars, lbl: '总字符数'},
+    {num: chars, lbl: '总字符数（字素簇）'},
     {num: charsNoSpace, lbl: '不含空格'},
     {num: chineseChars, lbl: '中文字数'},
     {num: englishWords, lbl: '英文单词'},

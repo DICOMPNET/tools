@@ -65,7 +65,7 @@
 
 <script src="../../../js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"弦長和弧長有什麼區別？","acceptedAnswer":{"@type":"Answer","text":"弦是連線圓弧兩端點的直線段（最短距離），弧是沿圓周的曲線段；同一圓心角下弧長 ≥ 弦長，僅當 θ→0 時二者趨近。本工具給弦長，弧長請用弧長計算器。"}},{"@type":"Question","name":"為什麼限制 θ≤180°？","acceptedAnswer":{"@type":"Answer","text":"sin(θ/2) 在 θ>180° 時仍單調，但幾何上“弦”通常指劣弧所對弦；若輸入 >180° 會給出優弧所對的長弦，可能不符合你的設計意圖，故建議 0~180° 區間使用。"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"弦長和弧長有什麼區別？","acceptedAnswer":{"@type":"Answer","text":"弦是連線圓弧兩端點的直線段（最短距離），弧是沿圓周的曲線段；同一圓心角下弧長 ≥ 弦長，僅當 θ→0 時二者趨近。本工具給弦長，弧長請用弧長計算器。"}},{"@type":"Question","name":"θ>180° 時弦長怎麼算？","acceptedAnswer":{"@type":"Answer","text":"弦長只由 sin(θ/2) 決定，θ 與 360°−θ 對應同一條弦，例如 270° 與 90° 的弦長相同；180° 時達到直徑 2r。θ>180° 只是弧長與弓形按優弧口徑計算，並不會得到更長的“長弦”。本頁允許 0–360°，並明確標註劣弧/優弧。"}}]}</script>
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
 <!-- TOOLBOX-HREFLANG -->
@@ -217,8 +217,9 @@ function calcTool(){
             const __g1=dataGrid([
                 [c.toFixed(4), '弦长 c (m)'],
                 [(c / 2).toFixed(4), '半弦长 (m)'],
-                [(r*th).toFixed(4), '对应弧长 (m)'],
-                [(r-r*Math.cos(th/2)).toFixed(4), '矢高 (m)']
+                [Math.abs(360-deg).toFixed(4), '同弦互补角 360−θ (°)'],
+                [(r*th).toFixed(4), deg<=180?'对应弧长（劣弧）':'对应弧长（优弧）'],
+                [(r-r*Math.cos(th/2)).toFixed(4), deg<=180?'矢高（劣弧弓形）':'矢高（按给定优弧）']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('r').value = '10';
@@ -240,8 +241,9 @@ function __chord_lengthExtras(){
         rows: [
             ['弦长 c (m)', c.toFixed(4)],
             ['半弦长 (m)', (c / 2).toFixed(4)],
-            ['对应弧长 (m)', (r*th).toFixed(4)],
-            ['矢高 (m)', (r-r*Math.cos(th/2)).toFixed(4)],
+            ['同弦互补角 360−θ (°)', Math.abs(360-deg).toFixed(4)],
+            [deg<=180?'对应弧长（劣弧）':'对应弧长（优弧）', (r*th).toFixed(4)],
+            [deg<=180?'矢高（劣弧弓形）':'矢高（按给定优弧）', (r-r*Math.cos(th/2)).toFixed(4)],
         ]
     });
     TBKit.history.record({r:__chord_lengthRaw('r'), deg:__chord_lengthRaw('deg'), th:th});
@@ -298,12 +300,12 @@ else document.addEventListener('DOMContentLoaded', __chord_lengthBoot);
 <li>齒輪/輪系：節圓弦長與齒距校核</li>
 <li>建築放樣：拱跨、弦杆長度的快速換算</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">演算法：弦長 c = 2r·sin(θ/2)（θ 為弧度），半弦長 = c/2。θ=180° 時 c=2r 即直徑；0≤deg≤180° 時弦位於半圓內。要求 r≥0、0≤deg≤360°；空白不等於 0，本頁按給定圓心角計算。</div></div>
+<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">演算法：弦長 c = 2r·sin(θ/2)（θ 為弧度），半弦長 = c/2。θ=180° 時 c=2r 即直徑；θ 與 360°−θ 對應同一條弦。要求 r≥0、0≤deg≤360°；空白不等於 0。θ≤180° 的弧長為劣弧，θ&gt;180° 的弧長為優弧，矢高按給定圓心角的弓形計算。</div></div>
 <div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">例：r=10m、θ=90° → c=2×10×sin(45°)=20×0.7071=14.1421m、半弦=7.0711m。若 θ=60° → c=2×10×sin(30°)=10.0000m（即半徑為 10 時 60° 圓心角對應的等邊<a class="term-link" href="/zh-tw/tools/it/triangle-calculator.html">三角形</a>邊長）。</div></div>
 <h3>❓ 常見問題（FAQ）</h3>
 <dl class="dd-faq">
 <dt>弦長和弧長有什麼區別？</dt><dd>弦是連線圓弧兩端點的直線段（最短距離），弧是沿圓周的曲線段；同一圓心角下弧長 ≥ 弦長，僅當 θ→0 時二者趨近。本工具給弦長，弧長請用<a class="term-link" href="/zh-tw/tools/geometry/arc-length.html">弧長計算器</a>。</dd>
-<dt>為什麼限制 θ≤180°？</dt><dd>sin(θ/2) 在 θ&gt;180° 時仍單調，但幾何上“弦”通常指劣弧所對弦；若輸入 &gt;180° 會給出優弧所對的長弦，可能不符合你的設計意圖，故建議 0~180° 區間使用。</dd>
+<dt>θ&gt;180° 時弦長怎麼算？</dt><dd>弦長只由 sin(θ/2) 決定，θ 與 360°−θ 對應同一條弦，例如 270° 與 90° 的弦長相同；180° 時達到直徑 2r。θ&gt;180° 只是弧長與弓形按優弧口徑計算，並不會得到更長的“長弦”。本頁允許 0–360°，並明確標註劣弧/優弧。</dd>
 </dl>
 </div>
 </section>

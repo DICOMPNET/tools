@@ -115,7 +115,7 @@
         <div class="formula-box">
       <div class="formula-title">📐 計算公式 / 原理</div>
       <div class="formula-eq">發芽率 = 發芽總數 ÷ 供試種子數 × 100%；發芽勢 = 前 n 天發芽數 ÷ 供試種子數 × 100%；發芽指數 GI = Σ(每日發芽數 ÷ 對應天數)；活力指數 VI = GI × 幼苗平均長度</div>
-      <div class="formula-desc">發芽率反映最終出苗能力；發芽勢取前 n 天（通常 3~4 天）累積發芽佔比，反映發芽整齊度與速度；發芽指數 GI 對逐日發芽數按天數倒數加權（發芽越早權重越大）；活力指數 VI = GI × 苗長，綜合速度與長勢。發芽率 ≥90% 優質、≥80% 合格、≥70% 勉強可用、否則不合格。</div>
+      <div class="formula-desc">發芽率反映最終出苗能力；發芽勢取前 n 天（通常 3~4 天）累積發芽佔比，反映發芽整齊度與速度；發芽指數 GI 對逐日發芽數按天數倒數加權（發芽越早權重越大）；活力指數 VI = GI × 苗長，綜合速度與長勢。發芽率分級 ≥90% 優質、≥80% 合格、≥70% 勉強可用、否則不合格，為本頁經驗閾值，不替代法定良種標準。</div>
     </div>
 <div class="input-row">
       <label for="totalSeeds">供試種子總數</label>
@@ -172,7 +172,7 @@
       <tbody>
         <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="發芽率">Germination percentage</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="GP (%) = 正常發芽種子數 / 供試種子數 × 100">GP = normal / total × 100</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="GB/T 3543.4 農作物種子檢驗規程 發芽試驗">GB/T 3543.4-1995</span></td></tr>
         <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="發芽勢">Germination energy</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="規定初期天數內發芽種子數佔比（禾穀類一般 3–5 天）">GE within initial count days</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="ISTA 國際種子檢驗規程">ISTA Rules</span></td></tr>
-        <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="活力指數">Vigour index (VI)</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="VI = Σ(Gt × Lt)，Gt 日發芽數、Lt 平均根長；或 VI = GI × S">VI = GI × seedling length</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="Abdul-Baki &amp; Anderson 1973">Abdul-Baki &amp; Anderson 1973</span></td></tr>
+        <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="活力指數">Vigour index (VI)</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="VI = GI × S（本頁，S 為平均苗長）；Σ(Gt×Lt) 為需逐日苗長的另一形式">VI = GI × S (this page); Σ(Gt×Lt) is an alternative requiring daily seedling length</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="Abdul-Baki &amp; Anderson 1973">Abdul-Baki &amp; Anderson 1973</span></td></tr>
 
       </tbody>
     </table>
@@ -227,7 +227,7 @@
 
 <script>
 var dayCount = 7;
-function renderDayRows(){
+function renderDayRows(forceDefault){
   var box = document.getElementById('dayRows');
   // 增删记录日前先读取已录入值，仅新增/删除末行，避免整表回退默认值
   var prev = {};
@@ -238,7 +238,7 @@ function renderDayRows(){
   var html = '';
   for(var i=1;i<=dayCount;i++){
     var def = i===1?14:i===2?22:i===3?18:i===4?12:i===5?6:i===6?3:1;
-    var val = prev[i]!==undefined ? prev[i] : (i<=7?def:'');
+    var val = forceDefault ? (i<=7?def:'') : (prev[i]!==undefined ? prev[i] : (i<=7?def:''));
     html += '<div class="input-row"><label for="day'+i+'">第'+i+'天发芽数</label><input type="number" id="day'+i+'" value="'+val+'" min="0" oninput="calc()" placeholder="如 '+def+'"></div>';
   }
   const __g0=html;box.innerHTML=(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—'));
@@ -249,7 +249,7 @@ function resetData(){
   document.getElementById('totalSeeds').value=100;
   document.getElementById('seedlingLen').value=5;
   document.getElementById('energyDay').value=4;
-  dayCount=7; renderDayRows(); calc();
+  dayCount=7; renderDayRows(true); calc();
 }
 function __seedRead(){
   var tRaw=String(document.getElementById('totalSeeds').value).trim();
@@ -305,6 +305,7 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
   html += '</div>';
 
   html += '<p style="margin:10px 0 6px;">种子质量评价：<span class="grade-tag '+gradeRate+'">'+gradeText+'</span></p>';
+  html += '<p style="font-size:12px;color:var(--text-muted);">分级为本页经验阈值（≥90/80/70%），不是法定良种判定；法定质量分级须按作物适用标准（如 GB 4404 系列、GB/T 3543.4 检验规程）执行。</p>';
   html += '<div class="progress-bar"><div class="progress-fill" style="width:'+Math.min(germinationRate,100)+'%;"></div></div>';
 
   html += '<table style="margin-top:14px;"><thead><tr><th>天数</th><th>当日发芽数</th><th>累计发芽率</th><th>贡献GI值</th></tr></thead><tbody>';
@@ -351,7 +352,7 @@ calc();
   <div class="related-tools-grid">
     <a href="/zh-tw/tools/agriculture/calc-37.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
-      <span class="rt-info"><span class="rt-name">光照累積量（每日光積分DLI）計算</span><span class="rt-desc">按日光照強度與時長積分計算每日光積分 DLI，評估設施作物光環境是否充足，適用於溫室補光設計、育苗光…</span></span>
+      <span class="rt-info"><span class="rt-name">光照累積量（每日光積分DLI）計算</span><span class="rt-desc">按光照時段內的平均 PAR 與時長積分計算每日光積分 DLI，支援再填一個時段相加；</span></span>
     </a>
     <a href="/zh-tw/tools/agriculture/dry-matter-conversion.html" class="related-tool-card">
       <span class="rt-icon">🔄</span>
@@ -361,11 +362,11 @@ calc();
 
     <a href="/zh-tw/tools/agriculture/temp-time-2.html" class="related-tool-card">
       <span class="rt-icon">🌡️</span>
-      <span class="rt-info"><span class="rt-name">大棚卷膜時間（溫度/風速）建議</span><span class="rt-desc">輸入大棚內外溫度、外界風速與棚膜通風面積，估算自然通風降溫能力並給出卷膜開啟高度與通風時間建議，幫助…</span></span>
+      <span class="rt-info"><span class="rt-name">大棚卷膜時間（溫度/風速）建議</span><span class="rt-desc">輸入棚內外溫度、風速與棚膜面積，估算溫差驅動的經驗通風需求與卷膜開度；</span></span>
     </a>
     <a href="/zh-tw/tools/agriculture/calc-15.html" class="related-tool-card">
       <span class="rt-icon">📅</span>
-      <span class="rt-info"><span class="rt-name">播種日期計算器（按收穫日倒推）</span><span class="rt-desc">播種日期倒推器，根據作物目標收穫期倒推適宜播種時間，幫助種植戶把握最佳播期視窗、安排農事</span></span>
+      <span class="rt-info"><span class="rt-name">播種日期計算器（按收穫日倒推）</span><span class="rt-desc">倒推播種日期並給出通用生育階段示意，安全起始日僅作下限核驗，不代表完整安全視窗</span></span>
     </a>
   </div>
 </div>
@@ -440,15 +441,26 @@ function __seed_germination_rateTime(t){
     function q(x){return (x<10?'0':'')+x;}
     return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
 }
+function __seed_germination_rateOutcome(txt){
+    var r=document.getElementById('result');
+    var tag=r&&r.querySelector?r.querySelector('.grade-tag'):null;
+    var verdict=tag?(tag.textContent||'').trim():'';
+    var t=String(txt!=null?txt:(r?(r.textContent||''):''));
+    if(!verdict){var m=t.match(/种子质量评价[：:]([^。；\s]+)/);if(m)verdict=m[1].trim();}
+    if(!verdict&&/无效|请填写|请输入|等待/.test(t))verdict='无效输入';
+    var value=null;var mn=t.match(/发芽率[：:]*\s*([0-9]+(?:\.[0-9]+)?)%/);if(mn)value=parseFloat(mn[1]);
+    return {verdict:verdict||'—',value:value};
+}
 function __seed_germination_rateRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Assessment':'评价',rk]);
         var rows=arr.map(function(it){
             var row=[__seed_germination_rateTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var vd=it.d.__tbVerdict;
+            if(vd==null||vd===''){try{vd=__seed_germination_rateOutcome(it.d[rk]||'').verdict;}catch(e0){}}
+            row.push(vd==null?'':vd);
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -458,7 +470,7 @@ function __seed_germination_rateRender(keys,rk,en){
             __seed_germination_rate_skip=true;
             try{
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__tbVerdict'||k==='__tbValue') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -471,11 +483,11 @@ function __seed_germination_rateRender(keys,rk,en){
         });
         var nums=[],labels=[];
         for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
+            var v=parseFloat(arr[j].d.__tbValue);
             if(isFinite(v)){nums.push(v);labels.push(__seed_germination_rateTime(arr[j].t));}
         }
         if(nums.length>=2){
-            TBKit.chart.line('#seed_germination_rateChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+            TBKit.chart.line('#seed_germination_rateChart',{labels:labels,series:[{name:en?'Score trend':'评分趋势',data:nums}]});
         }
     }catch(e3){}
 }
@@ -505,7 +517,9 @@ function __seed_germination_rateExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__seed_germination_rateScore(res);
+    var __out=__seed_germination_rateOutcome();
+    rec.__tbVerdict=__out.verdict||'';
+    rec.__tbValue=(__out.value!=null?__out.value:'');
     TBKit.history.record(rec);
     __seed_germination_rateRender(keys,rk,en);
 }

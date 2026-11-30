@@ -107,7 +107,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="輸入支出乘數 k，求邊際消費傾向。">Derive the marginal propensity to consume from the government spending multiplier: MPC = 1 − 1/k.</p>
     <div class="formula-box">
       <div class="formula-title">📐 計算公式</div>
-      <div class="formula-eq">由支出乘數反推邊際消費傾向：MPC = 1 − 1 ÷ k（k 支出乘數）；聯動量：乘數倒數（邊際儲蓄傾向）= 1 ÷ max(k,10⁻⁹)、稅收乘數絕對值 = MPC ÷ max(1−MPC,10⁻⁹)、乘數減一、MPC 倒數。校驗：k 必填守衛且作為分母不得為 0。判據：無固定分級，k≥1 時 MPC≥0，k 越大 MPC 越趨近 1（例 k=5 → MPC=0.8）。</div>
+      <div class="formula-eq">由簡單支出乘數 k 反推 MPC = 1−1/k；MPS = 1/k；稅收乘數 = −MPC/(1−MPC)。校驗：模型要求 k≥1；k&lt;1 會得負 MPC，拒絕計算；MPC=0 時稅收乘數與 MPC 倒數不可計算。判據：僅適用無稅收、無進口等假設下的簡單模型。</div>
       <p class="formula-desc">輸入支出乘數 k，求邊際消費傾向。</p>
     </div>
 
@@ -253,13 +253,14 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['k'],["支出乘数 k"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const k=num('k');
+            if(!isFinite(k)||k<1){ToolBox.setResult('result','<div class="tip-box tip-error">简单支出乘数模型要求 k≥1（对应 0≤MPC<1）；k<1 会反推出负 MPC，模型不适用。</div>');return;}
             const mpc=1-1/k;
             const __g2=dataGrid([
-                [mpc.toFixed(3),'边际消费倾向 MPC'],
-                [(1/Math.max(k,1e-9)).toFixed(6), '乘数倒数（边际储蓄倾向）'],
+                [mpc.toFixed(3),'边际消费倾向 MPC = 1−1/k'],
+                [(1/k).toFixed(6), '乘数倒数（即 MPS）'],
                 [(k-1).toFixed(4), '乘数减一'],
-                [(mpc/Math.max(1-mpc,1e-9)).toFixed(4), '税收乘数绝对值'],
-                [(1/Math.max(mpc,1e-9)).toFixed(6), 'MPC 倒数']
+                [mpc===0?'不可计算（MPC=0）':(-mpc/(1-mpc)).toFixed(4), '税收乘数（−MPC/(1−MPC)）'],
+                [mpc===0?'不可计算（MPC=0）':(1/mpc).toFixed(6), 'MPC 倒数']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('k').value = '5';
@@ -278,10 +279,10 @@ function __mpc_from_multiplierExtras(){
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['边际消费倾向 MPC', mpc.toFixed(3)],
-            ['乘数倒数（边际储蓄倾向）', (1/Math.max(k,1e-9)).toFixed(6)],
+            ['乘数倒数（边际储蓄倾向）', (1/k).toFixed(6)],
             ['乘数减一', (k-1).toFixed(4)],
-            ['税收乘数绝对值', (mpc/Math.max(1-mpc,1e-9)).toFixed(4)],
-            ['MPC 倒数', (1/Math.max(mpc,1e-9)).toFixed(6)],
+            ['税收乘数（含负号）', mpc===0?'不可计算（MPC=0）':(-mpc/(1-mpc)).toFixed(4)],
+            ['MPC 倒数', mpc===0?'不可计算（MPC=0）':(1/mpc).toFixed(6)],
         ]
     });
     TBKit.history.record({k:__mpc_from_multiplierRaw('k'), mpc:mpc});

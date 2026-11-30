@@ -107,7 +107,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 計算公式</div>
-      <div class="formula-eq">開普勒第三定律：T = 2π×√(a³ ÷ (G×M))（s，G = 6.674×10⁻¹¹ N·m²/kg²）；聯動卡：T(天) = T ÷ 86400、平均軌道速度 v = 2πa ÷ T（m/s）、半長軸(AU) = a ÷ 1.496×10¹¹。校驗：a、M 兩項非空合法數值守衛，G×M=0 時除零落 «—» 兜底。判據：無固定分級，T² 與 a³ 成正比，a 取 1 AU、M 取太陽質量即約一年。</div>
+      <div class="formula-eq">開普勒第三定律：T = 2π×√(a³ ÷ (G×M))（s，G = 6.674×10⁻¹¹ N·m²/kg²）；聯動卡：T(天) = T ÷ 86400、半長軸(AU) = a ÷ 1.496×10¹¹。v_c = 2πa ÷ T 是“與輸入同半長軸圓軌道”的速度，不是一般橢圓軌道的實際平均速率；橢圓周長隨偏心率變化，需 e 與橢圓積分或數值積分才能求實際路程。</div>
       <p class="formula-desc">圓軌道繞中心天體執行的週期由半長軸與中心質量決定。</p>
     </div>
 
@@ -313,15 +313,24 @@ function num(id){const v=parseFloat(document.getElementById(id).value);return is
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
               var __t=document.getElementById('kepler_third_periodTable');if(__t)__t.innerHTML='';
-              var __ig=__tbInputGuard(['a', 'M'],["半长轴 (m)", "中心质量 (kg)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const a = num('a'), M = num('M');
-            if(!(a>0)||!(M>0)){var __bad=document.getElementById('kepler_third_periodTable');if(__bad)__bad.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">半长轴与中心质量必须为大于 0 的有限数值。</p>');return;}
+              var __en=(document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0;
+              var __aEl=document.getElementById('a'),__mEl=document.getElementById('M');
+              var __aRaw=String(__aEl.value==null?'':__aEl.value).trim();
+              var __mRaw=String(__mEl.value==null?'':__mEl.value).trim();
+              function __badField(el,msg){if(el&&el.classList){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}ToolBox.setResult('result','<p style="color:var(--danger)">'+msg+'</p>');return;}
+              if(__aEl&&__aEl.classList)__aEl.classList.remove('input-error');
+              if(__mEl&&__mEl.classList)__mEl.classList.remove('input-error');
+              if(__aRaw===''||isNaN(parseFloat(__aRaw)))return __badField(__aEl,__en?'Enter the semi-major axis a (m).':'请填写轨道半长轴 a（m）。');
+              if(__mRaw===''||isNaN(parseFloat(__mRaw)))return __badField(__mEl,__en?'Enter the central mass M (kg).':'请填写中心质量 M（kg）。');
+              const a = parseFloat(__aRaw), M = parseFloat(__mRaw);
+              if(!(a>0)||!isFinite(a))return __badField(__aEl,__en?'Semi-major axis a must be a finite value greater than 0.':'轨道半长轴 a 必须为大于 0 的有限数值。');
+              if(!(M>0)||!isFinite(M))return __badField(__mEl,__en?'Central mass M must be a finite value greater than 0.':'中心质量 M 必须为大于 0 的有限数值。');
             const Gc = 6.674e-11;
             const T = 2 * Math.PI * Math.sqrt(a * a * a / (Gc * M));
             const __g2=dataGrid([
                 [(T / 86400).toFixed(2), '轨道周期 T (天)'],
                 [(T).toExponential(3), 'T (s)'],
-                [(2*Math.PI*a/T).toFixed(0), '平均轨道速度 v (m/s)'],
+                [(2*Math.PI*a/T).toFixed(0), '同半长轴圆轨道速度 v_c (m/s)'],
                 [(a/1.496e11).toFixed(3), '轨道半长轴 (AU)']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
@@ -344,7 +353,7 @@ function __kepler_third_periodExtras(){
         rows: [
             ['轨道周期 T (天)', (T / 86400).toFixed(2)],
             ['T (s)', (T).toExponential(3)],
-            ['平均轨道速度 v (m/s)', (2*Math.PI*a/T).toFixed(0)],
+            ['同半长轴圆轨道速度 v_c (m/s)', (2*Math.PI*a/T).toFixed(0)],
             ['轨道半长轴 (AU)', (a/1.496e11).toFixed(3)],
         ]
     });
@@ -361,7 +370,7 @@ function __kepler_third_periodPresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#kepler_third_periodPresets',[
         {label:'默认',labelEn:'Default',values:{a:'1.496e11', M:'1.989e30'}},
-        {label:'示例 2×',labelEn:'Example 2×',values:{a:'299200000000', M:'3.978e+3'}},
+        {label:'示例 2×',labelEn:'Example 2×',values:{a:'299200000000', M:'3.978e+30'}},
         {label:'示例 0.5×',labelEn:'Example 0.5×',values:{a:'74800000000', M:'9.945e+29'}},
     ],function(){ calcTool(); });
 }

@@ -114,11 +114,12 @@
     <div class="formula-box">
       <div class="formula-title">📐 計算公式</div>
       <div class="formula-eq">撕裂指數 = 撕裂力 ÷ 定量（mN·m²/g）；歸一化撕裂力 = 撕裂力 ÷ 定量 × 100</div>
-      <p class="formula-desc">撕裂指數剔除了定量差異的影響，是紙與紙板抗撕裂效能的橫向可比指標；同時給出每 100 g/m² 的歸一化撕裂力與相對 8.0 基準的偏差。</p>
+      <p class="formula-desc">撕裂指數剔除了定量差異的影響，是紙與紙板抗撕裂效能的橫向可比指標；同時給出每 100 g/m² 的歸一化撕裂力；如填寫自定義參考值，再給出相對偏差。</p>
     </div>
     <div class="input-row">
       <div><label for="v0">撕裂力（實測，mN）</label><input type="number" id="v0" value="500" step="any" oninput="calc()" enterkeyhint="done" aria-label="撕裂力（實測，mN）" placeholder="如 500"></div>
       <div><label for="v1">紙樣定量（g/m²）</label><input type="number" id="v1" value="60" step="any" oninput="calc()" enterkeyhint="done" aria-label="紙樣定量（g/m²）" placeholder="如 60"></div>
+      <div><label for="ref">自定義參考指數（可選）</label><input type="number" id="ref" value="" step="any" min="0" oninput="calc()" enterkeyhint="done" aria-label="自定義參考指數（可選）" placeholder="如 8.0"></div>
     </div>
     <div class="toolbar">
       <div id="strength_9Presets"></div><button class="btn primary" type="button" onclick="calc()">📄 計算</button><button class="btn" type="button" onclick="__strength_9Export()">匯出明細 CSV</button>
@@ -126,7 +127,7 @@
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
     <div class="result-box" id="res"></div> <div id="strength_9Table"></div> <div id="strength_9Diff"></div> <div id="strength_9Chart"></div> <div id="strength_9Hist"></div>
-    <div class="info-box">💡 撕裂指數 = 撕裂力 ÷ 定量（mN·m²/g）；指數越高抗撕裂越好；常用基準約 8.0 mN·m²/g。</div>
+    <div class="info-box">💡 撕裂指數 = 撕裂力 ÷ 定量（mN·m²/g）；指數越高抗撕裂越好；不設固定通用基準；如需比較，請填寫自定義參考值並註明紙種、方向與方法。</div>
 <div class="tool-notes" style="--tool-accent:#B23A08;">
 <div class="card" id="constRefBox">
   <h3 data-zh="📐 公式與標準引據">Formula &amp; Standard References</h3>
@@ -383,10 +384,13 @@ var e0=document.getElementById('v0'),e1=document.getElementById('v1');
   var items=[];
   items.push([(A/B).toFixed(3), __msg("撕裂指数（mN·m²/g）","Tear index (mN·m²/g)")]);
   items.push([(A/B*100).toFixed(1), __msg("每 100 g/m² 归一化撕裂力（mN）","Normalised tear force per 100 g/m² (mN)")]);
-  items.push([((A/B-8)/8*100).toFixed(2)+"%", __msg("相对 8.0 基准偏差","Deviation from the 8.0 reference")]);
+  var refRaw=document.getElementById('ref')?document.getElementById('ref').value.trim():'';
+  var refVal=refRaw===''?NaN:parseFloat(refRaw);
+  if(refRaw!==''&&(!isFinite(refVal)||refVal<=0)){__strength9Valid=false;box.innerHTML='<div class="tip-box tip-warn">自定义参考指数须大于 0，或留空不计算偏差。</div>';return;}
+  if(refRaw!=='')items.push([((A/B-refVal)/refVal*100).toFixed(2)+"%", __msg("相对自定义参考偏差","Deviation from custom reference")]);
 
   var html='<div class="data-grid">'+items.map(function(it){return '<div class="data-card"><div class="num">'+it[0]+'</div><div class="label">'+it[1]+'</div></div>';}).join('')+'</div>';
-  html+='<div class="tip-box tip-info">'+__msg('撕裂指数 = 撕裂力 ÷ 定量（mN·m²/g）；指数越高抗撕裂越好；8.0 mN·m²/g 仅为常用对照基准，不是标准限值。内撕裂与边撕裂须分别实测，本工具不互相换算。','Tear index = tear force ÷ grammage (mN·m²/g); higher is better. 8.0 mN·m²/g is a common comparison reference, not a standard limit. Internal and edge tear must be measured separately; this tool does not convert one into the other.')+'</div>';
+  html+='<div class="tip-box tip-info">'+__msg('撕裂指数 = 撕裂力 ÷ 定量（mN·m²/g）；指数越高抗撕裂越好；不设固定通用基准；自定义参考值仅用于同纸种、同方向、同试验条件下的对照。内撕裂与边撕裂须分别实测，本工具不互相换算。','Tear index = tear force ÷ grammage (mN·m²/g); higher is better. No fixed universal reference is assumed; a custom reference is only for comparison within the same grade, direction and test conditions. Internal and edge tear must be measured separately; this tool does not convert one into the other.')+'</div>';
   const __g8=html;box.innerHTML=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
   if(typeof saveHistory==='function'){try{saveHistory(A,B);}catch(e){}}
 }

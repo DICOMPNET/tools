@@ -84,7 +84,7 @@
 
 <script src="../../../js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"表頭缺失？","acceptedAnswer":{"@type":"Answer","text":"可用列索引。"}},{"@type":"Question","name":"欄位裡含逗號怎麼辦？","acceptedAnswer":{"@type":"Answer","text":"用文本限定符（通常雙引號）包裹含分隔符的欄位，頁面支援自定義分隔符與限定符以正確解析。"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"表頭缺失？","acceptedAnswer":{"@type":"Answer","text":"可用列索引生成列名；也可勾選首行為表頭，按實際欄位名輸出。"}},{"@type":"Question","name":"欄位裡含逗號怎麼辦？","acceptedAnswer":{"@type":"Answer","text":"用雙引號包裹含分隔符的欄位；轉 CSV 時會自動加引號並轉義內部引號，轉置時也不會錯列。"}},{"@type":"Question","name":"轉置後列數不一致？","acceptedAnswer":{"@type":"Answer","text":"轉置基於欄位矩陣逐欄位輸出，缺失值留空，不會因為某條記錄欄位少而整體錯位。"}}]}</script>
 <meta property="og:site_name" content="ToolBox">
 <!-- TOOLBOX-HREFLANG -->
 <link rel="alternate" hreflang="zh-CN" href="https://tools.dicomp.net/tools/data/csv-json.html">
@@ -230,15 +230,16 @@ Charlie,35,Shenzhen</textarea>
 <h2>📚 深度解析：CSV ↔ JSON 互轉</h2>
 <h3>💡 常見使用場景</h3>
 <ul class="dd-list">
-<li>表格與結構化資料互轉。</li>
-<li>把介面返回的 <a class="term-link" href="/zh-tw/tools/data/calc-2.html">JSON</a> 陣列展平成 CSV，直接拖進表格軟體做透視分析。</li>
+<li>表格與結構化資料互轉：把介面返回的 <a class="term-link" href="/zh-tw/tools/data/calc-2.html">JSON</a> 陣列展平成 CSV，直接拖進表格軟體做透視分析。</li>
+<li>轉置檢視：把欄位作為行、記錄作為列，欄位值含分隔符也不會被拆開。</li>
+<li>欄位含逗號：用文本限定符包裹含分隔符的欄位，解析與匯出保持同一單元格。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">轉換</div><div class="dd-ex-body">CSV `a,b
-1,2` → `[{&quot;a&quot;:&quot;1&quot;,&quot;b&quot;:&quot;2&quot;}]`。</div></div>
+<div class="dd-example"><div class="dd-ex-title">帶逗號欄位轉置</div><div class="dd-ex-body">輸入 `[{&quot;name&quot;:&quot;a,b&quot;,&quot;age&quot;:3}]`，勾選表頭並轉置，輸出兩行「name,a,b」「age,3」；`a,b` 始終是一個欄位，不會被拆成兩列。</div></div>
 <h3>❓ 常見問題（FAQ）</h3>
 <dl class="dd-faq">
-<dt>表頭缺失？</dt><dd>可用列索引。</dd>
-<dt>欄位裡含逗號怎麼辦？</dt><dd>用文本限定符（通常雙引號）包裹含分隔符的欄位，頁面支援自定義分隔符與限定符以正確解析。</dd>
+<dt>表頭缺失？</dt><dd>可用列索引生成列名；也可勾選首行為表頭，按實際欄位名輸出。</dd>
+<dt>欄位裡含逗號怎麼辦？</dt><dd>用雙引號包裹含分隔符的欄位；轉 CSV 時會自動加引號並轉義內部引號，轉置時也不會錯列。</dd>
+<dt>轉置後列數不一致？</dt><dd>轉置基於欄位矩陣逐欄位輸出，缺失值留空，不會因為某條記錄欄位少而整體錯位。</dd>
 </dl>
 </div>
 </section>
@@ -460,14 +461,14 @@ function jsonToCsv(){
     return v;
   }
 
-  let rows = [];
-  if(document.getElementById('hasHeader').checked) rows.push(headers.map(escapeCSV).join(delim));
-  json.forEach(o => rows.push(headers.map(h => escapeCSV(o[h])).join(delim)));
-
-  if(document.getElementById('transpose').checked){
-    rows = rows[0].split(delim).map((_, i) => rows.map(r => r.split(delim)[i]).join(delim));
+  // 先构造二维字段数组，转置后再逐字段转义；不能先生成 CSV 再按分隔符拆分
+  let matrix = [];
+  if(document.getElementById('hasHeader').checked) matrix.push(headers.slice());
+  json.forEach(o => matrix.push(headers.map(h => o[h])));
+  if(document.getElementById('transpose').checked && matrix.length){
+    matrix = matrix[0].map((_, i) => matrix.map(r => r[i]));
   }
-
+  const rows = matrix.map(r => r.map(escapeCSV).join(delim));
   setResult(rows.join(nl));
   updateStats(json.length, headers.length);
 }

@@ -110,41 +110,41 @@
 </div>
 <div class="card tool-card-accent" style="--tool-accent:#65A30D;--tool-accent-dark:#65A30D;">
     <h2 data-zh="📐 養殖存欄量估算（面積×密度）">📐 Livestock Stocking Capacity Estimator (Area × Density)</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="輸入養殖面積、存欄密度與平均體重，快速估算總存欄數量、總生物量及單位面積產量。">Enter stocking area, density and average body weight to quickly estimate total stock, total biomass and yield per unit area.</p>    <div class="formula-box">
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="輸入養殖面積、初始投放密度與成活率，分別估算初始投放數量、預計存活數量、對應期末密度及生物量。">Enter area, initial stocking density and survival rate to estimate initial stock, expected survivors, end-of-period density and biomass.</p>    <div class="formula-box">
       <div class="formula-title">📐 計算公式 / 原理</div>
-      <div class="formula-eq">存欄數 = 面積 × 存欄密度 × 單位換算 × 成活率%；總生物量 = 存欄數 × 平均體重；折算密度 = 存欄數 ÷ 面積</div>
-      <div class="formula-desc">養殖面積一律按平方米（㎡）輸入。密度單位選「只/畝」或「只/公頃」時，工具把面積換算成對應單位（1 畝 ≈ 666.67 ㎡、1 公頃 = 10 000 ㎡）後再乘密度，得理論存欄，再乘成活率得實際存欄數。總生物量為存欄數 × 平均體重（平均體重留空時只輸出存欄數）；並把存欄數折算為「只/㎡」與「只/畝」兩種密度便於橫向比較，輔助養殖場產能與飼料配套規劃。</div>
+      <div class="formula-eq">初始投放數 = 面積 × 初始投放密度 × 單位換算；預計存活數 = 初始投放數 × 成活率%；期末生物量 = 預計存活數 × 平均體重</div>
+      <div class="formula-desc">養殖面積一律按平方米（㎡）輸入。密度單位選「只/畝」或「只/公頃」時，工具先把面積換算到對應單位（1 畝 ≈ 666.67 ㎡、1 公頃 = 10 000 ㎡）再乘密度，得到初始投放數量；初始投放不乘成活率。預計存活數量 = 初始投放 × 成活率，生物量按預計存活數量與期末平均體重計算。數量為統計期望值，保留 1 位小數不強行取整；實際清點取整後生物量會略有差異。</div>
     </div>
 
 
     <div class="input-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;align-items:end;">
-      <div><label for="area">養殖面積（㎡）</label><input type="number" id="area" value="2000" step="any" min="0" oninput="calc()" placeholder="如 2000"></div>
+      <div><label for="area">養殖面積（㎡）</label><input type="number" id="area" value="2000" step="any" min="0" oninput="calc(false)" placeholder="如 2000"></div>
       <div>
         <label for="unit">密度單位</label>
-        <select id="unit" onchange="calc()">
+        <select id="unit" onchange="calc(false)">
           <option value="m2">只 / ㎡</option>
           <option value="mu">只 / 畝</option>
           <option value="ha">只 / 公頃</option>
         </select>
       </div>
-      <div><label for="density">存欄密度</label><input type="number" id="density" value="8" step="any" min="0" oninput="calc()" placeholder="如 8"></div>
-      <div><label for="weight">平均體重（kg/只，可選）</label><input type="number" id="weight" value="2.5" step="any" min="0" oninput="calc()" placeholder="如 2.5"></div>
-      <div><label for="survival">成活率 / 出欄率（%）</label><input type="number" id="survival" value="95" step="any" min="0" max="100" oninput="calc()" placeholder="如 95（0–100）"></div>
+      <div><label for="density">初始投放密度</label><input type="number" id="density" value="8" step="any" min="0" oninput="calc(false)" placeholder="如 8"></div>
+      <div><label for="weight">平均體重（kg/只，可選）</label><input type="number" id="weight" value="2.5" step="any" min="0" oninput="calc(false)" placeholder="如 2.5"></div>
+      <div><label for="survival">成活率 / 期末存活率（%）</label><input type="number" id="survival" value="95" step="any" min="0" max="100" oninput="calc(false)" placeholder="如 95（0–100）"></div>
     </div>
 
     <div class="toolbar">
-      <div id="estimate_area_densityPresets"></div><button class="btn primary" type="button" onclick="calc()">🧮 計算存欄量</button><button class="btn" type="button" onclick="__estimate_area_densityExport()">匯出明細 CSV</button>
+      <div id="estimate_area_densityPresets"></div><button class="btn primary" type="button" onclick="calc(true)">🧮 計算並儲存方案</button><button class="btn" type="button" onclick="__estimate_area_densityExport()">匯出明細 CSV</button>
       <button class="btn" type="button" onclick="copyRes()">📋 複製結果</button>
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
     <div class="result-box" id="res"></div> <div id="estimate_area_densityTable"></div> <div id="estimate_area_densityDiff"></div> <div id="estimate_area_densityChart"></div> <div id="estimate_area_densityHist"></div>
-    <div class="info-box">💡 公式：總存欄 = 面積 × 密度（按單位換算）× 成活率；總生物量 = 總存欄 × 平均體重。</div>
+    <div class="info-box">💡 初始投放 = 面積 × 初始密度（按單位換算）；預計存活 = 初始投放 × 成活率；期末生物量 = 預計存活 × 期末平均體重。</div>
     <div class="tool-notes" style="--tool-accent:#65A30D;">
       <div class="tool-notes-title">⚠️ 使用說明與注意事項</div>
       <ul>
         <li>密度單位選擇“只/畝”時，面積仍按平方米輸入，工具會自動換算（1 畝 ≈ 666.67 ㎡）。</li>
-        <li>成活率用於估算實際可出欄或存活的數量。</li>
-        <li>平均體重為可選引數，不輸入時只輸出存欄數量。</li>
+        <li>初始投放數量不乘成活率；預計存活數量才乘成活率。</li>
+        <li>平均體重為期末體重，可選；不輸入時只輸出數量與密度。</li>
         <li>本工具純前端執行，資料不會上傳到伺服器。</li>
       </ul>
     </div>
@@ -162,7 +162,9 @@ function setInvalid(el,invalid){
   if(invalid){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}
   else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}
 }
-function calc(){
+var lastValid='';
+function fmt1(v){return (Math.round(v*10)/10).toFixed(v%1?1:0);}
+function calc(record){
   var area=getNum('area'), density=getNum('density'), survival=getNum('survival');
   var weightRaw=document.getElementById('weight').value.trim();
   var hasWeight=weightRaw!=='';
@@ -173,33 +175,40 @@ function calc(){
   setInvalid(document.getElementById('density'),isNaN(density)||density<0);
   setInvalid(document.getElementById('weight'),hasWeight&&(isNaN(weight)||weight<0));
   setInvalid(document.getElementById('survival'),isNaN(survival)||survival<0||survival>100);
-  if(!valid){document.getElementById('res').innerHTML='<p style="color:var(--error);">请填写有效的参数。</p>';return;}
+  if(!valid){lastValid='';document.getElementById('res').innerHTML='<p style="color:var(--error);">请填写有效的参数：面积须大于 0，密度与成活率须在有效范围内。</p>';return false;}
   var areaFactor={m2:1,mu:1/666.67,ha:1/10000}[unit];
-  var totalHead=area*density*areaFactor*(survival/100);
-  var biomass=totalHead*weight;
-  var densityM2=totalHead/area;
-  var densityMu=densityM2*666.67;
+  var initialHead=area*density*areaFactor;
+  var survivingHead=initialHead*(survival/100);
+  var biomass=survivingHead*weight;
+  var initialDensity=initialHead/area;
+  var survivingDensity=survivingHead/area;
   var html='<div class="data-grid">'+
-    '<div class="data-card"><div class="num">'+totalHead.toFixed(0)+'</div><div class="label">估算存栏数量（只）</div></div>'+
-    (hasWeight?'<div class="data-card"><div class="num">'+biomass.toFixed(2)+'</div><div class="label">总生物量（kg）</div></div>':'')+
-    '<div class="data-card"><div class="num">'+densityM2.toFixed(2)+'</div><div class="label">折算密度（只/㎡）</div></div>'+
-    '<div class="data-card"><div class="num">'+densityMu.toFixed(2)+'</div><div class="label">折算密度（只/亩）</div></div>'+
+    '<div class="data-card"><div class="num">'+fmt1(initialHead)+'</div><div class="label">初始投放数量（只）</div></div>'+
+    '<div class="data-card"><div class="num">'+fmt1(survivingHead)+'</div><div class="label">预计存活数量（只，期望值）</div></div>'+
+    '<div class="data-card"><div class="num">'+initialDensity.toFixed(2)+'</div><div class="label">初始投放密度（只/㎡）</div></div>'+
+    '<div class="data-card"><div class="num">'+survivingDensity.toFixed(2)+'</div><div class="label">预计期末密度（只/㎡）</div></div>'+
+    '</div>';
+  html+='<div class="data-grid" style="margin-top:8px;">'+
+    '<div class="data-card"><div class="num">'+(initialDensity*666.67).toFixed(2)+'</div><div class="label">初始投放密度（只/亩）</div></div>'+
+    '<div class="data-card"><div class="num">'+(survivingDensity*666.67).toFixed(2)+'</div><div class="label">预计期末密度（只/亩）</div></div>'+
+    (hasWeight?'<div class="data-card"><div class="num">'+biomass.toFixed(2)+'</div><div class="label">期末生物量（kg，按存活数）</div></div>'+'<div class="data-card"><div class="num">'+(biomass/area).toFixed(3)+'</div><div class="label">单位面积生物量（kg/㎡）</div></div>':'')+
     '</div>';
   if(hasWeight){
     html+='<div class="data-grid" style="margin-top:8px;">'+
-      '<div class="data-card"><div class="num">'+(biomass/area).toFixed(3)+'</div><div class="label">单位面积生物量（kg/㎡）</div></div>'+
       '<div class="data-card"><div class="num">'+((biomass/area)*666.67).toFixed(2)+'</div><div class="label">单位面积生物量（kg/亩）</div></div>'+
       '</div>';
   }else{
-    html+='<div class="tip-box tip-info" style="margin-top:8px;">未填写平均体重，仅输出存栏数量与折算密度；填写体重后可同时估算总生物量。</div>';
+    html+='<div class="tip-box tip-info" style="margin-top:8px;">未填写平均体重，仅输出数量与密度；填写「期末平均体重」后可估算对应存活阶段的生物量。</div>';
   }
+  html+='<div class="tip-box tip-info" style="margin-top:8px;">数量为统计期望值，保留 1 位小数；生物量按未取整的预计存活数计算。初始投放密度是入栏/放苗时密度，期末密度已扣成活损失，二者不可混用。</div>';
   document.getElementById('res').innerHTML=(typeof html==='number'?(isFinite(html)?html:'—'):String(html).replace(/Infinity|NaN/g,'—'));
-  saveHistory();
+  lastValid=document.getElementById('res').innerText;
+  if(record===true)saveHistory();
+  return true;
 }
 function copyRes(){
-  var text=document.getElementById('res').innerText;
-  if(!text||text.trim()===''){ToolBox.showToast(i18nText('toast.copy_target_missing'),'warning');return;}
-  ToolBox.copyText(text);
+  if(!lastValid){ToolBox.showToast('当前没有有效计算结果，请先修正输入后再复制','warning');return;}
+  ToolBox.copyText(lastValid);
 }
 function resetAll(){
   document.getElementById('area').value=2000;
@@ -208,7 +217,7 @@ function resetAll(){
   document.getElementById('weight').value=2.5;
   document.getElementById('survival').value=95;
   ['area','density','weight','survival'].forEach(function(id){setInvalid(document.getElementById(id),false);});
-  calc();
+  calc(false);
   ToolBox.showToast(i18nText('toast.reset'),'info');
 }
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_'+(document.title||'calc');}}
@@ -217,7 +226,9 @@ function saveHistory(){
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
     var now=new Date();
-    var item={area:getNum('area'),unit:document.getElementById('unit').value,density:getNum('density'),weight:getNum('weight'),survival:getNum('survival'),time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+    var weightRaw=document.getElementById('weight').value.trim();
+    var item={area:getNum('area'),unit:document.getElementById('unit').value,density:getNum('density'),weight:weightRaw===''?'':getNum('weight'),survival:getNum('survival'),time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+    if(list.length&&list[0].area===item.area&&list[0].unit===item.unit&&list[0].density===item.density&&String(list[0].weight)==String(item.weight)&&list[0].survival===item.survival)return;
     list.unshift(item);
     if(list.length>5)list=list.slice(0,5);
     localStorage.setItem(key,JSON.stringify(list));
@@ -234,7 +245,7 @@ function renderHistory(){
     var html='<div class="history-list">';
     list.forEach(function(h,idx){
       html+='<div class="history-item" data-idx="'+idx+'">'+
-        '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">面积='+h.area+'㎡ 密度='+h.density+unitMap[h.unit]+'</div></div>'+
+        '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">面积='+h.area+'㎡ 初始密度='+h.density+unitMap[h.unit]+' 成活率='+h.survival+'%'+(h.weight===''||h.weight==null?'':' 体重='+h.weight+'kg')+'</div></div>'+
         '<span style="font-size:12px;color:var(--primary);">恢复</span></div>';
     });
     html+='</div>';
@@ -248,9 +259,9 @@ function restoreHistory(idx){
     document.getElementById('area').value=h.area;
     document.getElementById('unit').value=h.unit;
     document.getElementById('density').value=h.density;
-    document.getElementById('weight').value=h.weight;
+    document.getElementById('weight').value=(h.weight==null?'':h.weight);
     document.getElementById('survival').value=h.survival;
-    calc();
+    calc(false);
     ToolBox.showToast(i18nText('toast.history_restored'),'info');
   }catch(e){}
 }
@@ -265,7 +276,7 @@ document.addEventListener('DOMContentLoaded',function(){
     if(item)restoreHistory(parseInt(item.getAttribute('data-idx'),10));
   });
 });
-calc();
+calc(false);
 
 var __estimate_area_density_last=0,__estimate_area_density_skip=false;
 function __estimate_area_densitySnap(){
@@ -426,7 +437,7 @@ function __estimate_area_densityPresets(){
     TBKit.preset.bar('#estimate_area_densityPresets',[{label:'默认参数',labelEn:'Default',values:{'area':'2000', 'unit':'m2', 'density':'8', 'weight':'2.5', 'survival':'95'}},
   {"label":"蛋鸡 1000㎡ 6 只/㎡","labelEn":"Layers 1000m2 at 6/m2","values":{"area":1000,"unit":"m2","density":6,"weight":1.8,"survival":92}},
   {"label":"育肥猪 50 亩 100 头/亩","labelEn":"Fattening pigs 50mu","values":{"area":33333.5,"unit":"mu","density":100,"weight":90,"survival":96}},
-  {"label":"鱼塘 2 公顷 8000 尾/公顷","labelEn":"Fish pond 2ha","values":{"area":20000,"unit":"ha","density":8000,"weight":0.8,"survival":88}}],function(){ calc(); });
+  {"label":"鱼塘 2 公顷 8000 尾/公顷","labelEn":"Fish pond 2ha","values":{"area":20000,"unit":"ha","density":8000,"weight":0.8,"survival":88}}],function(){ calc(false); });
 }
 var __estimate_area_density_f0=(typeof calc==='function')?calc:null;
 if(__estimate_area_density_f0){
@@ -504,7 +515,7 @@ else document.addEventListener('DOMContentLoaded', __estimate_area_densityBoot);
   <div class="related-tools-grid">
     <a href="/zh-tw/tools/agriculture/calc-37.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
-      <span class="rt-info"><span class="rt-name">光照累積量（每日光積分DLI）計算</span><span class="rt-desc">按日光照強度與時長積分計算每日光積分 DLI，評估設施作物光環境是否充足，適用於溫室補光設計、育苗光…</span></span>
+      <span class="rt-info"><span class="rt-name">光照累積量（每日光積分DLI）計算</span><span class="rt-desc">按光照時段內的平均 PAR 與時長積分計算每日光積分 DLI，支援再填一個時段相加；</span></span>
     </a>
     <a href="/zh-tw/tools/agriculture/dry-matter-conversion.html" class="related-tool-card">
       <span class="rt-icon">🔄</span>
@@ -514,11 +525,11 @@ else document.addEventListener('DOMContentLoaded', __estimate_area_densityBoot);
 
     <a href="/zh-tw/tools/agriculture/temp-time-2.html" class="related-tool-card">
       <span class="rt-icon">🌡️</span>
-      <span class="rt-info"><span class="rt-name">大棚卷膜時間（溫度/風速）建議</span><span class="rt-desc">輸入大棚內外溫度、外界風速與棚膜通風面積，估算自然通風降溫能力並給出卷膜開啟高度與通風時間建議，幫助…</span></span>
+      <span class="rt-info"><span class="rt-name">大棚卷膜時間（溫度/風速）建議</span><span class="rt-desc">輸入棚內外溫度、風速與棚膜面積，估算溫差驅動的經驗通風需求與卷膜開度；</span></span>
     </a>
     <a href="/zh-tw/tools/agriculture/calc-15.html" class="related-tool-card">
       <span class="rt-icon">📅</span>
-      <span class="rt-info"><span class="rt-name">播種日期計算器（按收穫日倒推）</span><span class="rt-desc">播種日期倒推器，根據作物目標收穫期倒推適宜播種時間，幫助種植戶把握最佳播期視窗、安排農事</span></span>
+      <span class="rt-info"><span class="rt-name">播種日期計算器（按收穫日倒推）</span><span class="rt-desc">倒推播種日期並給出通用生育階段示意，安全起始日僅作下限核驗，不代表完整安全視窗</span></span>
     </a>
   </div>
 </div>
@@ -529,12 +540,12 @@ else document.addEventListener('DOMContentLoaded', __estimate_area_densityBoot);
   </div>
   <div class="tool-intro-body">
     <h4><span class="h4-icon">📝</span>工具簡介</h4>
-    <p>根據養殖面積、存欄密度單位、平均體重與成活率，估算總存欄數量、總生物量，並折算為常用的只/㎡、只/畝等單位密度，適用於禽畜、水產及特種養殖規劃。</p>
+    <p>根據養殖面積、初始投放密度、成活率與期末平均體重，分別估算初始投放數量、預計存活數量、期末密度和生物量，適用於禽畜、水產及特種養殖規劃。</p>
     <h4><span class="h4-icon">✨</span>功能特點</h4>
     <ul class="intro-features">
       <li>支援只/㎡、只/畝、只/公頃多種密度單位</li>
-      <li>可選輸入平均體重，自動估算總生物量</li>
-      <li>考慮成活率，輸出實際可存欄數量</li>
+      <li>可選輸入期末平均體重，估算存活階段生物量</li>
+      <li>區分初始投放與預計存活，避免密度混用</li>
       <li>純前端處理，資料不上傳</li>
     </ul>
     <h4><span class="h4-icon">🎯</span>使用場景</h4>

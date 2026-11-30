@@ -134,6 +134,7 @@
     </div>
 
     <div class="result-box" id="result"></div>
+<p class="formula-desc" style="margin:8px 0 0;">模型前提：自由場、點聲源、同一介質、無聲吸收；聲強按距離平方反比衰減。聲強級不能直接判定聽力暴露，職業暴露須用 A 計權聲壓級、暴露時長與法規限值。</p>
     <div id="intensity_inverse_squareTable"></div>
     <div id="intensity_inverse_squareDiff"></div>
     <div id="intensity_inverse_squareHist"></div>
@@ -267,10 +268,13 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['I1', 'r1', 'r2'],["初始声强 (W/m²)", "初始距离 (m)", "目标距离 (m)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const I1 = num('I1'), r1 = num('r1'), r2 = num('r2');
+            if(!(I1>0)||!(r1>0)||!(r2>0)||!isFinite(I1)||!isFinite(r1)||!isFinite(r2)){ToolBox.setResult('result','<p style="color:var(--danger)">'+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Initial intensity and both distances must be finite values greater than 0.':'初始声强与两个距离都必须为大于 0 的有限数值。')+'</p>');return;}
             const I2 = I1 * Math.pow(r1 / r2, 2);
+            const fmtI=(I2>0&&I2<0.001)?I2.toExponential(3):I2.toFixed(4);
             const __g2=dataGrid([
-                [I2.toFixed(2), '目标声强 I₂ (W/m²)'],
-                [(10 * Math.log10(I2 / 1e-12)).toFixed(2), '声强级 (dB)']
+                [fmtI, '目标声强 I₂ (W/m²)'],
+                [(10 * Math.log10(I2 / 1e-12)).toFixed(2), '声强级 (dB)'],
+                [(20 * Math.log10(r2/r1)).toFixed(2), '距离加倍/变化引起的声强级差 (dB)']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('I1').value = '100';
@@ -373,14 +377,14 @@ function __isSweep(){
   return {labels:labels,data:data,rows:rows};
 }
 function __isChart(){
-  if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__isSweep(); if(!s)return;
+  var box=document.getElementById('isChart'); if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line){if(box)box.innerHTML='';return;}
+  var s=__isSweep(); if(!s){if(box)box.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#isChart',{title:en?'Sound Intensity vs Distance (I ∝ 1/r²)':'声强随距离变化 (I ∝ 1/r²)',labels:s.labels,series:[{name:en?'Intensity I (W/m²)':'声强 I (W/m²)',data:s.data}]});
 }
 function __isTable(){
-  if(typeof TBKit==='undefined'||!TBKit.matrix||!TBKit.matrix.table)return;
-  var s=__isSweep(); if(!s)return;
+  var box=document.getElementById('isTable'); if(typeof TBKit==='undefined'||!TBKit.matrix||!TBKit.matrix.table){if(box)box.innerHTML='';return;}
+  var s=__isSweep(); if(!s){if(box)box.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.matrix.table('#isTable',{head:en?['Distance r (m)','Intensity I (W/m²)']:['距离 r (m)','声强 I (W/m²)'],rows:s.rows});
 }

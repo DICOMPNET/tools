@@ -37,7 +37,7 @@ table.csv-table tr:nth-child(even) td { background:var(--bg-card); }
 .col-stats { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
 </style>
 
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"能處理多大檔案？","acceptedAnswer":{"@type":"Answer","text":"解析在本地進行，受瀏覽器記憶體限制；超大檔案建議抽樣或拆分後再分析，避免卡頓。"}},{"@type":"Question","name":"型別判斷準確嗎？","acceptedAnswer":{"@type":"Answer","text":"按樣本值推斷文本/數值/日期等型別，僅作參考；混合內容會標記為文本，關鍵列請人工複核。"}},{"@type":"Question","name":"分析結果能匯出嗎？","acceptedAnswer":{"@type":"Answer","text":"通常可複製統計結果或匯出概要；具體以頁面按鈕為準，所有過程均在本地完成。"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"哪些寫法算數值？","acceptedAnswer":{"@type":"Answer","text":"只接受完整十進位制數字，可帶正負號、小數或科學計數法（如 -1.5、1e3）；0x10、12abc、1,000 一律按文本處理。"}},{"@type":"Question","name":"型別判斷準確嗎？","acceptedAnswer":{"@type":"Answer","text":"按樣本值推斷文本/數值/日期等型別，僅作參考；混合內容會標記為文本，關鍵列請人工複核。"}},{"@type":"Question","name":"表頭裡的特殊字元安全嗎？","acceptedAnswer":{"@type":"Answer","text":"列名在結果區與表格中都會轉義顯示，不會作為 HTML 或事件屬性執行。"}}]}</script>
 
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://tools.dicomp.net/zh-tw/"},{"@type":"ListItem","position":2,"name":"資料分析","item":"https://tools.dicomp.net/zh-tw/tools/data/index.html"},{"@type":"ListItem","position":3,"name":"CSV 分析器","item":"https://tools.dicomp.net/zh-tw/tools/data/csv-analyzer.html"}]}</script>
 <!-- TOOLBOX-WEBAPP-LD -->
@@ -115,7 +115,7 @@ table.csv-table tr:nth-child(even) td { background:var(--bg-card); }
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="解析 CSV 資料,統計每列資訊">CSV Analyzer</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理與說明</div>
-      <div class="formula-eq">CSV 分析逐列統計：行數 = 資料行（不含表頭），列數 = 首行欄位數；數值列統計最小值、最大值、均值 = Σ值 ÷ 有效個數、中位數（排序後取中間值或中間兩值平均）；空值率 = 空單元格數 ÷ 總單元格數 × 100%；列型別按非空值的數值、日期、文本佔比判定。</div>
+      <div class="formula-eq">CSV 分析逐列統計：行數 = 資料行（不含表頭），列數 = 首行欄位數；數值列統計最小值、最大值、均值 = Σ值 ÷ 有效個數、中位數（排序後取中間值或中間兩值平均）；空值率 = 空單元格數 ÷ 總單元格數 × 100%；列型別按非空值的數值、日期、文本佔比判定。數值只接受完整十進位制語法（可帶正負號、小數、科學計數），0x10、12abc、千分位逗號等按文本處理，不會靜默當 0。</div>
 
 </div>
 
@@ -178,16 +178,16 @@ table.csv-table tr:nth-child(even) td { background:var(--bg-card); }
 <h2>📚 深度解析：CSV 分析器</h2>
 <h3>💡 常見使用場景</h3>
 <ul class="dd-list">
-<li>清洗前置檢：匯入 CSV 先統計各列空值率與型別，確定哪些列需要先補全或轉換再進分析。</li>
-<li>異常初篩：檢視數值列的最大最小與分佈，快速發現單位不一致或明顯錄入錯誤的離群值。</li>
-<li>結構確認：核對列名與行數，確認匯出欄位與預期一致，避免後續透視或關聯時錯位。</li>
+<li>清洗前置檢：先統計各列空值率與型別，確定哪些列需要補全或轉換再分析。</li>
+<li>異常初篩：檢視數值列的最大最小與分佈，快速發現單位不一致或明顯錄入錯誤。</li>
+<li>型別核對：識別被誤當數值的文本（如 0x10、12abc），避免統計時靜默變成 0。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">使用者表空值檢查</div><div class="dd-ex-body">上傳含「姓名,手機,城市」的 CSV，工具顯示「手機」列空值率 8%、「城市」列 2%，據此先補全省略欄位再做後續聚合。</div></div>
+<div class="dd-example"><div class="dd-ex-title">使用者表空值檢查</div><div class="dd-ex-body">上傳含「姓名,手機,城市」的 CSV，工具顯示各列空值率；若「金額」列出現 12abc，會標為文本而不是按 0 參與均值。</div></div>
 <h3>❓ 常見問題（FAQ）</h3>
 <dl class="dd-faq">
-<dt>能處理多大檔案？</dt><dd>解析在本地進行，受瀏覽器記憶體限制；超大檔案建議抽樣或拆分後再分析，避免卡頓。</dd>
+<dt>哪些寫法算數值？</dt><dd>只接受完整十進位制數字，可帶正負號、小數或科學計數法（如 -1.5、1e3）；0x10、12abc、1,000 一律按文本處理。</dd>
 <dt>型別判斷準確嗎？</dt><dd>按樣本值推斷文本/數值/日期等型別，僅作參考；混合內容會標記為文本，關鍵列請人工複核。</dd>
-<dt>分析結果能匯出嗎？</dt><dd>通常可複製統計結果或匯出概要；具體以頁面按鈕為準，所有過程均在本地完成。</dd>
+<dt>表頭裡的特殊字元安全嗎？</dt><dd>列名在結果區與表格中都會轉義顯示，不會作為 HTML 或事件屬性執行。</dd>
 </dl>
 </div>
 </section>
@@ -266,10 +266,19 @@ function escHtml(s) {
   });
 }
 
-function isNumeric(s) { return !isNaN(parseFloat(s)) && isFinite(s) && s.trim() !== ''; }
+// 严格十进制数值语法：整段必须匹配，0x10、12abc、1,000 等按文本处理
+function isNumeric(s) {
+  if (typeof s !== 'string' && typeof s !== 'number') return false;
+  const v = String(s).trim();
+  if (v === '') return false;
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(v)) return false;
+  const n = Number(v);
+  return isFinite(n);
+}
+function toNumber(s) { return Number(String(s).trim()); }
 
 function analyzeCol(values) {
-  const nums = values.filter(isNumeric).map(parseFloat);
+  const nums = values.filter(isNumeric).map(toNumber);
   if (nums.length === 0) return null;
   const sum = nums.reduce((a, b) => a + b, 0);
   const sorted = [...nums].sort((a, b) => a - b);
@@ -324,7 +333,7 @@ function analyze() {
     <div class="col-stats">
       ${colStats.map(s => `
         <div class="result-block">
-          <div class="result-label">${s.name} (${s.type})</div>
+          <div class="result-label">${escHtml(s.name)} (${s.type})</div>
           ${s.type === 'numeric' && s.stats ? `
             <div class="result-value" style="font-size:14px;">均值 ${s.stats.mean.toFixed(2)}</div>
             <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">
@@ -525,8 +534,8 @@ else document.addEventListener('DOMContentLoaded', __csv_analyzerBoot);
     </a>
 
     <a href="/zh-tw/tools/data/generator-report.html" class="related-tool-card">
-      <span class="rt-icon">✨</span>
-      <span class="rt-info"><span class="rt-name">報表（自動生成/傳送）模板</span><span class="rt-desc">按欄位與樣式生成可填報表模板，預置表頭表尾與彙總行，便於匯出為列印或填寫用報表，純前端生成結構可複製</span></span>
+      <span class="rt-icon">📊</span>
+      <span class="rt-info"><span class="rt-name">報表模板（本地明細彙總）</span><span class="rt-desc">錄入或貼上明細後本地計算合計與佔比，生成可複製/匯出的報表結構；不自動傳送、不儲存資料</span></span>
     </a>
   </div>
 </div>

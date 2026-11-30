@@ -79,7 +79,7 @@ table.pivot td.total { background:rgba(59,130,246,0.1); font-weight:bold; }
 
 <script src="../../../js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"支援哪些聚合？","acceptedAnswer":{"@type":"Answer","text":"常見求和、計數、均值等；具體以頁面可選為準，均為本地計算。"}},{"@type":"Question","name":"空值怎麼處理？","acceptedAnswer":{"@type":"Answer","text":"聚合時通常忽略空單元格；若需視作 0 請先清洗，結論以頁面說明為準。"}},{"@type":"Question","name":"大數據會慢嗎？","acceptedAnswer":{"@type":"Answer","text":"計算在本地進行，受瀏覽器效能限制；超大數據建議先篩選或抽樣再透視。"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"支援哪些聚合？","acceptedAnswer":{"@type":"Answer","text":"支援求和、均值、記錄數、非空值數、數值個數等；記錄數按行計數，非空值數統計有內容的單元格，數值個數只統計可解析為數字的值。"}},{"@type":"Question","name":"CSV 單元格里有換行怎麼辦？","acceptedAnswer":{"@type":"Answer","text":"用雙引號包裹的欄位可包含換行與逗號，解析器按引號狀態讀取完整記錄，不會把一行拆成多行；引號未閉合時會提示起始行。"}},{"@type":"Question","name":"小數位會改變合計嗎？","acceptedAnswer":{"@type":"Answer","text":"不會。小數位隻影響表格顯示，單元格與合計都按未舍入的原始聚合值計算。"}}]}</script>
 <meta property="og:site_name" content="ToolBox">
 <!-- TOOLBOX-HREFLANG -->
 <link rel="alternate" hreflang="zh-CN" href="https://tools.dicomp.net/tools/data/pivot-table.html">
@@ -147,11 +147,17 @@ table.pivot td.total { background:rgba(59,130,246,0.1); font-weight:bold; }
       <label for="agg">聚合方式</label>
       <select id="agg">
         <option value="sum">求和</option>
-        <option value="count">計數</option>
+        <option value="count">記錄數（行數）</option>
+        <option value="count_nonempty">非空值數</option>
+        <option value="count_numeric">數值個數</option>
         <option value="avg">平均值</option>
         <option value="min">最小值</option>
         <option value="max">最大值</option>
       </select>
+    </div>
+    <div class="input-row">
+      <label for="decimals">顯示小數位</label>
+      <input type="number" id="decimals" value="2" min="0" max="8" step="1">
     </div>
 
     <div class="toolbar">
@@ -192,15 +198,15 @@ table.pivot td.total { background:rgba(59,130,246,0.1); font-weight:bold; }
 <h3>💡 常見使用場景</h3>
 <ul class="dd-list">
 <li>銷售彙總：按地區與月份透視求和，快速看各區域逐月走勢。</li>
-<li>頻次統計：按類別計數，識別哪類記錄佔比最高。</li>
+<li>頻次統計：按類別統計記錄數、非空值數或數值個數，區分「有記錄」與「有值」。</li>
 <li>均值對比：按分組求均值，比較不同渠道的平均客單或時長。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">地區×月份銷售額</div><div class="dd-ex-body">匯入「地區,月份,金額」三列，行選地區、列選月份、值選金額(求和)，工具輸出二維表，交叉格即為該地該月合計，便於直接彙報。</div></div>
+<div class="dd-example"><div class="dd-ex-title">地區×月份銷售額</div><div class="dd-ex-body">匯入「地區,月份,金額」三列，行選地區、列選月份、值選金額(求和)，工具輸出二維表，交叉格即為該地該月合計；表頭說明「小數位僅影響展示，合計基於未舍入聚合值」。</div></div>
 <h3>❓ 常見問題（FAQ）</h3>
 <dl class="dd-faq">
-<dt>支援哪些聚合？</dt><dd>常見求和、計數、均值等；具體以頁面可選為準，均為本地計算。</dd>
-<dt>空值怎麼處理？</dt><dd>聚合時通常忽略空單元格；若需視作 0 請先清洗，結論以頁面說明為準。</dd>
-<dt>大數據會慢嗎？</dt><dd>計算在本地進行，受瀏覽器效能限制；超大數據建議先篩選或抽樣再透視。</dd>
+<dt>支援哪些聚合？</dt><dd>支援求和、均值、記錄數、非空值數、數值個數等；記錄數按行計數，非空值數統計有內容的單元格，數值個數只統計可解析為數字的值。</dd>
+<dt>CSV 單元格里有換行怎麼辦？</dt><dd>用雙引號包裹的欄位可包含換行與逗號，解析器按引號狀態讀取完整記錄，不會把一行拆成多行；引號未閉合時會提示起始行。</dd>
+<dt>小數位會改變合計嗎？</dt><dd>不會。小數位隻影響表格顯示，單元格與合計都按未舍入的原始聚合值計算。</dd>
 </dl>
 </div>
 </section>
@@ -243,26 +249,39 @@ table.pivot td.total { background:rgba(59,130,246,0.1); font-weight:bold; }
 </div>
 <script>
 // 按 CSV 规则拆一行：支持双引号包裹（"" 表示一个 "），字段内可含逗号
-function parsePivotLine(line) {
-  const out = [];
-  let cur = '', inQ = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
+function parsePivotCSV(text) {
+  // 按 CSV 引号状态解析完整记录：引号内换行属于同一单元格，支持 "" 转义与 CRLF
+  const src = String(text || '').replace(/^\uFEFF/, '');
+  const records = [], errors = [];
+  let row = [], cur = '', inQ = false, line = 1, rowLine = 1;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
     if (inQ) {
       if (ch === '"') {
-        if (line[i + 1] === '"') { cur += '"'; i++; }
+        if (src[i + 1] === '"') { cur += '"'; i++; }
         else inQ = false;
+      } else if (ch === '\r' || ch === '\n') {
+        cur += ch;
+        if (ch === '\r' && src[i + 1] === '\n') i++;
+        line++;
       } else cur += ch;
     } else if (ch === '"') {
       inQ = true;
     } else if (ch === ',') {
-      out.push(cur.trim()); cur = '';
+      row.push(cur); cur = '';
+    } else if (ch === '\r' || ch === '\n') {
+      row.push(cur); cur = '';
+      records.push({ cells: row, line: rowLine });
+      row = [];
+      if (ch === '\r' && src[i + 1] === '\n') i++;
+      line++; rowLine = line;
     } else {
       cur += ch;
     }
   }
-  out.push(cur.trim());
-  return out;
+  if (inQ) errors.push('第 ' + rowLine + ' 行起的双引号未闭合');
+  if (cur !== '' || row.length) { row.push(cur); records.push({ cells: row, line: rowLine }); }
+  return { records, errors };
 }
 function escPivot(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -270,20 +289,26 @@ function escPivot(s) {
   });
 }
 function pivot() {
-  const text = document.getElementById('inputData').value.trim();
-  const lines = text.split(/\r?\n/).filter(l => l.trim());
-  if (lines.length < 2) { ToolBox.showToast(i18nText('toast.msg747'), 'error'); return; }
-  const headers = parsePivotLine(lines[0]);
+  const text = document.getElementById('inputData').value;
+  const parsed = parsePivotCSV(text);
+  const records = parsed.records.filter(r => r.cells.some(c => String(c).trim() !== ''));
+  if (parsed.errors.length) { ToolBox.showToast('CSV 解析失败：' + parsed.errors[0], 'error'); return; }
+  if (records.length < 2) { ToolBox.showToast(i18nText('toast.msg747'), 'error'); return; }
+  const headers = records[0].cells.map(c => String(c).trim());
   const seenHeader = {};
   const dupHeader = headers.filter(h => { const k = h || ''; if (seenHeader[k]) return true; seenHeader[k] = 1; return false; });
   if (dupHeader.length) {
     ToolBox.showToast('表头重复：' + dupHeader.join('、') + '。请改用不重复的列名后再透视。', 'error');
     return;
   }
-  const rows = lines.slice(1).map(l => {
-    const cells = parsePivotLine(l);
+  const badWidth = records.slice(1).filter(r => r.cells.length !== headers.length);
+  if (badWidth.length) {
+    ToolBox.showToast('第 ' + badWidth[0].line + ' 行有 ' + badWidth[0].cells.length + ' 列，表头为 ' + headers.length + ' 列；请检查逗号或引号后再试。', 'error');
+    return;
+  }
+  const rows = records.slice(1).map(r => {
     const obj = {};
-    headers.forEach((h, i) => obj[h] = cells[i] || '');
+    headers.forEach((h, i) => obj[h] = r.cells[i] || '');
     return obj;
   });
 
@@ -294,6 +319,11 @@ function pivot() {
 
   if (!headers.includes(rowField) || !headers.includes(colField)) {
     ToolBox.showToast(i18nText('toast.msg129'), 'error');
+    return;
+  }
+  const needsValue = agg !== 'count';
+  if (needsValue && !headers.includes(valField)) {
+    ToolBox.showToast('值字段「' + valField + '」不存在；请填写表头中已有的列名。', 'error');
     return;
   }
 
@@ -314,24 +344,32 @@ function pivot() {
         const n = Number(s);
         return isFinite(n) ? n : NaN;
       };
-      const vals = matched.map(row => toFiniteNumber(row[valField])).filter(n => !isNaN(n));
-      grid[r][c] = { vals: vals, count: vals.length };
+      const rawVals = needsValue ? matched.map(row => row[valField]) : [];
+      const nonempty = rawVals.filter(v => String(v == null ? '' : v).trim() !== '').length;
+      const vals = rawVals.map(toFiniteNumber).filter(n => !isNaN(n));
+      grid[r][c] = { vals: vals, records: matched.length, nonempty: nonempty, count: vals.length };
     });
   });
   function aggregate(cells) {
-    let vals = [], count = 0;
-    cells.forEach(cell => { if (!cell) return; vals = vals.concat(cell.vals); count += cell.count; });
-    if (agg === 'count') return count;
+    let vals = [], records = 0, nonempty = 0, numeric = 0;
+    cells.forEach(cell => {
+      if (!cell) return;
+      vals = vals.concat(cell.vals); records += cell.records; nonempty += cell.nonempty; numeric += cell.count;
+    });
+    if (agg === 'count') return records;
+    if (agg === 'count_nonempty') return nonempty;
+    if (agg === 'count_numeric') return numeric;
     if (agg === 'sum') return vals.reduce((a, b) => a + b, 0);
-    if (agg === 'avg') return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
-    if (agg === 'min') return vals.length ? Math.min(...vals) : 0;
-    if (agg === 'max') return vals.length ? Math.max(...vals) : 0;
+    if (agg === 'avg') return numeric ? vals.reduce((a, b) => a + b, 0) / numeric : 0;
+    if (agg === 'min') return numeric ? Math.min(...vals) : 0;
+    if (agg === 'max') return numeric ? Math.max(...vals) : 0;
     return 0;
   }
 
   // 表格
   const tableHtml = `
     <h3 style="text-align:center;margin-bottom:8px;">🔄 透视表 (${escPivot(agg)})</h3>
+    <p style="text-align:center;font-size:12px;color:var(--text-muted);margin:0 0 8px;">显示 ${pivotDecimals()} 位小数（仅影响展示，合计与单元格均基于未舍入的聚合值）</p>
     <table class="pivot">
       <tr><th class="row-header">${escPivot(rowField)} \\ ${escPivot(colField)}</th>
         ${colVals.map(c => `<th>${escPivot(c)}</th>`).join('')}
@@ -356,10 +394,16 @@ function pivot() {
   const __h0=tableHtml;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h0;
 }
 
+function pivotDecimals() {
+  const n = parseInt(document.getElementById('decimals').value, 10);
+  return isFinite(n) && n >= 0 && n <= 8 ? n : 2;
+}
 function formatV(v, agg) {
-  if (agg === 'count') return v;
-  if (agg === 'avg') return v.toFixed(2);
-  return v.toFixed(0);
+  if (agg === 'count' || agg === 'count_nonempty' || agg === 'count_numeric') return String(v);
+  const d = pivotDecimals();
+  if (!isFinite(v)) return '—';
+  const r = Number(v.toFixed(d));
+  return String(Object.is(r, -0) ? 0 : r);
 }
 
 pivot();
@@ -531,8 +575,8 @@ else document.addEventListener('DOMContentLoaded', __pivot_tableBoot);
     </a>
 
     <a href="/zh-tw/tools/data/generator-report.html" class="related-tool-card">
-      <span class="rt-icon">✨</span>
-      <span class="rt-info"><span class="rt-name">報表（自動生成/傳送）模板</span><span class="rt-desc">按欄位與樣式生成可填報表模板，預置表頭表尾與彙總行，便於匯出為列印或填寫用報表，純前端生成結構可複製</span></span>
+      <span class="rt-icon">📊</span>
+      <span class="rt-info"><span class="rt-name">報表模板（本地明細彙總）</span><span class="rt-desc">錄入或貼上明細後本地計算合計與佔比，生成可複製/匯出的報表結構；不自動傳送、不儲存資料</span></span>
     </a>
   </div>
 </div>

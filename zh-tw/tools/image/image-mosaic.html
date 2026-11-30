@@ -166,8 +166,8 @@
 <script src="../../../js/tool-i18n.js" defer></script>
 <!-- TOOLBOX-I18N-SCRIPT -->
 
-<meta name="title-en" content="Image Mosaic">
-<meta name="desc-en" content="Pixelate or solid-mask one image; choose whole-image or region mode, add exact selections by source coordinates, keep multiple regions, preview live, and…">
+<meta name="title-en" content="Image Mosaic Tool">
+<meta name="desc-en" content="Pixelate or solid-mask one image, add exact region selections by coordinates, preview live and export PNG/JPEG locally.">
 
 
 <link rel="preload" as="style" href="../../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
@@ -712,6 +712,9 @@ window.__svgFileBlocked=__svgFileBlocked;
     var imgData = srcCanvas.getContext('2d').getImageData(cr.x, cr.y, cr.w, cr.h);
     var d = imgData.data;
     var half = size >> 1;
+    // 用 copy 替换整块：半透明采样不会与原图 source-over 混合，透明采样也会真正清空该块
+    ctx.save();
+    ctx.globalCompositeOperation = 'copy';
 
     for(var by = 0; by < cr.h; by += size){
       for(var bx = 0; bx < cr.w; bx += size){
@@ -725,6 +728,7 @@ window.__svgFileBlocked=__svgFileBlocked;
         ctx.fillRect(cr.x + bx, cr.y + by, bw, bh);
       }
     }
+    ctx.restore();
   }
 
   function drawSelectionRect(ctx, r){

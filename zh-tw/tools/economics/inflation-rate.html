@@ -108,7 +108,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 計算公式</div>
-      <div class="formula-eq">通貨膨脹率：π = (CPI₁ − CPI₀) ÷ CPI₀ × 100（%）；聯動卡：CPI 變化 = CPI₁ − CPI₀、月均通脹率 = [(CPI₁÷CPI₀)^(1÷12) − 1]×100（%）、貨幣購買力比 = CPI₀ ÷ CPI₁。校驗：基期與報告期 CPI 兩項非空合法數值守衛，基期為 0 時除零落 «—» 兜底。判據：無固定分級，π &gt;0 為通脹、&lt;0 為通縮。</div>
+      <div class="formula-eq">期間通脹率 π = (CPI₁−CPI₀)/CPI₀×100%；月均複合通脹率 = [(CPI₁/CPI₀)^(1/月數)−1]×100%；購買力比 = CPI₀/CPI₁。校驗：CPI&gt;0、兩期相隔月數為正整數；月數不再是固定 12。判據：CPI 須同口徑同基期；結果不構成價格預測。</div>
       <p class="formula-desc">基於消費者價格指數的時期通貨膨脹率。</p>
     </div>
 
@@ -121,6 +121,10 @@
       <div>
         <label for="cpi1">報告期 CPI</label>
         <input type="number" id="cpi1" value="105" step="0.1" placeholder="如 105">
+      </div>
+      <div>
+        <label for="months">兩期相隔月數</label>
+        <input type="number" id="months" value="12" min="1" step="1" oninput="calcTool()" placeholder="如 12">
       </div>
     </div>
 
@@ -258,12 +262,13 @@ function num(id){const v=parseFloat(document.getElementById(id).value);return is
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
               var __ig=__tbInputGuard(['cpi0', 'cpi1'],["基期 CPI", "报告期 CPI"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const c0 = num('cpi0'), c1 = num('cpi1');
+const c0 = num('cpi0'), c1 = num('cpi1'), months = num('months');
+            if(c0<=0||c1<=0||!Number.isInteger(months)||months<1){ToolBox.setResult('result','<div class="tip-box tip-error">CPI 须 >0；两期相隔月数须为正整数。</div>');return;}
             const p = (c1 - c0) / c0 * 100;
             const __g2=dataGrid([
                 [p.toFixed(2), '通货膨胀率 (%)'],
                 [((c1 - c0)).toFixed(2), 'CPI 变化'],
-                [(Math.pow(c1/c0,1/12)*100-100).toFixed(4), '月均通胀率 (%)'],
+                [(Math.pow(c1/c0,1/months)*100-100).toFixed(4), '月均通胀率（按 '+months+' 个月复合，%）'],
                 [(c0/c1).toFixed(6), '货币购买力比']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
@@ -276,7 +281,8 @@ function __inflation_rateNum(id){var e=document.getElementById(id);var v=e?parse
 function __inflation_rateExtras(){
     function __inflation_rateRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var c0 = num('cpi0'), c1 = num('cpi1');
+    var c0 = num('cpi0'), c1 = num('cpi1'), months = num('months');
+    if(!Number.isInteger(months)||months<1) return;
     var p = (c1 - c0) / c0 * 100;
     if (!isFinite(__inflation_rateNum('cpi0')) || !isFinite(__inflation_rateNum('cpi1'))) return;
     var en=TBKit.util.isEn();
@@ -285,7 +291,7 @@ function __inflation_rateExtras(){
         rows: [
             ['通货膨胀率 (%)', p.toFixed(2)],
             ['CPI 变化', ((c1 - c0)).toFixed(2)],
-            ['月均通胀率 (%)', (Math.pow(c1/c0,1/12)*100-100).toFixed(4)],
+            ['月均通胀率（按 '+months+' 个月复合，%）', (Math.pow(c1/c0,1/months)*100-100).toFixed(4)],
             ['货币购买力比', (c0/c1).toFixed(6)],
         ]
     });

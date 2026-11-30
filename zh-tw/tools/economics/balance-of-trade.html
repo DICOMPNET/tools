@@ -107,7 +107,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="輸入出口 X 與進口 M，求貿易差額。">Calculate the balance of trade (net exports) as exports minus imports, indicating a trade surplus or deficit.</p>
     <div class="formula-box">
       <div class="formula-title">📐 計算公式</div>
-      <div class="formula-eq">貿易差額 BoT = 出口額 X − 進口額 M；差額佔出口比 = BoT ÷ X × 100%；出口/進口比 = X ÷ M（分母以 1e−9 兜底）；進出口總額 = X + M。校驗：兩項數值輸入無強校驗。判據：BoT &gt;0 為順差、&lt;0 為逆差，佔出口比越高外貿盈餘能力越強。</div>
+      <div class="formula-eq">貿易差額 = 出口 X − 進口 M；差額佔出口比 = 差額/X×100%（X=0 不可計算）；出口進口比 = X/M（M=0 不可計算）；總額 = X+M。校驗：X、M 非負。判據：差額 &gt;0 為順差、&lt;0 為逆差，單期差額不等於貿易競爭力結論。</div>
       <p class="formula-desc">輸入出口 X 與進口 M，求貿易差額。</p>
     </div>
 
@@ -200,11 +200,12 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
    if(!__tbReq(['X','M'],['出口 X','进口 M']))return;
             const X=num('X'),M=num('M');
+            if(X<0||M<0){ToolBox.setResult('result','<div class="tip-box tip-error">出口与进口须为非负数。</div>');return;}
             const bot=X-M;
             const __g1=dataGrid([
                 [bot.toFixed(0),'贸易差额 BoT'],
-                [(bot/Math.max(X,1e-9)*100).toFixed(2), '差额占出口比 (%)'],
-                [(X/Math.max(M,1e-9)).toFixed(3), '出口进口比'],
+                [X===0?'不可计算（出口为 0）':(bot/X*100).toFixed(2), '差额占出口比 (%)'],
+                [M===0?'不可计算（进口为 0）':(X/M).toFixed(3), '出口进口比'],
                 [(X+M).toFixed(0), '进出口总额']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
@@ -225,8 +226,8 @@ function __balance_of_tradeExtras(){
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['贸易差额 BoT', bot.toFixed(0)],
-            ['差额占出口比 (%)', (bot/Math.max(X,1e-9)*100).toFixed(2)],
-            ['出口进口比', (X/Math.max(M,1e-9)).toFixed(3)],
+            ['差额占出口比 (%)', X===0?'不可计算（出口为 0）':(bot/X*100).toFixed(2)],
+            ['出口进口比', M===0?'不可计算（进口为 0）':(X/M).toFixed(3)],
             ['进出口总额', (X+M).toFixed(0)],
         ]
     });

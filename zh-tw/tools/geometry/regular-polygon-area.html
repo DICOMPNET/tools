@@ -65,7 +65,7 @@
 
 <script src="../../../js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"為什麼公式裡有 tan(π/n)？","acceptedAnswer":{"@type":"Answer","text":"正 n 邊形可拆為 n 個等腰三角形（頂角 2π/n），每個面積=½·s·r_in，而 r_in=s/(2tan(π/n))，求和即得該式。"}},{"@type":"Question","name":"n 很大時準嗎？","acceptedAnswer":{"@type":"Answer","text":"n 越大越接近圓；當 n≥12 時與圓面積差別已很小，可作為圓的近似估算使用。"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"為什麼公式裡有 tan(π/n)？","acceptedAnswer":{"@type":"Answer","text":"正 n 邊形可拆為 n 個等腰三角形（頂角 2π/n），每個面積=½·s·r_in，而 r_in=s/(2tan(π/n))，求和即得該式。"}},{"@type":"Question","name":"n 很大時準嗎？","acceptedAnswer":{"@type":"Answer","text":"固定邊長時，n 越大形狀越接近圓，但面積隨 n 增長；圖表的“同周長圓面積比”會趨近 1，不能用固定邊長的面積直接當作某個固定圓的面積。"}}]}</script>
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
 <!-- TOOLBOX-HREFLANG -->
@@ -206,6 +206,8 @@ function calcTool(){
             const n = num('n'), s = num('s');
             if (!Number.isInteger(n) || n < 3 || !(s > 0) || !isFinite(n) || !isFinite(s)) {
                 ToolBox.setResult('result', '<p style="color:var(--danger);">正多边形边数 n 至少为 3（须为整数），且边长须为大于 0 的有限数。</p>');
+                var __rp=document.getElementById('regular_polygon_areaTable');if(__rp)__rp.innerHTML='';
+                var __rc=document.getElementById('rpaChart');if(__rc)__rc.innerHTML='';
                 return;
             }
             const A = n * s * s / (4 * Math.tan(Math.PI / n));
@@ -290,14 +292,14 @@ else document.addEventListener('DOMContentLoaded', __regular_polygon_areaBoot);
 <ul class="dd-list">
 <li>工程截面：地磚、螺母截面等邊數形狀面積</li>
 <li>花壇/場地：正 n 邊形地塊的佔地估算</li>
-<li>幾何設計：邊數→面積的收斂（趨近圓）</li>
+<li>幾何設計：固定周長時邊數增加、面積趨近同周長圓</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">演算法：正 n 邊形（邊長 s）面積 A=n·s²/(4·tan(π/n))，並給內切圓半徑 r_in=s/(2·tan(π/n))。n≥3 整數、s&gt;0；n→∞ 時趨近<a class="term-link" href="/zh-tw/tools/geometry/circle-area.html">圓面積</a> πr²（r 即 r_in）。</div></div>
+<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">演算法：正 n 邊形（邊長 s）面積 A=n·s²/(4·tan(π/n))，並給內切圓半徑 r_in=s/(2·tan(π/n))。n≥3 整數、s&gt;0。固定邊長時面積隨 n 持續增長，並不會飽和；若固定周長，n→∞ 時面積趨近同周長圓。</div></div>
 <div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">例：正六邊形 n=6、s=1m → tan(30°)=0.5774、A=6/(4×0.5774)=2.5981 m²、內切圓半徑=0.8660m。若正方形 n=4、s=2m → A=4×4/(4×1)=4.0000 m²（與邊長 2 正方形一致）、內切圓半徑=1.0000m。</div></div>
 <h3>❓ 常見問題（FAQ）</h3>
 <dl class="dd-faq">
 <dt>為什麼公式裡有 tan(π/n)？</dt><dd>正 n 邊形可拆為 n 個等腰<a class="term-link" href="/zh-tw/tools/it/triangle-calculator.html">三角形</a>（頂角 2π/n），每個面積=½·s·r_in，而 r_in=s/(2tan(π/n))，求和即得該式。</dd>
-<dt>n 很大時準嗎？</dt><dd>n 越大越接近圓；當 n≥12 時與圓面積差別已很小，可作為圓的近似估算使用。</dd>
+<dt>n 很大時準嗎？</dt><dd>固定邊長時，n 越大形狀越接近圓，但面積隨 n 增長；圖表的“同周長<a class="term-link" href="/zh-tw/tools/geometry/circle-area.html">圓面積</a>比”會趨近 1，不能用固定邊長的面積直接當作某個固定圓的面積。</dd>
 </dl>
 </div>
 </section>
@@ -312,7 +314,8 @@ function __rpaSweep(){
     var A=nv*s*s/(4*Math.tan(Math.PI/nv));
     labels.push(nv.toFixed(0));
     dA.push(Math.round(A*10000)/10000);
-    dR.push(Math.round(A/(Math.PI*s*s)*10000)/10000);
+    var per=nv*s, circleArea=per*per/(4*Math.PI);
+    dR.push(Math.round(A/circleArea*10000)/10000);
   }
   return {labels:labels,dA:dA,dR:dR};
 }
@@ -320,7 +323,7 @@ function __rpaChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
   var s=__rpaSweep(); if(!s)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#rpaChart',{title:en?'Regular Polygon Area vs Number of Sides (saturating toward circle)':'正多边形面积随边数增加饱和趋近圆面积',labels:s.labels,series:[{name:en?'Area A (m²)':'面积 A (m²)',data:s.dA},{name:en?'Area / circle area ratio':'与等半径圆面积比',data:s.dR}]});
+  TBKit.chart.line('#rpaChart',{title:en?'Regular Polygon Area vs Number of Sides (fixed side length; ratio to equal-perimeter circle)':'正多边形面积随边数增长（边长固定；附同周长圆面积比）',labels:s.labels,series:[{name:en?'Area A (m²)':'面积 A (m²)',data:s.dA},{name:en?'Area / equal-perimeter circle':'与同周长圆面积比',data:s.dR}]});
 }
 
 function __rpaShow(which){
