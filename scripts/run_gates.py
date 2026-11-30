@@ -38,6 +38,12 @@ GATES = (
         (sys.executable, "scripts/check_expect_antipattern.py"),
     ),
     ("build", (sys.executable, "_build.py")),
+    # 子路径部署（GitHub Pages /tools/）适配：_build.py 每次会重新生成
+    # sitemap.html 与 zh-tw/sitemap.html，并把根目录所有 /css//js//json/ 资源
+    # 还原成绝对路径。这两道补丁必须紧跟 build 之后跑，否则 Pages 部署
+    # 的预览站会全量 404（详见 sync_upstream.py 的 FILE_PATCHES）。
+    ("subpath asset paths", (sys.executable, "scripts/fix_absolute_asset_paths.py", "--apply")),
+    ("subpath sitemap links", (sys.executable, "scripts/_fix_sitemap_subpath.py")),
     ("service worker kill switch", ("node", "scripts/verify_sw_kill.cjs")),
     ("clarity privacy integration", ("node", "scripts/verify_clarity_privacy.cjs")),
     ("static tests", (sys.executable, "_test_static.py")),
