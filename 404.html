@@ -244,11 +244,11 @@ body.dark .footer{background:#0a0a15}
 
   <!-- Actions -->
   <div class="actions">
-    <a href="/" class="btn btn-primary">
+    <a href="/" class="btn btn-primary tb-404-home">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
       <span data-i18n="err.go_home" data-i18n-fb="立即返回首页">立即返回首页</span>
     </a>
-    <a href="/sitemap.html" class="btn btn-ghost" data-i18n="foot.sitemap" data-i18n-fb="查看站点地图">查看站点地图</a>
+    <a href="/sitemap.html" class="btn btn-ghost tb-404-sitemap" data-i18n="foot.sitemap" data-i18n-fb="查看站点地图">查看站点地图</a>
   </div>
 </main>
 
@@ -344,12 +344,13 @@ function renderHot(){
   if(!g || !HOT_TOOLS.length) return;
   var byUrl = {};
   ALL_TOOLS.forEach(function(t){ byUrl[t.u] = t; });
+  var root = (typeof toolPageRootPrefix === 'function') ? toolPageRootPrefix() : '/';
   g.innerHTML = HOT_TOOLS.slice(0, HOT_LIMIT).map(function(t){
     var key = String(t.u || '').replace(/^\/+/, '');
     var f = byUrl[key] || {};
     var nm = _en() ? (t.en || f.en || t.n) : (t.n || f.n || '');
     var ds = _en() ? (f.ed || t.ed || '') : (f.d || '');
-    return '<a class="tool-card" href="' + _esc(absUrl(t.u)) + '">' +
+    return '<a class="tool-card" href="' + _esc(root + absUrl(t.u).replace(/^\//, '')) + '">' +
       '<div class="tool-card-head"><div class="tool-icon">' + _esc(t.ic || '🔧') + '</div></div>' +
       '<div class="tool-name">' + _esc(nm) + '</div>' +
       '<div class="tool-desc">' + _esc(ds) + '</div></a>';
@@ -358,16 +359,24 @@ function renderHot(){
 
 function renderCats(){
   var w = document.getElementById('catWrap');
+  // 子路径部署（预览站 /tools/）：分类链接 /tools/<ind>/index.html 需补成 /tools/tools/<ind>/...
+  var root = (typeof toolPageRootPrefix === 'function') ? toolPageRootPrefix() : '/';
   w.innerHTML = CATS.map(function(c){
-    return '<a class="cat-chip" href="'+c.u+'"><span class="cc">'+c.ic+'</span>'+_nm(c)+'</a>';
+    return '<a class="cat-chip" href="'+root+c.u.replace(/^\//,'')+'"><span class="cc">'+c.ic+'</span>'+_nm(c)+'</a>';
   }).join('');
 }
 
 function renderSuggest(tools){
   var sec = document.getElementById('suggestSec');
   var g = document.getElementById('suggestGrid');
+  var root = (typeof toolPageRootPrefix === 'function') ? toolPageRootPrefix() : '/';
   g.innerHTML = tools.map(function(t){
-    return '<a class="suggest-card" href="'+_asset(absUrl(t.u))+'"><span class="suggest-icon" style="background:'+(t.b||'#f5f5f5')+'">'+(t.ic||'🔧')+'</span><span class="suggest-info"><span class="suggest-name">'+_esc(_nm(t))+'</span><span class="suggest-desc">'+_esc(_ds(t))+'</span></span></a>';
+    var href = _asset(absUrl(t.u));
+    // 数据链接形如 /tools/<ind>/<slug>.html：预览站需补成 /tools/tools/<ind>/...
+    if(href.charAt(0) === '/'){
+      href = root + href.replace(/^\//, '');
+    }
+    return '<a class="suggest-card" href="'+href+'"><span class="suggest-icon" style="background:'+(t.b||'#f5f5f5')+'">'+(t.ic||'🔧')+'</span><span class="suggest-info"><span class="suggest-name">'+_esc(_nm(t))+'</span><span class="suggest-desc">'+_esc(_ds(t))+'</span></span></a>';
   }).join('');
   sec.classList.add('show');
 }
@@ -432,6 +441,40 @@ function findSuggestions(){
 
 // 绝对路径归一：hot-tools.json / tools.json 中的 u 是相对路径，统一补前导 /
 function absUrl(u){ if(!u) return '#'; u = String(u); if(u.charAt(0) === '/') return u; return '/' + u.replace(/^\.?\//, ''); }
+
+// ===== 子路径部署适配（GitHub Pages 预览站 /tools/）=====
+// 404 页会被子路径部署的任意未知路径共享（页面深度不固定），
+// 静态 href="/" / "/sitemap.html" 在预览站会落到域名根 = 404。
+// 用运行时检测统一改写：pathname 以 /tools/ 开头（含 /tools/zh-tw/）即视为子路径部署。
+function _tbSubPrefix(){
+  try{
+    var p = location.pathname || '';
+    if(p.indexOf('/tools/zh-tw/') === 0) return '/tools/zh-tw/';
+    if(p.indexOf('/tools/') === 0) return '/tools/';
+  }catch(e){}
+  return '/';
+}
+function _tbFixLinks(){
+  var pre = _tbSubPrefix();
+  function fix(sel, href){
+    var a = document.querySelector(sel);
+    if(a) a.setAttribute('href', pre + href);
+  }
+  fix('a.tb-404-home', 'index.html');
+  fix('a.tb-404-sitemap', 'sitemap.html');
+  // 静态 href="/" 的 logo / 查看全部工具
+  document.querySelectorAll('a.nav-logo[href="/"], a.tool-more[href="/"]').forEach(function(a){
+    a.setAttribute('href', pre + 'index.html');
+  });
+  // 搜索表单 action="/search.html"
+  var f = document.querySelector('form.search-box[action="/search.html"]');
+  if(f) f.setAttribute('action', pre + 'search.html');
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', _tbFixLinks);
+} else {
+  _tbFixLinks();
+}
 
 // 主题切换
 function toggleTheme(){

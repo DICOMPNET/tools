@@ -2778,8 +2778,8 @@ def generate_html_sitemap(tools):
 <meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
 <link rel="canonical" href="https://tools.dicomp.net/sitemap.html">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"站点地图 - ToolBox 免费在线工具集合","description":"ToolBox 在线工具站点地图：按 268 个行业分类浏览全部 5000+ 免费在线工具。","url":"https://tools.dicomp.net/sitemap.html","inLanguage":"zh-CN","isPartOf":{"@type":"WebSite","name":"ToolBox","url":"https://tools.dicomp.net/"}}</script>
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<link rel="stylesheet" href="/css/site-chrome.css">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="css/site-chrome.css">
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #FFFAF7; color: #1E1E2E; line-height: 1.6; padding: 20px; max-width: 1200px; margin: 0 auto; }
@@ -2799,13 +2799,13 @@ html[lang="en-US"] .tool-link .t-zh{display:none !important;}
 html:not([lang="en-US"]) .tool-link .t-en{display:none !important;}
 </style>
 <script>window.__tbq=window.__tbq||[];window.ToolBox=window.ToolBox||{};['initToolTheme','addToolStyles','showToast','toast','copyText','copyToClipboard','copyFromElement','downloadText','injectPrivacyBadge','toggleFavTool','addToRecentTool','toggleToolTheme','applyTheme'].forEach(function(k){if(typeof window.ToolBox[k]!=='function')window.ToolBox[k]=function(){window.__tbq.push([k,[].slice.call(arguments)]);};});(function(){var T=window.ToolBox;if(typeof T.escHtml!=='function')T.escHtml=function(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML;};if(typeof T.formatNumber!=='function')T.formatNumber=function(n,dec){if(typeof n!=='number'||isNaN(n))return String(n);dec=dec!=null?dec:0;return n.toLocaleString('zh-CN',{minimumFractionDigits:dec,maximumFractionDigits:dec});};if(typeof T.createTable!=='function')T.createTable=function(h,r){var x='<table><thead><tr>';h.forEach(function(t){x+='<th>'+T.escHtml(t)+'</th>';});x+='</tr></thead><tbody>';r.forEach(function(row){x+='<tr>';row.forEach(function(c){x+='<td>'+(c!=null?T.escHtml(String(c)):'')+'</td>';});x+='</tr>';});return x+'</tbody></table>';};if(typeof T.debounce!=='function')T.debounce=function(fn,ms){var t;return function(){var a=arguments,s=this;clearTimeout(t);t=setTimeout(function(){fn.apply(s,a);},ms);};};})();</script><!-- TOOLBOX-API-STUB -->
-<script src="/js/i18n.js" defer></script>
-<script src="/js/common.js" defer></script>
+<script src="js/i18n.js" defer></script>
+<script src="js/common.js" defer></script>
 </head>
 <body>
 <main>
-<a href="/" class="back" data-i18n="sitemap.back" data-i18n-fb="← 返回首页">← 返回首页</a>
-<h1><a href="/">🧰 ToolBox</a></h1>
+<a href="index.html" class="back" data-i18n="sitemap.back" data-i18n-fb="← 返回首页">← 返回首页</a>
+<h1><a href="index.html">🧰 ToolBox</a></h1>
 <p class="subtitle"><span data-i18n="sitemap.subtitle_a" data-i18n-fb="站点地图 · 共 ">站点地图 · 共 </span>%d<span data-i18n="sitemap.subtitle_b" data-i18n-fb=" 个免费在线工具 · 更新于 "> 个免费在线工具 · 更新于 </span>%s</p>
 ''' % (len(tools), today)
     
@@ -2819,9 +2819,9 @@ html:not([lang="en-US"]) .tool-link .t-en{display:none !important;}
         html += f'<h2>{icon} <span data-i18n="ind_{ind}" data-i18n-fb="{name}">{name}</span><span class="count">({len(tlist)}<span data-i18n="sitemap.count_suffix" data-i18n-fb="个工具">个工具</span>)</span></h2>\n'
         html += '<div class="grid">\n'
         for t in sorted(tlist, key=hot_sort_key):
-            html += f'  <a class="tool-link" href="/{t["url"]}"><span class="t-zh">{t["icon"]} {t["name"]}</span><span class="t-en">{t["icon"]} {t.get("en") or t["name"]}</span></a>\n'
+            html += f'  <a class="tool-link" href="{t["url"]}"><span class="t-zh">{t["icon"]} {t["name"]}</span><span class="t-en">{t["icon"]} {t.get("en") or t["name"]}</span></a>\n'
         html += '</div>\n'
-    
+
     for ind in sorted(ind_tools.keys(), key=lambda i: -agg_hot.get(i, 0)):
         if ind not in ind_order:
             tlist = ind_tools[ind]
@@ -2829,12 +2829,12 @@ html:not([lang="en-US"]) .tool-link .t-en{display:none !important;}
             html += f'<h2>{_def[0]} <span data-i18n="ind_{ind}" data-i18n-fb="{_def[1]}">{_def[1]}</span><span class="count">({len(tlist)}<span data-i18n="sitemap.count_suffix" data-i18n-fb="个工具">个工具</span>)</span></h2>\n'
             html += '<div class="grid">\n'
             for t in sorted(tlist, key=hot_sort_key):
-                html += f'  <a class="tool-link" href="/{t["url"]}"><span class="t-zh">{t["icon"]} {t["name"]}</span><span class="t-en">{t["icon"]} {t.get("en") or t["name"]}</span></a>\n'
+                html += f'  <a class="tool-link" href="{t["url"]}"><span class="t-zh">{t["icon"]} {t["name"]}</span><span class="t-en">{t["icon"]} {t.get("en") or t["name"]}</span></a>\n'
             html += '</div>\n'
     
     html += '''</main>
 <div class="footer">
-<p><a href="/sitemap.xml">XML Sitemap</a> · <a href="/" data-i18n="sitemap.back_home" data-i18n-fb="返回首页">返回首页</a></p>
+<p><a href="sitemap.xml">XML Sitemap</a> · <a href="index.html" data-i18n="sitemap.back_home" data-i18n-fb="返回首页">返回首页</a></p>
 <p data-i18n="sitemap.copyright" data-i18n-fb="© 2026 ToolBox - 免费在线工具集合">© 2026 ToolBox - 免费在线工具集合</p>
 </div>
 </body>
