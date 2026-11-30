@@ -2,7 +2,7 @@
 <html lang='zh-CN'>
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset='UTF-8'>
 <meta name='viewport' content='width=device-width, initial-scale=1.0, viewport-fit=cover'>
@@ -40,10 +40,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -65,18 +65,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -184,7 +184,7 @@
     </a>
     <a href="calc-2.html" class="related-tool-card">
       <span class="rt-icon">⚡</span>
-      <span class="rt-info"><span class="rt-name">发动机功率/扭矩换算</span><span class="rt-desc">根据功率、扭矩与转速之间的物理关系进行换算，支持 kW 与 PS（公制马力）互转</span></span>
+      <span class="rt-info"><span class="rt-name">发动机功率/扭矩换算</span><span class="rt-desc">以 kW 为功率输入，换算 PS/hp；也可由扭矩与转速计算功率或由功率反推扭矩。</span></span>
     </a>
     <a href="countdown-engine-oil.html" class="related-tool-card">
       <span class="rt-icon">📅</span>
@@ -245,16 +245,32 @@
   }
   function calculate(){
     const last = ToolBox.$('lastDate').value;
-    const months = parseInt(ToolBox.$('months').value, 10) || 0;
+    const rawMonths = String(ToolBox.$('months').value || '').trim();
+    const monthsNum = rawMonths === '' ? NaN : parseFloat(rawMonths);
+    const months = Number.isInteger(monthsNum) && monthsNum > 0 ? monthsNum : 0;
     const el = ToolBox.$('result');
-    if(!last || months <= 0){
-      const __h0='<p style="color:var(--danger)">请选择日期并输入有效周期。</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h0;
+    let msg = '';
+    if(!last) msg = '请选择上次护理日期。';
+    else if(!Number.isInteger(monthsNum) || monthsNum <= 0) msg = '建议周期须为正整数月（不能为空、小数或 0）。';
+    if(msg){
+      el.innerHTML='<p style="color:var(--danger)">⚠ '+msg+' 已清除旧结果，不生成下次护理日期与状态。</p>';
+      try { localStorage.removeItem(KEY); } catch(e) {}
       return;
     }
     const lastDate = parseLocalDate(last);
-    const nextDate = addMonths(lastDate, months);
     const today = new Date();
     today.setHours(0,0,0,0);
+    if(isNaN(lastDate.getTime())){
+      el.innerHTML='<p style="color:var(--danger)">⚠ 上次护理日期格式无效，请按 YYYY-MM-DD 选择真实日期。</p>';
+      try { localStorage.removeItem(KEY); } catch(e) {}
+      return;
+    }
+    if(lastDate > today){
+      el.innerHTML='<p style="color:var(--danger)">⚠ 上次护理日期不能晚于今天；未来日期属于预约计划，不是已完成的护理记录。请核对日期后重算。</p>';
+      try { localStorage.removeItem(KEY); } catch(e) {}
+      return;
+    }
+    const nextDate = addMonths(lastDate, months);
     const diffDays = Math.round((nextDate - today) / 86400000);
     let status = '';
     if(diffDays < 0) status = '<p style="color:var(--danger)">⚠️ 已逾期 ' + Math.abs(diffDays) + ' 天，建议尽快护理</p>';

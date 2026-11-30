@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="重心载重计算是一款免费的在线航空航天工具，飞机重量与平衡计算：根据各站位载荷与力臂计算飞机重心位置，校核是否在允许范围内。由使用空机重量与重心、各载荷（旅客/燃油/货）的重量与力臂，算全机重心位置。">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -38,10 +38,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -63,18 +63,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -135,6 +135,20 @@
       <div>
         <label for="cgAft">重心后限 (m)</label>
         <input type="number" id="cgAft" value="22.0" min="0" step="0.01" oninput="calc()" placeholder="如 22.0">
+      </div>
+    </div>
+
+    <div class="input-row">
+      <div>
+        <label for="phase">计算阶段</label>
+        <select id="phase" onchange="calc()">
+          <option value="takeoff">起飞（对照 MTOW）</option>
+          <option value="landing">着陆（对照 MLW）</option>
+        </select>
+      </div>
+      <div>
+        <label for="maxWeight">该阶段最大允许重量 (kg，留空不判断)</label>
+        <input type="number" id="maxWeight" min="0" step="100" oninput="calc()" placeholder="Enter per approved aircraft data">
       </div>
     </div>
 
@@ -295,28 +309,38 @@ function getLoads(){
     var a = document.getElementById('ld' + i + 'a');
     if(!w || !a) continue; // 该行已被删除
     var n = document.getElementById('ld' + i + 'n');
+    var wr=String(w.value).trim(), ar=String(a.value).trim();
     loads.push({
       name: (n && n.value) || '未命名',
-      weight: parseFloat(w.value) || 0,
-      arm: parseFloat(a.value) || 0
+      weightRaw: wr, armRaw: ar,
+      weight: wr===''?NaN:Number(wr),
+      arm: ar===''?NaN:Number(ar)
     });
   }
   return loads;
 }
 
 function calc(){
-  var oew = parseFloat(document.getElementById('oew').value) || 0;
-  var oewArm = parseFloat(document.getElementById('oewArm').value) || 0;
-  var cgFwd = parseFloat(document.getElementById('cgFwd').value) || 0;
-  var cgAft = parseFloat(document.getElementById('cgAft').value) || 0;
-  var loads = getLoads();
-  var loadWeight = loads.reduce(function(s, l){ return s + l.weight; }, 0);
-
-  // 空态守卫：无空机重量/无有效载荷/重心限值无效时不给出合格类结论
-  if(!(oew > 0) || loadWeight <= 0 || !(cgAft > cgFwd)){
-    ToolBox.setResult('result', '<p style="color:var(--text-muted);">请填写使用空机重量、至少一项有效载荷重量，并确认后限大于前限后再计算。</p>');
-    return;
-  }
+  var raw=function(id){return String(document.getElementById(id).value).trim();};
+  var oew=Number(raw('oew')), oewArm=Number(raw('oewArm')), cgFwd=Number(raw('cgFwd')), cgAft=Number(raw('cgAft'));
+  var maxRaw=raw('maxWeight'), maxWeight=Number(maxRaw), phase=document.getElementById('phase').value;
+  var loads=getLoads();
+  var errs=[];
+  if(raw('oew')===''||!isFinite(oew)||oew<=0) errs.push('使用空机重量须为正数');
+  if(raw('oewArm')===''||!isFinite(oewArm)) errs.push('空机重心力臂不能为空，须为有效数字（0 m 也须显式填写）');
+  if(raw('cgFwd')===''||!isFinite(cgFwd)) errs.push('重心前限不能为空');
+  if(raw('cgAft')===''||!isFinite(cgAft)) errs.push('重心后限不能为空');
+  if(!errs.length && !(cgAft>cgFwd)) errs.push('重心后限必须大于前限');
+  if(maxRaw!==''&&(!isFinite(maxWeight)||maxWeight<=0)) errs.push('若填写最大允许重量，须为正数；也可留空不做超重判断');
+  var activeLoads=[], loadWeight=0;
+  loads.forEach(function(l,i){
+    if(l.weightRaw===''&&l.armRaw==='') return;
+    if(l.weightRaw===''||!isFinite(l.weight)||l.weight<0) errs.push('载荷行 '+(i+1)+' 的重量须为非负数；未使用的行请同时留空重量与力臂');
+    if(l.armRaw===''||!isFinite(l.arm)) errs.push('载荷行 '+(i+1)+' 有力矩计算时必须填写力臂（0 m 也须显式填写）');
+    if(isFinite(l.weight)&&l.weight>0){activeLoads.push(l);loadWeight+=l.weight;}
+  });
+  if(!errs.length && loadWeight<=0) errs.push('至少需要一项正重量载荷');
+  if(errs.length){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 请先修正：'+errs.join('；')+'。</p>');return;}
 
   // 空机力矩
   var totalWeight = oew;
@@ -325,7 +349,7 @@ function calc(){
   // 各载荷
   var tableRows = [];
   tableRows.push(['使用空机', ToolBox.formatNumber(oew, 0), ToolBox.formatNumber(oewArm, 2), ToolBox.formatNumber(oew * oewArm, 0)]);
-  loads.forEach(function(l){
+  activeLoads.forEach(function(l){
     totalWeight += l.weight;
     var moment = l.weight * l.arm;
     totalMoment += moment;
@@ -334,8 +358,8 @@ function calc(){
 
   var cg = totalWeight > 0 ? totalMoment / totalWeight : 0;
 
-  // 最大起飞重量参考（示例）
-  var mtow = 78000;
+  // 最大重量限制由用户按经批准资料填写，留空则不做超重结论
+  var hasLimit = maxRaw!=='' && isFinite(maxWeight) && maxWeight>0;
 
   // 平衡判断
   var balanceStatus, balanceColor;
@@ -384,7 +408,7 @@ function calc(){
     <div style="margin-top:16px;">
       <p><strong>允许重心范围：</strong>${fmt(cgFwd, 2)} m ～ ${fmt(cgAft, 2)} m</p>
       <p><strong>平衡状态：</strong><span style="color:${balanceColor};font-weight:600;">${balanceStatus}</span></p>
-      <p><strong>重量状态：</strong>${totalWeight > mtow ? '<span style="color:var(--danger);">超重（&gt; MTOW ' + mtow + ' kg）</span>' : '<span style="color:var(--success);">未超重</span>'}</p>
+      <p><strong>重量状态：</strong>${hasLimit ? (totalWeight > maxWeight ? '<span style="color:var(--danger);">超过所填'+(phase==='takeoff'?'起飞':'着陆')+'限制 ' + fmt(maxWeight,0) + ' kg</span>' : '<span style="color:var(--success);">未超过所填限制 ' + fmt(maxWeight,0) + ' kg</span>') : '<span style="color:var(--text-muted);">未提供该阶段最大重量限制，本次不做超重判断</span>'}</p>
     </div>
     <div style="margin-top:12px;">
       <p style="font-size:13px;color:var(--text-muted);">重心范围条（前限 → 后限）：</p>
@@ -397,6 +421,7 @@ function calc(){
         <span>后限 ${fmt(cgAft, 2)}</span>
       </div>
     </div>
+    <p style="font-size:13px;color:var(--text-muted);margin-top:12px;">示例参数不是任何机型的批准数据；重心限值、最大重量与装载限制必须以经批准的机型/运行资料为准，本工具不能替代实际载重平衡计算。</p>
   `;
   const __g1=html;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
 }

@@ -110,7 +110,7 @@ const CASES = [
     "fermType": "yeast"
   },
   "expect": [
-    "酵母失活"
+    "超过 35℃ 已超出模型适用范围"
   ],
   "ref": "≥55℃ 参考表明确「酵母死亡」，修复前仍按公式算出约 8.4 分钟；现停止给值并提示降温。"
 },
@@ -241,10 +241,39 @@ const CASES = [
     "fermType": "yeast"
   },
   "expect": [
-    "超过 40℃ 酵母快速失活"
+    "超过 35℃ 已超出模型适用范围"
   ],
   "ref": "50℃：参考表 40℃ 已「过热，酵母开始失活」、55℃+「酵母死亡」，旧代码在 41–54.9℃ 仍按 Q10 给出约 12 分钟的确定值；现 >40℃ 一律不给时间并说明模型不再适用。默认 24℃ 正常出值，不命中。"
-}
+},
+{ slug:"baking/convert-temp", inputs:{val:"-300",comp:"17",from:"1",to:"1"}, expect:["低于绝对零度"], ref:"第十四批：摄氏换算后低于 −273.15℃ 必须阻断，不得输出负绝对温度。" },
+{ slug:"baking/convert-temp", inputs:{val:"180",comp:"",from:"1",to:"1"}, expect:["请填写：风炉补偿","缺失项不按 0 计算"], ref:"第十四批：补偿清空不得按 0 计算，须区分缺失与合法零。" },
+{ slug:"baking/convert-temp", inputs:{val:"180",comp:"17",from:"1",to:"2"}, expect:["356.0 ℉","风炉等效 163.0 ℃ / 325.4 ℉"], ref:"第十四批：目标华氏时风炉补偿按摄氏温差扣除，不能从 356℉ 直接减 17 并标℃。" },
+{ slug:"baking/oven-temp", inputs:{tempF:"350"}, clicks:["convertTemp('F');document.getElementById('fanMode').checked=true;convertTemp(lastSource);document.getElementById('__tbProbe').textContent='OF '+document.getElementById('tempF').value;"], expect:["OF 350"], ref:"第十四批：切换热风模式不得用四舍五入后的摄氏值改写用户输入的华氏温度。" },
+{ slug:"baking/fermentation-time", inputs:{baseTime:"60",actualTemp:"24",actualHumidity:"120",fermType:"yeast"}, expect:["相对湿度须为 0–100%"], ref:"第十四批：湿度越界不得参与修正并给具体时间。" },
+{ slug:"baking/fermentation-time", inputs:{baseTime:"60",actualTemp:"36",actualHumidity:"70",fermType:"yeast"}, expect:["超过 35℃ 已超出模型适用范围"], ref:"第十四批：高温边界统一为 35℃，超出不再给定量时间，避免与高温酵母活性下降提示矛盾。" },
+{ slug:"baking/recipe-scaler", inputs:{factor:"0.1",rows:"酵母=0.01g"}, expect:["0.001g"], ref:"第十四批：0.01g × 0.1 不得舍入为 0g。" },
+{ slug:"baking/recipe-scaler", inputs:{factor:"1",rows:"Infinity flour=100g"}, expect:["Infinity flour"], ref:"第十四批：配料名称中的 Infinity 是合法文本，不得被数值守卫替换为破折号。" },
+{ slug:"baking/recipe-scaler", inputs:{factor:"1",rows:"面粉=1.2.3g"}, expect:["无法解析"], ref:"第十四批：多小数点数字必须判格式错误，不得 parseFloat 截取 1.2。" },
+{ slug:"baking/recipe-scaler", inputs:{factor:"1",rows:"面粉=100<img src=x onerror=alert(1)>"}, expect:["&lt;img"], ref:"第十四批：单位必须转义后按文本输出，不能注入结果 HTML。" },
+{ slug:"baking/baker-percentage", inputs:{flourWeight:"500"}, clicks:["ingredients.push({name:'微量',pct:0.00008,locked:false});renderTable();document.getElementById('__tbProbe').textContent='BS '+document.getElementById('w-4').textContent;"], expect:["BS 0.0004 g"], ref:"第十四批：微量配料不得因三位小数显示为 0。" },
+{ slug:"baking/baker-percentage", inputs:{flourWeight:"500"}, clicks:["ingredients.push({name:'Infinity flour',pct:1,locked:false});renderTable();document.getElementById('__tbProbe').textContent='BN '+(document.getElementById('ingBody').innerHTML.indexOf('Infinity flour')>=0?'OK':'BAD');"], expect:["BN OK"], ref:"第十四批：配料名含 Infinity 不得触发整表无效守卫。" },
+{ slug:"baking/convert-28", inputs:{}, clicks:["var src=__tbFs.readFileSync(process.cwd()+'/tools/baking/convert-28.html','utf8');var t=src.indexOf('一次计算一种配料')>=0&&src.indexOf('支持复制和下载结果')<0;document.getElementById('__tbProbe').textContent='C28 '+(t?'OK':'BAD');"], expect:["C28 OK"], ref:"第十四批：描述须与实际单配料控件一致，删除复制承诺并引导多配料表。" },
+{ slug:"baking/dough-hydration", inputs:{}, clicks:["document.getElementById('flour').value='500';document.getElementById('water').value='0';calc();document.getElementById('__tbProbe').textContent='DZ '+document.getElementById('hydVal').textContent+' '+document.getElementById('hydGrade').textContent;"], expect:["DZ 0% 极低含水量"], ref:"第十五批：水 0g 是合法 0% 含水量，不得按空值拒绝。" },
+{ slug:"baking/dough-hydration", inputs:{}, clicks:["document.getElementById('flour').value='';document.getElementById('water').value='350';calc();copyResult();document.getElementById('__tbProbe').textContent='DC '+document.getElementById('hydDesc').textContent;"], expect:["DC 缺少：主面团面粉","当前没有有效结果可复制"], ref:"第十五批：面粉清空时复制不得按 0 计算或复制旧值。" },
+{ slug:"baking/dough-hydration", inputs:{}, clicks:["document.getElementById('flour').value='';document.getElementById('water').value='350';calc();__doughExport();document.getElementById('__tbProbe').textContent='DE '+document.getElementById('hydDesc').textContent;"], expect:["DE 缺少：主面团面粉","当前没有有效结果可导出"], ref:"第十五批：无效输入不得导出空值/旧值 CSV。" },
+{ slug:"baking/mold-volume", inputs:{}, clicks:["document.getElementById('fromD').value='';calc();document.getElementById('__tbProbe').textContent='MI '+document.getElementById('fromVol').textContent+' '+document.getElementById('scaleResult').innerHTML;"], expect:["MI --","请输入大于 0 的模具尺寸"], ref:"第十五批：原模具尺寸清空后不得保留旧图表，须清空结果。" },
+{ slug:"baking/mold-volume", inputs:{}, clicks:["applyMoldPreset('round2square');document.getElementById('__tbProbe').textContent='MF '+document.getElementById('scaleResult').innerHTML;"], expect:["假设填充深度相同"], ref:"第十五批：65% 填充量须标为假设，接近容积也不得绝对判定不调整。" },
+{ slug:"baking/baker-percentage", inputs:{}, clicks:["document.getElementById('flourWeight').value='';scaleTo();document.getElementById('__tbProbe').textContent='BF '+document.getElementById('scaleResult').innerHTML;"], expect:["BF 请输入有效的目标重量、面粉重量"], ref:"第十五批：原面粉清空时不得继续渲染缩放配方。" },
+{ slug:"baking/baker-percentage", inputs:{}, clicks:["updatePct(1,'');document.getElementById('__tbProbe').textContent='BP '+document.getElementById('totalStat').innerHTML+' | '+document.getElementById('scaleResult').innerHTML;"], expect:["BP 有配料百分比为空","空值不按 0 计算"], ref:"第十五批：清空配料比例不得按 0 计入总百分比或继续缩放。" },
+{ slug:"baking/convert-temp", inputs:{}, clicks:["document.getElementById('val').value='';document.getElementById('comp').value='17';calc();document.getElementById('__tbProbe').textContent='CT '+document.getElementById('res').innerHTML;"], expect:["请填写：温度值"], ref:"第十五批：温度值单项清空不得按 0 计算。" },
+{ slug:"baking/convert-28", inputs:{}, clicks:["document.getElementById('flour').value='500';document.getElementById('pct').value='';calc();document.getElementById('__tbProbe').textContent='C0 '+document.getElementById('res').innerHTML;"], expect:["请填写：配料百分比","缺失项不按 0 计算"], ref:"第十六批：配料百分比清空不得按 0 计算并输出 0g。" },
+{ slug:"baking/convert-28", inputs:{flour:"500",pct:"0"}, expect:["面粉:配料 = 1 : 0"], ref:"第十六批：0% 配料应显示面粉:配料 1:0，不得显示 1:∞。" },
+{ slug:"baking/dough-hydration", inputs:{flour:"500",water:"350"}, clicks:["document.getElementById('targetHyd').value='75';calc();document.getElementById('__tbProbe').textContent='DT '+document.getElementById('hydDesc').textContent;"], expect:["目标总水量","需增加"], ref:"第十六批：目标含水率须反算目标总水量与增减量。" },
+{ slug:"baking/dough-hydration", inputs:{flour:"500",water:"350"}, clicks:["document.getElementById('preWeight').value='100';document.getElementById('preHyd').value='100';calc();document.getElementById('__tbProbe').textContent='DP '+document.getElementById('hydDesc').textContent;"], expect:["总面粉 550 g，总水 400 g"], ref:"第十六批：100g、100% 水合预发酵面团应拆为 50g 面粉+50g 水，计入总量。" },
+{ slug:"baking/fermentation-time", inputs:{baseTime:"60",actualTemp:"36",actualHumidity:"70",fermType:"yeast"}, clicks:["copyResult();document.getElementById('__tbProbe').textContent='FC '+document.getElementById('fermTip').textContent;"], expect:["没有有效结果可复制"], ref:"第十六批：超温无效状态不得复制 -- 结论。" },
+{ slug:"baking/fermentation-time", inputs:{}, clicks:["var src=__tbFs.readFileSync(process.cwd()+'/tools/baking/fermentation-time.html','utf8');var ok=src.indexOf('q10^((temp−refTemp)÷10)')>=0&&src.indexOf('适用 4–35℃')>=0;document.getElementById('__tbProbe').textContent='FF '+(ok?'OK':'BAD');"], expect:["FF OK"], ref:"第十六批：公式括号须与代码 q10^((temp-refTemp)/10) 一致，并写明适用范围。" },
+{ slug:"baking/mold-volume", inputs:{}, clicks:["document.getElementById('fromD').value='17';document.getElementById('fromH').value='6';setShape('from','square',document.querySelector('#fromShapes button:nth-child(2)'));setShape('from','round',document.querySelector('#fromShapes button:nth-child(1)'));document.getElementById('__tbProbe').textContent='MS '+document.getElementById('fromD').value+' '+document.getElementById('fromH').value;"], expect:["MS 17 6"], ref:"第十六批：形状往返不得重置用户尺寸。" },
+{ slug:"baking/oven-temp", inputs:{}, clicks:["var src=__tbFs.readFileSync(process.cwd()+'/tools/baking/oven-temp.html','utf8');document.getElementById('__tbProbe').textContent='OK '+((src.indexOf('<button type=\"button\" class=\"oven-item\"')>=0)?'BUTTON':'BAD');"], expect:["OK BUTTON"], ref:"第十六批：常用温度卡须为原生按钮以支持键盘。" },
 
 ];
 async function main() {

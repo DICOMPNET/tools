@@ -2,7 +2,7 @@
 <html lang='zh-CN'>
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset='UTF-8'>
 <meta name='viewport' content='width=device-width, initial-scale=1.0, viewport-fit=cover'>
@@ -81,27 +81,27 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script src="../../js/i18n.js" defer></script>
 <script src="../../js/tool-i18n.js" defer></script>
 <!-- TOOLBOX-I18N-SCRIPT -->
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -254,7 +254,7 @@
     </a>
     <a href="calc-2.html" class="related-tool-card">
       <span class="rt-icon">⚡</span>
-      <span class="rt-info"><span class="rt-name">发动机功率/扭矩换算</span><span class="rt-desc">根据功率、扭矩与转速之间的物理关系进行换算，支持 kW 与 PS（公制马力）互转</span></span>
+      <span class="rt-info"><span class="rt-name">发动机功率/扭矩换算</span><span class="rt-desc">以 kW 为功率输入，换算 PS/hp；也可由扭矩与转速计算功率或由功率反推扭矩。</span></span>
     </a>
     <a href="countdown-engine-oil.html" class="related-tool-card">
       <span class="rt-icon">📅</span>
@@ -263,11 +263,11 @@
     
     <a href="transport-calculator.html" class="related-tool-card">
       <span class="rt-icon">🚚</span>
-      <span class="rt-info"><span class="rt-name">交通物流计算器</span><span class="rt-desc">涵盖刹车距离、油耗成本、货物换算、燃油效率、行驶时间、轮胎尺寸等多种交通物流常用计算</span></span>
+      <span class="rt-info"><span class="rt-name">交通物流计算器</span><span class="rt-desc">按里程、油耗、载重/装载率或货物重量拆分燃油吨公里成本，并可录入其他成本查看总成本；</span></span>
     </a>
     <a href="wear-brake.html" class="related-tool-card">
       <span class="rt-icon">🚗</span>
-      <span class="rt-info"><span class="rt-name">刹车盘磨损与更换</span><span class="rt-desc">按盘厚、MIN 极限与跳动量判断刹车盘能否继续使用，并估算剩余可磨寿命</span></span>
+      <span class="rt-info"><span class="rt-name">刹车盘磨损与更换</span><span class="rt-desc">按盘厚、MIN 极限与跳动量分别判断刹车盘状态并估算剩余可磨寿命；</span></span>
     </a>
   </div>
 </div>
@@ -279,8 +279,9 @@ function str(id){return document.getElementById(id).value;}
 function calc(){
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
-  var pv=val('pv'),u=str('unit'),target=str('target'),temp=str('temp');
-  if(isNaN(pv)||pv<=0){
+  var pvRaw=String((document.getElementById('pv')||{}).value||'').trim();
+  var pv=parseFloat(pvRaw),u=str('unit'),target=str('target'),temp=str('temp');
+  if(pvRaw===''){
     R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请输入有效的胎压数值</div>';
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
@@ -301,6 +302,7 @@ function calc(){
     '<div class="fb-row">统一换算路径：先归一到 kPa，再换算到目标单位</div>'+
     '<div class="fb-row">本次：'+fmtLocal(pv,2)+' '+u+' = '+fmtLocal(kpaVal,1)+' kPa</div>';F.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
   var ad='<div class="tip-info">ℹ️ 标准胎压指冷胎值。热胎测得偏高 0.2~0.3 bar 属正常，不应按热胎读数放气至标准值。</div>';
+  if(pv===0) ad+='<div class="tip-bad">⛔ 输入为 0 表压：换算在数学上有效，但轮胎已严重失压/可能漏气，应立即检查胎体、气门与轮辋，不要直接上路。</div>';
   if(u==='psi'&&pv<15){ ad+='<div class="tip-warn">⚠️ 输入的 psi 数值偏小，家用车常见为 28~36 psi，请确认单位是否选错。</div>'; }
   if(u==='bar'&&pv>5){ ad+='<div class="tip-warn">⚠️ 输入的 bar 数值偏大，家用车常见为 2.1~2.5 bar，请确认是否把 psi 当成了 bar。</div>'; }
   const __g8=ad;A.innerHTML=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));

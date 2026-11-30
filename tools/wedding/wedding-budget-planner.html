@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="婚礼预算是一款免费的在线婚礼策划工具，预算项目分配（参考行业标准比例，可自定义）。定总预算后按参考比例分配到场地餐饮、策划、摄影、礼服等分项，作为支出上限。">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 <style>
 .budget-item{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px;background:var(--card-bg);}
@@ -46,10 +46,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -71,21 +71,21 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "参考比例是固定的吗？", "acceptedAnswer": {"@type": "Answer", "text": "不是。页面给出的是行业常见参考值，可逐项自定义。一线城市酒店与策划占比较高，小型婚礼则可以把预算更多给摄影与礼服。"}}, {"@type": "Question", "name": "为什么要有超支预警？", "acceptedAnswer": {"@type": "Answer", "text": "婚礼支出极易在单项上失控（如临时加桌、升级酒水）。把每项设成上限并实时对照已花费，能在超支早期就发现并调整。"}}]}
 </script>
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -255,7 +255,9 @@ function __need(){
   var R=[['totalBudget','总预算'],['spent','已花费']];
   return R.filter(function(p){var el=document.getElementById(p[0]);return !el||String(el.value).trim()==='';}).map(function(p){return p[1];});
 }
+var __budgetValid=false,__budgetSummary='';
 function calc(){
+  __budgetValid=false;__budgetSummary='';
   var miss=__need();
   if(miss.length){
     var en=/^en/i.test(document.documentElement.lang||'');
@@ -285,7 +287,7 @@ function calc(){
     var amount=__readNum('cat-'+i);
     allocated+=amount;
     var pct=total>0?(amount/total*100):0;
-    const __g2=pct.toFixed(0)+'%';document.getElementById('pct-'+i).textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+    const __g2=pct.toFixed(0)+'%';document.getElementById('pct-'+i).textContent=total>0?((typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'))):'—';
     var item=document.getElementById('item-'+i);
     var expected=total*c.pct;
     if(amount>expected*1.2){
@@ -313,19 +315,22 @@ function calc(){
     '<div class="stat-card"><div class="val" style="color:'+(remaining>=0?'var(--success)':'var(--danger)')+';">¥'+ToolBox.formatNumber(remaining)+'</div><div class="lbl">剩余</div></div>'+
     '</div>'+
     '<div class="progress-bar"><div class="progress-fill" style="width:'+Math.min(100,spentPct)+'%;background:'+(overBudget?'var(--danger)':'var(--gradient-primary)')+';"></div></div>'+
-    '<p style="font-size:12px;color:var(--text-muted);">已花费 '+spentPct.toFixed(1)+'% | 已分配 '+allocPct.toFixed(1)+'%</p>'+
+    '<p style="font-size:12px;color:var(--text-muted);">'+(total>0?'已花费 '+spentPct.toFixed(1)+'% | 已分配 '+allocPct.toFixed(1)+'%':'总预算为 0：已花费与已分配比例不适用；超支/超分配金额仍按绝对值显示')+'</p>'+
 
     (overBudget?'<div class="tip-box tip-error" style="margin-top:8px;">⚠️ 已超支 ¥'+ToolBox.formatNumber(spent-total)+'，建议控制开支</div>':'')+
     (allocOver?'<div class="tip-box tip-warn" style="margin-top:8px;">⚠️ 分配总额超出预算 ¥'+ToolBox.formatNumber(allocated-total)+'，请调整分配</div>':'')+
 
     '<h3 style="margin-top:16px;">预算分配排行</h3>'+
     rows.map(function(r){
-      var barW=Math.min(100,r.pct);
+      var barW=r.pct==null?0:Math.min(100,r.pct);
       return '<div class="bar-row"><span class="bar-lbl">'+r.icon+' '+r.name+'</span>'+
         '<div class="bar-bg"><div class="bar-fill" style="width:'+barW+'%;">¥'+ToolBox.formatNumber(r.amount)+'</div></div></div>';
     }).join('')+
 
-    (maxItem.amount>0?'<p style="margin-top:12px;font-size:12px;color:var(--text-muted);">最大支出项：'+maxItem.name+'（¥'+ToolBox.formatNumber(maxItem.amount)+'）</p>':'<p style="margin-top:12px;font-size:12px;color:var(--text-muted);">当前预算为 0，暂无已分配支出项。</p>');document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+    (maxItem.amount>0?'<p style="margin-top:12px;font-size:12px;color:var(--text-muted);">最大预算分配项：'+maxItem.name+'（¥'+ToolBox.formatNumber(maxItem.amount)+'）</p>':'<p style="margin-top:12px;font-size:12px;color:var(--text-muted);">当前预算为 0，暂无已分配预算项。</p>');
+  __budgetValid=true;
+  __budgetSummary='婚礼预算：总额¥'+ToolBox.formatNumber(total)+' | 已分配¥'+ToolBox.formatNumber(allocated)+' | 已花¥'+ToolBox.formatNumber(spent)+' | 剩余¥'+ToolBox.formatNumber(remaining)+(total>0?' | 已花占比 '+spentPct.toFixed(1)+'%':' | 占比不适用');
+  document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 
 function resetBudget(){
@@ -334,10 +339,12 @@ function resetBudget(){
 }
 
 function copyResult(){
-  var total=+document.getElementById('totalBudget').value||0;
-  var spent=+document.getElementById('spent').value||0;
-  var remaining=total-spent;
-  ToolBox.copyText('婚礼预算：总额¥'+ToolBox.formatNumber(total)+' | 已花¥'+ToolBox.formatNumber(spent)+' | 剩余¥'+ToolBox.formatNumber(remaining), i18nText('msg367'));
+  try{ if(typeof calc==="function") calc(); }catch(e){}
+  if(!__budgetValid||!__budgetSummary){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger,#c0392b);font-weight:600;">当前输入无效或尚未成功计算，未复制结果；请先修正提示中的金额。</p>';
+    return;
+  }
+  ToolBox.copyText(__budgetSummary, i18nText('msg367'));
 }
 
 renderItems();

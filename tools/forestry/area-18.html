@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://tools.dicomp.net/tools/forestry/area-18.html">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 <style>html{font-size:16px;}input,select,textarea{font-size:16px;}</style>
 
@@ -39,10 +39,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -64,21 +64,21 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "顶点顺序影响结果吗？", "acceptedAnswer": {"@type": "Answer", "text": "不影响正负号绝对值（公式取绝对值），但必须按单一环绕方向连续输入且首尾闭合；顺时针与逆时针仅符号相反，面积相同。"}}, {"@type": "Question", "name": "大范围 GPS 经纬度能直接用吗？", "acceptedAnswer": {"@type": "Answer", "text": "小地块可近似平面，大面积需先投影到高斯/UTM 平面坐标再算，否则地球曲率会引入误差，必要时用球面多边形公式。"}}]}
 </script>
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -132,7 +132,7 @@
           <option value="km">千米</option>
         </select>
       </div>
-      <div><label for="scale">比例缩放</label>
+      <div><label for="scale">比例缩放（>0）</label>
         <input type="number" id="scale" value="1" step="any" enterkeyhint="done" aria-label="比例缩放" placeholder="如 1">
       </div>
     </div>
@@ -206,7 +206,8 @@ function calc(){
     return;
   }
   var unit=document.getElementById('unit').value;
-  var scale=num('scale')||1;
+  var scale=Number(String(document.getElementById('scale').value).trim());
+  if(!isFinite(scale)||scale<=0){setInvalid(document.getElementById('scale'),true);document.getElementById('res').innerHTML='<div class="tip-box tip-error">比例缩放须为大于 0 的数。</div>';lastResult='';return;}
   var uLabel=unit==='km'?'km':'m';
   var a2=unit==='km'?1000000:1; // 平方单位换算到 m²
   var pts2=pts.map(function(p){return [p[0]*scale,p[1]*scale];});
@@ -237,10 +238,10 @@ function calc(){
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+periM.toFixed(2)+'</div><div class="label">周长（m）</div></div>'+
-    '<div class="data-card"><div class="num">'+(periM>0&&areaM2>0?(areaM2*4/(Math.PI*periM*periM)).toFixed(3):'-')+'</div><div class="label">形状系数</div></div>'+
-    '<div class="data-card"><div class="num">'+(areaM2>0&&periM>0?(periM/2/Math.sqrt(Math.PI*areaM2)).toFixed(3):'-')+'</div><div class="label">紧凑度</div></div>'+
+    '<div class="data-card"><div class="num">'+(periM>0&&areaM2>0?(4*Math.PI*areaM2/(periM*periM)).toFixed(3):'-')+'</div><div class="label">圆度（1=圆）</div></div>'+
+    '<div class="data-card"><div class="num">'+(areaM2>0&&periM>0?(periM/2/Math.sqrt(Math.PI*areaM2)).toFixed(3):'-')+'</div><div class="label">周长/等面积圆周长</div></div>'+
     '</div>'+
-    '<p style="margin-top:10px;font-size:13px;color:var(--text-secondary);">提示：形状系数越接近 1，地块越接近圆形；紧凑度越大形状越狭长。</p>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+    '<p style="margin-top:10px;font-size:13px;color:var(--text-secondary);">提示：圆度 = 4πA/P²（1 为圆）；周长/等面积圆周长越接近 1 越紧凑、越大越狭长。两者仅描述形状，不代表边界精度或权属面积。</p>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   saveHistory('面积 '+ha.toFixed(4)+' 公顷 / '+mu.toFixed(2)+' 亩，周长 '+periM.toFixed(1)+'m', {coords:document.getElementById('coords').value,unit:unit,scale:document.getElementById('scale').value});
 }
 function copyRes(){
@@ -499,7 +500,7 @@ else document.addEventListener('DOMContentLoaded', __area_18Boot);
       <li>支持任意多边形顶点坐标输入</li>
       <li>鞋带公式精确计算面积</li>
       <li>同时输出公顷、亩、平方米多种单位</li>
-      <li>自动计算周长与形状系数</li>
+      <li>自动计算周长、圆度与周长/等面积圆周长比</li>
     </ul>
     <h4><span class="h4-icon">🎯</span>使用场景</h4>
     <ul class="intro-scenes">

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="资产周转率 = 营收 / 总资产是一款免费的在线会计审计工具，输入营业收入与平均总资产，按 营收÷总资产 计算总资产周转率，衡量资产创收效率，适用于企业营运能力分析与同行业对标">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -264,9 +264,11 @@ function num(id){const v=parseFloat(document.getElementById(id).value);return is
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function __ratio(a,b,dec){if(!isFinite(a)||!isFinite(b)||b===0)return'—';return (a/b).toFixed(dec);}
 function calcTool(){
+__asset_turnoverOk=false; var __tb=document.getElementById('asset_turnoverTable'); if(__tb)__tb.innerHTML=''; var __ch=document.getElementById('asset_turnoverChart'); if(__ch)__ch.innerHTML=''; var __df=document.getElementById('asset_turnoverDiff'); if(__df)__df.innerHTML='';
               var __ig=__tbInputGuard(['rev', 'assets'],["营业收入 (万元)", "总资产 (万元)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const rev=num('rev'),assets=num('assets');
             if(!(rev>=0)||!(assets>0)){ToolBox.setResult('result','<p style="color:var(--danger)">营业收入不得为负，总资产必须大于 0。</p>');return;}
+            __asset_turnoverOk=true;
             const at=rev/assets;
             const __g2=dataGrid([
                 [at.toFixed(2),'资产周转率'],
@@ -320,18 +322,22 @@ calcTool();
 <script>
 function __asset_turnoverNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __asset_turnoverExtras(){
+    if(!__asset_turnoverOk) return;
     function __asset_turnoverRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var rev=num('rev'),assets=num('assets');
     var at=rev/assets;
-    if (!isFinite(__asset_turnoverNum('rev')) || !isFinite(__asset_turnoverNum('assets'))) return;
+    if (!isFinite(__asset_turnoverNum('rev')) || !isFinite(__asset_turnoverNum('assets')) || assets<=0 || rev<0) {
+        var atb=document.getElementById('asset_turnoverTable'); if(atb) atb.innerHTML='';
+        return;
+    }
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#asset_turnoverTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['资产周转率', at.toFixed(2)],
-            [rev===0?'—':(assets/rev).toFixed(4), '资产收入比（倒数）'],
-            ['资产周转天数 (天)', (365/at).toFixed(1)],
+            ['资产收入比（倒数）', rev===0?'无定义（营收为 0）':(assets/rev).toFixed(4)],
+            ['资产周转天数 (天)', rev===0?'无定义（营收为 0）':(365/at).toFixed(1)],
             ['周转率百分数', (at*100).toFixed(2)],
         ]
     });
@@ -341,6 +347,7 @@ function __asset_turnoverExtras(){
     TBKit.util.diffBox('#asset_turnoverDiff',['at']);
 }
 function __asset_turnoverExport(){
+    if(!__asset_turnoverOk) return;
     if (typeof TBKit === 'undefined') return;
     try { TBKit.util.exportTable('#asset_turnoverTable','asset-turnover.csv'); } catch(e){}
 }

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="介质密度与声速之积是一款免费的在线声学工具，输入介质密度与声速，按 Z=ρ·c 计算特性声阻抗，描述介质对声波传播的阻碍，适用于声学材料选型、阻抗匹配与传感器耦合设计">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -145,6 +145,7 @@
     <h3 style="margin:14px 0 8px;">🧱 常见介质特性声阻抗与入射反射系数</h3>
     <p style="font-size:12px;color:var(--text-muted);margin:0 0 8px;">垂直入射反射系数 R = ((Z₂−Z₁)/(Z₂+Z₁))²，透射系数 T = 1−R，Z₁ 为当前介质（ρ·c）。</p>
     <div id="acoustic_impedanceMedia"></div>
+<p class="formula-desc" style="margin:8px 0 0;">反射/透射按垂直入射、无损流体或简化纵波模型计算；固体材料参数随频率、耦合与损耗变化，表值为教材量级参考，不可直接作为工程验收或复杂固体界面设计依据。相同阻抗时反射精确为 0%、透射精确为 100%。</p>
     <div id="acoustic_impedanceChart"></div>
     <div id="acoustic_impedanceDiff"></div>
     <div id="acoustic_impedanceHist"></div>
@@ -261,7 +262,8 @@ function __acoustic_impedanceExtras(){
     function __acoustic_impedanceRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var rho=num('rho'),c=num('c');
-    if (!isFinite(__acoustic_impedanceNum('rho')) || !isFinite(__acoustic_impedanceNum('c'))) return;
+    var rawRho=__acoustic_impedanceRaw('rho'), rawC=__acoustic_impedanceRaw('c');
+    if (rawRho===''||rawC===''||!isFinite(__acoustic_impedanceNum('rho'))||!isFinite(__acoustic_impedanceNum('c'))||rho<=0||c<=0) {['acoustic_impedanceTable','acoustic_impedanceMedia','acoustic_impedanceChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#acoustic_impedanceTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -288,8 +290,8 @@ function __acoustic_impedanceExtras(){
     ];
     function __aiFmtR(R){
         var pct=R*100;
-        if(pct<0.0001) return '<0.0001%';
-        if(pct>=99.999) return '>99.999%';
+        if(Math.abs(pct)<5e-9) return '0%（精确）';
+        if(Math.abs(pct-100)<5e-7) return '100%（精确）';
         return pct.toFixed(4)+'%';
     }
     var __aiRows=__aiMedia.map(function(m){
@@ -322,9 +324,9 @@ function __acoustic_impedanceExportMedia(){
 function __acoustic_impedancePresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#acoustic_impedancePresets',[
-        {label:'默认',labelEn:'Default',values:{rho:'1.2', c:'343'}},
-        {label:'示例 2×',labelEn:'Example 2×',values:{rho:'2.4', c:'686'}},
-        {label:'示例 0.5×',labelEn:'Example 0.5×',values:{rho:'0.6', c:'171.5'}},
+        {label:'空气（20°C，ρ≈1.2）',labelEn:'Air (20°C, ρ≈1.2)',values:{rho:'1.2', c:'343'}},
+        {label:'水（20°C，ρ≈998）',labelEn:'Water (20°C, ρ≈998)',values:{rho:'998', c:'1483'}},
+        {label:'玻璃（ρ≈2500）',labelEn:'Glass (ρ≈2500)',values:{rho:'2500', c:'5200'}},
     ],function(){ calcTool(); });
 }
 var __tb_fn0 = calcTool;

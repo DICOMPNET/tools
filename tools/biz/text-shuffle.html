@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -23,7 +23,7 @@
 <link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 <style>
 .result-box{background:var(--result-bg);border:1px solid var(--border);border-radius:8px;padding:14px;font-family:'SF Mono','Courier New',monospace;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-all;min-height:80px;max-height:400px;overflow:auto;}
@@ -46,10 +46,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -70,21 +70,21 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "能复现同一次结果吗？", "acceptedAnswer": {"@type": "Answer", "text": "基于洗牌，默认每次不同；若需可复现，记下种子或导出结果。公平抽奖建议公开种子防争议。"}}, {"@type": "Question", "name": "会去重吗？", "acceptedAnswer": {"@type": "Answer", "text": "不去重，仅重排；如需唯一名单请先去重再打乱。"}}]}
 </script>
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 </head>
@@ -131,6 +131,7 @@ ToolBox 文本工具
       <label><input type="checkbox" id="seeded"> 使用固定种子（可复现）</label>
       <label>种子 <input type="number" id="seed" value="12345" min="1" max="9999999" style="width:100px;" oninput="shuffle()"></label>
     </div>
+    <p style="font-size:12px;color:var(--text-muted);margin:0 0 4px;" data-zh="字符模式按用户可见字符簇（grapheme）打乱，emoji、组合字符不会被拆成乱码；不支持 Intl.Segmenter 的浏览器回退为 Array.from。">Randomly reorder lines or character sequences for draws, random sampling and classroom demos, with a repeatable shuffle in the browser.</p>
     <p id="seedUsed" style="font-size:13px;color:var(--text-muted);margin:4px 0 0;" data-zh="未启用固定种子（每次结果不同）">Randomly reorder lines or character sequences for draws, random sampling and classroom demos, with a repeatable shuffle in the browser.</p>
     <div class="toolbar">
       <div id="text_shufflePresets"></div>
@@ -256,6 +257,11 @@ function toggleToolTheme(){
 })();
 
 let seedState = 12345;
+function __graphemes(s){
+  try{ if(typeof Intl!=='undefined'&&Intl.Segmenter){ const seg=new Intl.Segmenter('zh',{granularity:'grapheme'}); return Array.from(seg.segment(String(s)),function(x){return x.segment;}); } }catch(e){}
+  return Array.from(String(s));
+}
+function __glen(s){return __graphemes(s).length;}
 function seedRand(){
   seedState = (seedState * 9301 + 49297) % 233280;
   return seedState / 233280;
@@ -284,20 +290,22 @@ function shuffle(){
   const seeded = document.getElementById('seeded').checked;
   // BS-N97：种子可编辑并回显，不再固定 12345
   const seedInput = document.getElementById('seed');
-  const seedVal = Math.abs(parseInt(seedInput.value, 10)) || 12345;
+  const seedRaw = String(seedInput.value||'').trim();
+  const seedParsed = /^\d+$/.test(seedRaw) ? Number(seedRaw) : NaN;
+  const seedVal = (isFinite(seedParsed) && seedParsed >= 1 && seedParsed <= 9999999) ? seedParsed : 12345;
   if(seeded){ seedState = seedVal; }
 
   let out = text;
   if(mode === 'chars'){
     if(keepSpace || keepPunc){
-      const arr = text.split('');
+      const arr = __graphemes(text);
       const positions = arr.map((ch, i) => ({ch, i, keep: (keepSpace && /\s/.test(ch)) || (keepPunc && /\p{P}/u.test(ch))}));
       const toShuffle = positions.filter(p => !p.keep).map(p => p.ch);
       const shuffled = shuffleArr(toShuffle, seeded);
       let idx = 0;
       out = positions.map(p => p.keep ? p.ch : shuffled[idx++]).join('');
     }else{
-      out = shuffleArr(text.split(''), seeded).join('');
+      out = shuffleArr(__graphemes(text), seeded).join('');
     }
   }else if(mode === 'words'){
     // 仅打乱词，词间统一单空格，空白不参与洗牌（BS-N95）
@@ -306,8 +314,8 @@ function shuffle(){
     out = shuffleArr(text.split('\n'), seeded).join('\n');
   }else if(mode === 'charsInLine'){
     out = text.split('\n').map(line => {
-      if(line.length <= 1) return line;
-      return shuffleArr(line.split(''), seeded).join('');
+      if(__glen(line) <= 1) return line;
+      return shuffleArr(__graphemes(line), seeded).join('');
     }).join('\n');
   }else if(mode === 'wordsInLine'){
     out = text.split('\n').map(line => {

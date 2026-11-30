@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://tools.dicomp.net/tools/automotive/cycle-13.html">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 <style>
 .veh-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center;}
@@ -62,10 +62,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -87,18 +87,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -308,7 +308,16 @@ const POS_NAMES={front:'前雨刷',rear:'后雨刷'};
 let vehicles=[];
 let activeVeh=null;
 
-function load(){try{vehicles=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){vehicles=[];}}
+function load(){try{vehicles=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){vehicles=[];}
+  if(!Array.isArray(vehicles))vehicles=[];
+  vehicles=vehicles.filter(function(v){return v&&typeof v==='object';});
+  vehicles.forEach(function(v){
+    if(!v.id)v.id=uid();
+    if(!Array.isArray(v.wipers))v.wipers=[];
+    v.wipers=v.wipers.filter(function(w){return w&&typeof w==='object';});
+    v.wipers.forEach(function(w){if(!w.id)w.id=uid();});
+  });
+}
 function save(){localStorage.setItem(KEY,JSON.stringify(vehicles));}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
 
@@ -352,10 +361,31 @@ function saveWiper(){
   if(!v)return;
   const pos=document.getElementById('wPos').value;
   const date=document.getElementById('wDate').value||todayStr();
+  if(new Date(date+'T00:00:00')>new Date(todayStr()+'T00:00:00')){
+    ToolBox.showToast('更换日期不能晚于今天；未来日期不能当作已安装记录','error');return;
+  }
   const brand=document.getElementById('wBrand').value.trim()||'未记录';
   v.wipers.push({id:uid(),pos,date,brand});
   save();closeForms();render();
   ToolBox.showToast(i18nText('toast.msg270'));
+}
+
+function editWiper(vid,wid){
+  const v=vehicles.find(x=>x.id===vid); if(!v)return;
+  const w=v.wipers.find(x=>x.id===wid); if(!w)return;
+  const nd=prompt('修改更换日期（YYYY-MM-DD，不能晚于今天）',w.date);
+  if(nd===null)return;
+  const clean=String(nd).trim();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(clean)||isNaN(new Date(clean+'T00:00:00').getTime())){
+    ToolBox.showToast('日期格式须为 YYYY-MM-DD','error');return;
+  }
+  if(new Date(clean+'T00:00:00')>new Date(todayStr()+'T00:00:00')){
+    ToolBox.showToast('更换日期不能晚于今天','error');return;
+  }
+  const nb=prompt('修改品牌/备注（可留空）',w.brand);
+  if(nb===null)return;
+  w.date=clean; w.brand=String(nb).trim()||'未记录';
+  save();render();ToolBox.showToast('记录已更新');
 }
 
 function delWiper(vid,wid){
@@ -375,20 +405,34 @@ function delVeh(vid){
 
 function selectVeh(id){activeVeh=id;render();}
 
+function addMonthsClamped(date, months){
+  const day=date.getDate();
+  const target=new Date(date.getFullYear(), date.getMonth()+months, 1);
+  const lastDay=new Date(target.getFullYear(), target.getMonth()+1, 0).getDate();
+  target.setDate(Math.min(day,lastDay));
+  target.setHours(0,0,0,0);
+  return target;
+}
 function calcWiper(w,freq){
   const cycleMonths=FREQ[freq].months;
-  const today=new Date();
-  const rep=new Date(w.date);
+  const today=new Date(); today.setHours(0,0,0,0);
+  const rep=new Date(w.date+'T00:00:00');
+  if(rep>today){
+    const dueFuture=addMonthsClamped(rep,cycleMonths);
+    return {cycleMonths,monthsPassed:0,daysPassed:0,remainMonths:cycleMonths,remainDays:Math.max(0,Math.ceil((dueFuture-today)/(1000*60*60*24))),overDays:0,usedPct:0,status:'invalid',statusClass:'grade-fail',statusText:'日期在未来，需纠正',color:'var(--danger)',dueDate:dueFuture,invalid:true};
+  }
   const monthsPassed=(today.getFullYear()-rep.getFullYear())*12+(today.getMonth()-rep.getMonth());
-  const daysPassed=Math.floor((today-rep)/(1000*60*60*24));
-  const remainMonths=Math.max(0,cycleMonths-monthsPassed);
-  const remainDays=Math.max(0,cycleMonths*30-daysPassed);
-  const usedPct=Math.min(monthsPassed/cycleMonths*100,100);
+  const daysPassed=Math.max(0,Math.floor((today-rep)/(1000*60*60*24)));
+  const dueDate=addMonthsClamped(rep,cycleMonths);
+  const remainDays=Math.max(0,Math.ceil((dueDate-today)/(1000*60*60*24)));
+  const overDays=Math.max(0,Math.floor((today-dueDate)/(1000*60*60*24)));
+  const remainMonths=Math.max(0,Math.ceil(remainDays/30));
+  const usedPct=Math.min(daysPassed/(cycleMonths*30)*100,100);
   let status,statusClass,statusText,color;
-  if(remainMonths<=0){status='due';statusClass='grade-fail';statusText='需立即更换';color='var(--danger)';}
-  else if(remainMonths<=1){status='soon';statusClass='grade-pass';statusText='即将到期';color='var(--warning)';}
+  if(today>=dueDate){status='due';statusClass='grade-fail';statusText='需立即更换';color='var(--danger)';}
+  else if(remainDays<=31){status='soon';statusClass='grade-pass';statusText='即将到期';color='var(--warning)';}
   else{status='ok';statusClass='grade-excellent';statusText='状态正常';color='var(--success)';}
-  return {cycleMonths,monthsPassed,daysPassed,remainMonths,remainDays,usedPct,status,statusClass,statusText,color};
+  return {cycleMonths,monthsPassed,daysPassed,remainMonths,remainDays,overDays,usedPct,status,statusClass,statusText,color,dueDate};
 }
 
 function __wiperExport(){
@@ -441,14 +485,14 @@ function render(){
         <div class="wiper-info">
           品牌/型号：<strong>${ToolBox.escHtml(latest.brand)}</strong><br>
           更换日期：${latest.date} · 已使用 ${r.monthsPassed} 个月（${r.daysPassed} 天）<br>
-          建议周期：${r.cycleMonths} 个月 · 剩余约 ${r.remainMonths} 个月（${r.remainDays} 天）
+          建议周期：${r.cycleMonths} 个月 · 剩余 ${r.remainDays} 天（约 ${r.remainMonths} 个月）
         </div>
         <div style="margin:8px 0 4px;font-size:12px;color:var(--text-light);">使用进度：${Math.round(r.usedPct)}%</div>
         <div class="progress-bar"><div class="progress-fill" style="width:${r.usedPct}%;background:${r.color};"></div></div>
-        ${r.status==='due'?`<div class="tip-box tip-error" style="margin-top:8px;">🚨 ${POS_NAMES[pos]}已超期 ${Math.abs(r.remainMonths)} 个月！老化胶条会影响雨天视野，请尽快更换。</div>`:''}
+        ${r.status==='due'?`<div class="tip-box tip-error" style="margin-top:8px;">🚨 ${POS_NAMES[pos]}已超期 ${r.overDays} 天（约 ${Math.floor(r.overDays/30)} 个月，到期日 ${r.dueDate.getFullYear()}-${String(r.dueDate.getMonth()+1).padStart(2,'0')}-${String(r.dueDate.getDate()).padStart(2,'0')}）！老化胶条会影响雨天视野，请尽快更换。</div>`:''}
         ${r.status==='soon'?`<div class="tip-box tip-warn" style="margin-top:8px;">⚠️ ${POS_NAMES[pos]}即将到期，建议近期更换。</div>`:''}
         ${r.status==='ok'?`<div class="tip-box tip-success" style="margin-top:8px;">✅ ${POS_NAMES[pos]}状态正常，预计还有 ${r.remainMonths} 个月需更换。</div>`:''}
-        <div style="margin-top:8px;"><button class="btn danger" style="font-size:11px;padding:5px 10px;" onclick="delWiper('${v.id}','${latest.id}')">删除该记录</button></div>
+        <div style="margin-top:8px;"><button class="btn" style="font-size:11px;padding:5px 10px;" onclick="editWiper('${v.id}','${latest.id}')">编辑记录</button> <button class="btn danger" style="font-size:11px;padding:5px 10px;" onclick="delWiper('${v.id}','${latest.id}')">删除该记录</button></div>
       </div>`;
     });
     // 历史记录列表
@@ -457,6 +501,8 @@ function render(){
       const all=[...v.wipers].sort((a,b)=>new Date(b.date)-new Date(a.date));
       html+=all.map(w=>`<div class="hist-item" style="padding:8px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;font-size:12.5px;background:var(--result-bg);">
         <span style="font-weight:600;color:var(--heading);">${POS_NAMES[w.pos]}</span> · ${w.date} · ${ToolBox.escHtml(w.brand)}
+        <button class="btn" style="font-size:11px;padding:3px 8px;margin-left:8px;" onclick="editWiper('${v.id}','${w.id}')">编辑</button>
+        <button class="btn danger" style="font-size:11px;padding:3px 8px;margin-left:4px;" onclick="delWiper('${v.id}','${w.id}')">删除</button>
       </div>`).join('');
     }
   }
@@ -515,7 +561,7 @@ if (document.readyState === 'loading') {
     </a>
     <a href="calc-2.html" class="related-tool-card">
       <span class="rt-icon">⚡</span>
-      <span class="rt-info"><span class="rt-name">发动机功率/扭矩换算</span><span class="rt-desc">根据功率、扭矩与转速之间的物理关系进行换算，支持 kW 与 PS（公制马力）互转</span></span>
+      <span class="rt-info"><span class="rt-name">发动机功率/扭矩换算</span><span class="rt-desc">以 kW 为功率输入，换算 PS/hp；也可由扭矩与转速计算功率或由功率反推扭矩。</span></span>
     </a>
     <a href="countdown-engine-oil.html" class="related-tool-card">
       <span class="rt-icon">📅</span>

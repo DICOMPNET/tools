@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -23,7 +23,7 @@
 <link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 <style>
 .hair-color-swatch{width:100%;height:80px;border-radius:8px;margin-bottom:8px;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.15);}
@@ -66,10 +66,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -90,18 +90,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 </head>
@@ -412,11 +412,13 @@ function setActiveBleach(level){
 function setSkin(skin){
   currentSkin=skin;
   document.querySelectorAll('.skin-btn').forEach(b=>b.classList.toggle('active',b.dataset.skin===skin));
+  calculate();
 }
 
 function setBase(level){
   currentBase=level;
   document.querySelectorAll('.base-btn').forEach(b=>b.classList.toggle('active',parseInt(b.dataset.level)===level));
+  calculate();
 }
 
 function calcQuantity(){
@@ -441,6 +443,7 @@ function calcQuantity(){
     </div>`;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('quantityDetail').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('quantityDetail').innerHTML=__h2;
 }
 
+var __lastHairColors=[],__lastHairParams=null;
 function generateRecommendation(){
   const bleach=parseInt(document.getElementById('bleachLevel').value);
   const colors=hairColorData[currentSkin];
@@ -464,6 +467,9 @@ function generateRecommendation(){
     }
   });
   html+='</div>';
+  var __visible=[];
+  colors.forEach(function(c){if(bleach>=c.bleach||c.bleach===0)__visible.push(c);});
+  __lastHairColors=__visible.slice();__lastHairParams={skin:currentSkin,base:currentBase,bleach:bleach,length:length};
 
   html+='<div class="tip-box tip-success" style="margin-top:16px;">';
   html+='<strong>💡 配色建议：</strong><br>';
@@ -483,9 +489,13 @@ function generateRecommendation(){
 }
 
 function showFade(colorName){
-  const fade=fadeProcess[colorName]||['#666','#888','#aaa','#ccc','#ddd'];
-  const weeks=['刚染','1周','2周','3周','4周+'];
+  const fade=fadeProcess[colorName];
   const el=document.getElementById('fadeTimeline');
+  if(!fade){
+    el.innerHTML='<div class="tip-box tip-warn"><strong>暂无「'+colorName+'」的褪色示意图。</strong><br>本工具未收录该发色的逐周褪色数据，不用灰色阶代替预测。实际褪色受染料、底色、漂发程度与洗护习惯影响；建议向发型师确认该色号的褪色表现。</div>';
+    return;
+  }
+  const weeks=['刚染','1周','2周','3周','4周+'];
   const __h4=fade.map((c,i)=>`<div class="fade-step">
     <div class="fade-swatch" style="background:${c};"></div>
     <div class="fade-label">${weeks[i]}</div>
@@ -495,12 +505,14 @@ function showFade(colorName){
 function calculate(){
   const bleach=parseInt(document.getElementById('bleachLevel').value);
   setActiveBleach(bleach);
+  generateRecommendation();
 }
 
 function saveResult(){
   const skinNames={cool:'冷白皮',warm:'暖黄皮',neutral:'自然肤色',dark:'健康黑皮'};
   const bleach=parseInt(document.getElementById('bleachLevel').value);
-  const colors=hairColorData[currentSkin].filter(c=>bleach>=c.bleach).slice(0,3).map(c=>c.name).join('、');
+  if(!__lastHairColors.length){ToolBox.showToast('当前参数下没有可选发色，未保存','warning');return;}
+  const colors=__lastHairColors.slice(0,3).map(c=>c.name).join('、');
   const record={
     date:new Date().toISOString().split('T')[0],
     time:new Date().toTimeString().slice(0,5),
@@ -696,12 +708,12 @@ else document.addEventListener('DOMContentLoaded', __hair_colorBoot);
   <h3 class="related-tools-title">🔗 相关工具</h3>
   <div class="related-tools-grid">
     <a href="recommender-cycle.html" class="related-tool-card">
-      <span class="rt-icon">🧑⚕️</span>
-      <span class="rt-info"><span class="rt-name">护理（产品/手法/周期）推荐</span><span class="rt-desc">输入肤质与目标，按规则生成配套的护肤产品、手法步骤与护理周期建议，结果可直接复制作为日常护理方案</span></span>
+      <span class="rt-icon">🎲</span>
+      <span class="rt-info"><span class="rt-name">护理流程随机参考（产品/手法/周期）</span><span class="rt-desc">从固定资料库（8 条）随机抽取护理流程，逐条展示部位、手法与周期建议，仅作随机参考；</span></span>
     </a>
     <a href="recommender-face-shape.html" class="related-tool-card">
-      <span class="rt-icon">💄</span>
-      <span class="rt-info"><span class="rt-name">脸型与发型匹配推荐系统</span><span class="rt-desc">输入脸型特征，推荐相匹配的发型轮廓与修剪要点，帮助根据五官比例挑选显脸小、更协调的发型方案</span></span>
+      <span class="rt-icon">🎲</span>
+      <span class="rt-info"><span class="rt-name">脸型发型随机参考（非匹配推荐）</span><span class="rt-desc">从 7 条脸型方案中随机抽取，列出脸型、发型、妆容与注意事项，仅作随机参考；</span></span>
     </a>
     <a href="hair-dye-ratio.html" class="related-tool-card">
       <span class="rt-icon">💄</span>

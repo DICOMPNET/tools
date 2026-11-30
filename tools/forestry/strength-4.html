@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://tools.dicomp.net/tools/forestry/strength-4.html">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 <style>html{font-size:16px;}input,select,textarea{font-size:16px;}</style>
 
@@ -39,10 +39,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -64,18 +64,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -207,11 +207,11 @@ var lastResult='';
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?NaN:v;}
 function setInvalid(el,invalid){if(!el)return;if(invalid){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
 function calc(){
-  var stock=num('stock'),ratio=num('ratio'),cycle=num('cycle'),area=num('area');
-  var ok=stock>0&&ratio>=0&&ratio<=100&&cycle>=1;
-  setInvalid(document.getElementById('stock'),!(stock>0));setInvalid(document.getElementById('ratio'),!(ratio>=0&&ratio<=100));setInvalid(document.getElementById('cycle'),!(cycle>=1));
+  var stock=num('stock'),ratio=num('ratio'),cycle=num('cycle'),areaRaw=document.getElementById('area').value.trim();var area=areaRaw===''?NaN:Number(areaRaw);
+  var ok=stock>0&&ratio>=0&&ratio<=100&&cycle>=1&&(areaRaw===''||(isFinite(area)&&area>=0));
+  setInvalid(document.getElementById('stock'),!(stock>0));setInvalid(document.getElementById('ratio'),!(ratio>=0&&ratio<=100));setInvalid(document.getElementById('cycle'),!(cycle>=1));setInvalid(document.getElementById('area'),!(areaRaw===''||(isFinite(area)&&area>=0)));
   if(!ok){
-    document.getElementById('res').innerHTML='<div class="tip-box tip-error">请输入有效参数（蓄积量 > 0，采伐比例 0~100%，回归年 ≥ 1 年）。</div>';
+    document.getElementById('res').innerHTML='<div class="tip-box tip-error">请输入有效参数（蓄积量 > 0，采伐比例 0~100%，回归年 ≥ 1 年；面积可留空或 ≥0）。</div>';
     lastResult='';return;
   }
   var cutVol=stock*ratio/100;
@@ -232,7 +232,7 @@ function calc(){
     '<div class="data-card"><div class="num">'+annualRate.toFixed(2)+'%</div><div class="label">年均采伐强度</div></div>'+
     '</div>'+
     '<div style="margin-top:12px;text-align:center;"><span class="grade-tag '+cls+'" style="font-size:14px;padding:8px 20px;">'+grade+'</span></div>';
-  if(!isNaN(area)&&area>0){
+  if(!isNaN(area)&&area>=0){
     var ha=area/15;
     var totalCut=ha*cutVol;
     var totalAnnual=ha*annualCut;
@@ -243,8 +243,8 @@ function calc(){
       '</div>';
     lastResult+='\n作业区采伐总量：'+totalCut.toFixed(1)+' m³\n作业区年均采伐：'+totalAnnual.toFixed(1)+' m³/a';
   }
-  html+='<p style="margin-top:8px;font-size:13px;color:var(--text-secondary);">提示：年均采伐量 = 采伐量 ÷ 回归年，是确定年伐限额的重要依据。</p>';
-  const __g2=html;try{ if(typeof ratio==='number'&&isFinite(ratio)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:ratio,unit:'%',bands:[{"lo":0,"hi":15,"label":{"zh":"弱度采伐","en":"Light harvest"},"color":"#065F46"},{"lo":15,"hi":25,"label":{"zh":"中度采伐","en":"Moderate harvest"},"color":"#92400E"},{"lo":25,"hi":null,"label":{"zh":"强度采伐","en":"Heavy harvest"},"color":"#B91C1C"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
+  html+='<p style="margin-top:8px;font-size:13px;color:var(--text-secondary);">提示：年均采伐量 = 一次采伐量 ÷ 回归年，只是周期内算术平均；未考虑生长量、林分结构与采伐制度，不能单独作为年伐限额依据。</p>';
+  const __g2=html;try{ if(typeof ratio==='number'&&isFinite(ratio)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:ratio,unit:'%',bands:[{"lo":0,"hi":15,"label":{"zh":"弱度采伐","en":"Light harvest"},"color":"#065F46"},{"lo":15,"hi":25,"label":{"zh":"中度采伐","en":"Moderate harvest"},"color":"#92400E"},{"lo":25,"hi":35,"label":{"zh":"强度采伐","en":"Heavy harvest"},"color":"#B91C1C"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   saveHistory('采伐 '+cutVol.toFixed(1)+' m³/ha（'+grade+'）', {stock:stock,ratio:ratio,cycle:cycle,type:document.getElementById('type').value,area:area});
 }

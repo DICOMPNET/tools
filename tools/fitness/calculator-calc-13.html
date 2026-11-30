@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://tools.dicomp.net/tools/fitness/calculator-calc-13.html">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -38,10 +38,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -63,18 +63,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -214,8 +214,12 @@ function calc(){
   const __g3=(sex==='m'?MALE_SITES[2]:FEMALE_SITES[2])+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Skinfold (mm)":"皮褶（mm）");document.getElementById('lbl3').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   setInvalid(document.getElementById('age'),age<18||age>80);
   setInvalid(document.getElementById('w'),w<30||w>300);
+  if(!Number.isInteger(age)||age<18||age>80||!isFinite(w)||w<30||w>300){
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">⚠ 请输入有效年龄（18–80 岁）与体重（30–300 kg）。</p>';
+    return;
+  }
   // SF-N15：三处皮褶任一为空/0（num 兜底成 0）或越界时密度公式失真、bf<0 被钳成 0.0%，须停算提示
-  if(s1<=0||s2<=0||s3<=0||s1>80||s2>80||s3>80){ document.getElementById('res').innerHTML='<p style="color:var(--danger);">请填写三处皮褶厚度（1–80 mm）</p>'; return; }
+  if(!isFinite(s1)||!isFinite(s2)||!isFinite(s3)||s1<=0||s2<=0||s3<=0||s1>80||s2>80||s3>80){ document.getElementById('res').innerHTML='<p style="color:var(--danger);">请填写三处皮褶厚度（1–80 mm）</p>'; return; }
   var sum3=s1+s2+s3;
   var bd;
   if(sex==='m'){bd=1.109380-0.0008267*sum3+0.0000016*sum3*sum3-0.0002574*age;}
@@ -236,7 +240,7 @@ function calc(){
 function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
 function resetAll(){document.getElementById('sex').value='m';document.getElementById('age').value=30;document.getElementById('w').value=70;document.getElementById('s1').value=12;document.getElementById('s2').value=18;document.getElementById('s3').value=15;HIST_IDS.forEach(function(id){setInvalid(document.getElementById(id),false);});calc();ToolBox.showToast(i18nText(),'info');}
 function snap(){var o={};HIST_IDS.forEach(function(id){o[id]=val(id);});return o;}
-function applySnap(o){HIST_IDS.forEach(function(id){var el=document.getElementById(id);if(el&&o[id]!==undefined)el.value=o[id];});}
+function applySnap(o){o=o||{};HIST_IDS.forEach(function(id){var el=document.getElementById(id);if(el&&o[id]!==undefined)el.value=o[id];});}
 function sumStr(){return (val('sex')==='m'?'男':'女')+' '+val('age')+'岁 皮褶和'+(num('s1')+num('s2')+num('s3')).toFixed(0)+'mm';}
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_bodyfat_skf';}}
 function saveHistory(){try{var a=num('age'),w=num('w');if(a<18||a>80||w<30||w>300)return;var list=JSON.parse(localStorage.getItem(historyKey())||'[]');list.unshift({snap:snap(),label:sumStr(),time:new Date().toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit'})});if(list.length>8)list=list.slice(0,8);localStorage.setItem(historyKey(),JSON.stringify(list));renderHistory();}catch(e){}}

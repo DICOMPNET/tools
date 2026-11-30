@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="光行时计算器是一款免费的在线天文观测工具，输入天体距离，按 t=d/c 计算光从该处到达地球所需的时间，把天文距离换算成直观的年月，感受宇宙的时空尺度">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -253,18 +253,30 @@ function __tbInputGuardCore(_ids,_labels){
 function __tbClear(ids){for(var i=0;i<ids.length;i++){var e=document.getElementById(ids[i]);if(e)e.innerHTML='';}}
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __lttSig(x){if(x===0)return '0';var a=Math.abs(x);var p=a>=100?3:(a>=10?3:3);var str=x.toPrecision(p);if(str.indexOf('e')>=0)return str;return String(parseFloat(str));}
+function __lttFmt(t){
+  if(t===0)return {text:'0 s',unit:'s'};
+  var units=[['ns',1e-9],['µs',1e-6],['ms',1e-3],['s',1],['min',60],['h',3600],['d',86400],['yr',31557600]];
+  var pick=units[0];
+  for(var i=0;i<units.length;i++){var v=t/units[i][1];if(v>=1){pick=units[i];}else if(i===0){pick=units[0];break;}else break;}
+  var val=t/pick[1];
+  if(Math.abs(val)<1e-3||Math.abs(val)>=1e6)return {text:val.toExponential(3)+' '+pick[0],unit:pick[0]};
+  return {text:__lttSig(val)+' '+pick[0],unit:pick[0]};
+}
 function calcTool(){
             var __ig=__tbInputGuard(['d'],['距离 (m)']);if(__ig){__tbClear(['light_travel_timeTable','lttChart']);const __g0='<p style="color:var(--danger)">⚠ '+__ig+'</p>';ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));return;}
+            const __en=((typeof isEnglishMode==='function')?isEnglishMode():((document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0));
             const d = num('d');
+            if(!isFinite(d)||d<0){__tbClear(['light_travel_timeTable','lttChart']);const __gn='<p style="color:var(--danger)">⚠ '+(__en?'Distance must be zero or a positive finite number; negative distances are not physical.':'距离需为 0 或正的有限数值，负距离没有物理意义。')+'</p>';ToolBox.setResult('result',__gn);return;}
             const c = 299792458;
             const t = d / c;
+            const __lt=__lttFmt(t);
             const __g1=dataGrid([
-                [(t / 60).toFixed(3), '传播时间 t (min)'],
-                [(t).toFixed(1), 't (s)'],
-                [(d/1.495978707e11).toFixed(4), '距离 (天文单位 AU)'],
-                [(t/3600).toFixed(4), '传播时间 (h)'],
-                [(d/9.4607e15).toExponential(3), '距离 (光年)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
+                [__lt.text, __en?'Light travel time':'传播时间'],
+                [t.toExponential(3)+' s', __en?'Time t (s, scientific)':'时间 t (s，科学计数)'],
+                [(d/1.495978707e11).toExponential(3), __en?'Distance (AU)':'距离 (天文单位 AU)'],
+                [(d/9.4607e15).toExponential(3), __en?'Distance (light-years)':'距离 (光年)']
+            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'))+'<div class="info-box" style="margin-top:10px;">'+(__en?'For short distances the time unit switches automatically among ns, µs, ms, s, min, h, d and yr; values are kept to 3 significant digits (or scientific notation) so a 1 m path shows 3.34 ns rather than 0. A true zero distance still shows 0 s.':'短距离的光行时自动在 ns、µs、ms、s、min、h、d、yr 之间切换单位，保留 3 位有效数字（过小或过大时用科学计数法），因此 1 m 路径显示 3.34 ns 而不是 0。真实零距离仍显示 0 s。')+'</div>');
         }
 function resetForm(){document.getElementById('d').value = '1.496e11';
       calcTool();}
@@ -274,19 +286,20 @@ function __light_travel_timeNum(id){var e=document.getElementById(id);var v=e?pa
 function __light_travel_timeExtras(){
     function __light_travel_timeRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
+    var __raw=String(__light_travel_timeRaw('d')).trim();
     var d = num('d');
     var c = 299792458;
+    if (__raw===''||!isFinite(d)||d<0){var __tb=document.getElementById('light_travel_timeTable');if(__tb)__tb.innerHTML='';return;}
     var t = d / c;
-    if (!isFinite(__light_travel_timeNum('d'))) return;
-    var en=TBKit.util.isEn();
+    var en=((typeof isEnglishMode==='function')?isEnglishMode():((document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0));
+    var __lt=__lttFmt(t);
     TBKit.matrix.table('#light_travel_timeTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['传播时间 t (min)', (t / 60).toFixed(3)],
-            ['t (s)', (t).toFixed(1)],
-            ['距离 (天文单位 AU)', (d/1.495978707e11).toFixed(4)],
-            ['传播时间 (h)', (t/3600).toFixed(4)],
-            ['距离 (光年)', (d/9.4607e15).toExponential(3)],
+            [en?'Light travel time':'传播时间', __lt.text],
+            [en?'Time t (s, scientific)':'时间 t (s，科学计数)', t.toExponential(3)],
+            [en?'Distance (AU)':'距离 (天文单位 AU)', (d/1.495978707e11).toExponential(3)],
+            [en?'Distance (light-years)':'距离 (光年)', (d/9.4607e15).toExponential(3)],
         ]
     });
     TBKit.history.record({d:__light_travel_timeRaw('d'), c:c, t_s:t.toExponential(3)});

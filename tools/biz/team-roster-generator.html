@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -23,7 +23,7 @@
 <link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 <style>
 .group-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin:16px 0;}
@@ -54,10 +54,10 @@ textarea{width:100%;min-height:120px;resize:vertical;}
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -78,18 +78,18 @@ textarea{width:100%;min-height:120px;resize:vertical;}
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -295,21 +295,22 @@ function generate(){
     return;
   }
   var groups;
+  function readInt(id,label){
+    var raw=String(document.getElementById(id).value||'').trim();
+    if(!/^\d+$/.test(raw)) return {ok:false,raw:raw,msg:label+'须为 2–20 的整数；当前输入“'+raw+'”无效，不会自动取整。'};
+    var val=Number(raw);
+    if(val<2||val>20) return {ok:false,raw:raw,msg:label+'须在 2–20 之间；当前输入“'+raw+'”越界。'};
+    return {ok:true,val:val};
+  }
   if (currentMode() === 'pergroup') {
-    var per = parseInt(document.getElementById('perGroup').value, 10);
-    if (!isFinite(per) || per < 1) {
-      __rosterText = '';
-      box.innerHTML = '<p style="color:var(--danger)">每组人数需为不小于 1 的整数。</p>';
-      return;
-    }
+    var perCheck=readInt('perGroup','每组人数');
+    if(!perCheck.ok){__rosterText='';box.innerHTML='<p style="color:var(--danger)">'+perCheck.msg+'</p>';return;}
+    var per=perCheck.val;
     groups = Math.ceil(n / per);
   } else {
-    groups = parseInt(document.getElementById('groupCount').value, 10);
-    if (!isFinite(groups) || groups < 1) {
-      __rosterText = '';
-      box.innerHTML = '<p style="color:var(--danger)">组数需为不小于 1 的整数。</p>';
-      return;
-    }
+    var gCheck=readInt('groupCount','组数');
+    if(!gCheck.ok){__rosterText='';box.innerHTML='<p style="color:var(--danger)">'+gCheck.msg+'</p>';return;}
+    groups = gCheck.val;
     if (groups > n) {
       __rosterText = '';
       box.innerHTML = '<p style="color:var(--danger)">组数（' + groups + '）不能大于总人数（' + n + '）。</p>';

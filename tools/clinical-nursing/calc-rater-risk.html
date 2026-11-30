@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://tools.dicomp.net/tools/clinical-nursing/calc-rater-risk.html">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -38,10 +38,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -63,18 +63,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -434,15 +434,26 @@ function __calc_rater_riskTime(t){
     function q(x){return (x<10?'0':'')+x;}
     return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
 }
+function __calc_rater_riskOutcome(txt){
+    var r=document.getElementById('res');
+    var tag=r&&r.querySelector?r.querySelector('.grade-tag'):null;
+    var verdict=tag?(tag.textContent||'').trim():'';
+    var t=String(txt!=null?txt:(r?(r.textContent||''):''));
+    if(!verdict){var m=t.match(/风险等级[：:]\s*([^。\s]+)/);if(m)verdict=m[1].trim();}
+    if(!verdict&&/无效|请填写|请输入|等待/.test(t))verdict='无效输入';
+    var value=null;var mn=t.match(/总分[：:]\s*([0-9]+(?:\.[0-9]+)?)/);if(mn)value=parseFloat(mn[1]);
+    return {verdict:verdict||'—',value:value};
+}
 function __calc_rater_riskRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Assessment':'评价',rk]);
         var rows=arr.map(function(it){
             var row=[__calc_rater_riskTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var vd=it.d.__tbVerdict;
+            if(vd==null||vd===''){try{vd=__calc_rater_riskOutcome(it.d[rk]||'').verdict;}catch(e0){}}
+            row.push(vd==null?'':vd);
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -452,7 +463,7 @@ function __calc_rater_riskRender(keys,rk,en){
             __calc_rater_risk_skip=true;
             try{
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__tbVerdict'||k==='__tbValue') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -465,17 +476,18 @@ function __calc_rater_riskRender(keys,rk,en){
         });
         var nums=[],labels=[];
         for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
+            var v=parseFloat(arr[j].d.__tbValue);
             if(isFinite(v)){nums.push(v);labels.push(__calc_rater_riskTime(arr[j].t));}
         }
         if(nums.length>=2){
-            TBKit.chart.line('#calc_rater_riskChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+            TBKit.chart.line('#calc_rater_riskChart',{labels:labels,series:[{name:en?'Score trend':'评分趋势',data:nums}]});
         }
     }catch(e3){}
 }
 function __calc_rater_riskExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__calc_rater_risk_skip) return;
+    if (typeof __scaleDirty!=='undefined'&&!__scaleDirty) return;
     var snap=__calc_rater_riskSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
@@ -499,7 +511,9 @@ function __calc_rater_riskExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__calc_rater_riskScore(res);
+    var __out=__calc_rater_riskOutcome();
+    rec.__tbVerdict=__out.verdict||'';
+    rec.__tbValue=(__out.value!=null?__out.value:'');
     TBKit.history.record(rec);
     __calc_rater_riskRender(keys,rk,en);
 }

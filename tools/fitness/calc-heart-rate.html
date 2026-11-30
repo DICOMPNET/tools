@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://tools.dicomp.net/tools/fitness/calc-heart-rate.html">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -38,10 +38,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -63,21 +63,21 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "为什么用储备心率法（Karvonen）？", "acceptedAnswer": {"@type": "Answer", "text": "Karvonen 以「最大心率−静息心率」为基准再加静息，比单纯最大心率百分比更个性化——静息低（心肺好）的人区间更准，避免一刀切。"}}, {"@type": "Question", "name": "最大心率 220−年龄准吗？", "acceptedAnswer": {"@type": "Answer", "text": "220−年龄是人群均值，个体差异±10–12 bpm；更准可用 Tanaka 208−0.7×年龄。本工具以 220−年龄估算上限，静息心率参与个性化区间。"}}]}
 </script>
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -177,9 +177,19 @@ var ZONES=[
   {n:'Zone 5 · 极限',lo:0.90,hi:1.00,desc:'最大摄氧与爆发力',color:'#B91C1C'}
 ];
 function calc(){
-  var age=num('age'),rest=num('rest');
-  setInvalid(document.getElementById('age'),age<1||age>120);
-  setInvalid(document.getElementById('rest'),rest<30||rest>120);
+  var ageRaw=String(document.getElementById('age').value==null?'':document.getElementById('age').value).trim();
+  var restRaw=String(document.getElementById('rest').value==null?'':document.getElementById('rest').value).trim();
+  var age=Number(ageRaw),rest=Number(restRaw);
+  var invalidAge=ageRaw===''||!Number.isInteger(age)||age<1||age>120;
+  var invalidRest=restRaw===''||!Number.isInteger(rest)||rest<30||rest>120;
+  setInvalid(document.getElementById('age'),invalidAge);
+  setInvalid(document.getElementById('rest'),invalidRest);
+  if(invalidAge||invalidRest){
+    lastResult='';
+    document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请输入有效年龄（1–120 岁）与静息心率（30–120 bpm，整数）。</p>';
+    ['calc_heart_rateTable','calc_heart_rateDiff','calc_heart_rateChart','calc_heart_rateHist'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+    return;
+  }
   var hrmax=220-age,hrr=hrmax-rest;
   if(hrr<=0){
     lastResult=''; document.getElementById('res').innerHTML='<p style="color:var(--danger)">静息心率必须低于最大心率（220 − 年龄 = '+hrmax+' bpm），当前输入无法得到有效储备心率。</p>'; ['calc_heart_rateTable','calc_heart_rateDiff','calc_heart_rateChart','calc_heart_rateHist'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
@@ -203,7 +213,7 @@ function calc(){
 function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
 function resetAll(){document.getElementById('age').value=30;document.getElementById('rest').value=65;HIST_IDS.forEach(function(id){setInvalid(document.getElementById(id),false);});calc();ToolBox.showToast(i18nText(),'info');}
 function snap(){var o={};HIST_IDS.forEach(function(id){o[id]=val(id);});return o;}
-function applySnap(o){HIST_IDS.forEach(function(id){var el=document.getElementById(id);if(el&&o[id]!==undefined)el.value=o[id];});}
+function applySnap(o){o=o||{};HIST_IDS.forEach(function(id){var el=document.getElementById(id);if(el&&o[id]!==undefined)el.value=o[id];});}
 function sumStr(){return '年龄='+val('age')+'岁 静息心率='+val('rest')+'bpm';}
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_calc_hr';}}
 function saveHistory(){try{var a=num('age'),r=num('rest');if(a<1||a>120||r<30||r>120)return;var list=JSON.parse(localStorage.getItem(historyKey())||'[]');list.unshift({snap:snap(),label:sumStr(),time:new Date().toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit'})});if(list.length>8)list=list.slice(0,8);localStorage.setItem(historyKey(),JSON.stringify(list));renderHistory();}catch(e){}}

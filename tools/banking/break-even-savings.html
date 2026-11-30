@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="存贷利差平衡点计算器是一款免费的在线银行学工具，在存款利率 r_d、贷款利率 r_l 下，使整体净息差为零的存款占比。手里有笔资金，在「提前还贷省利息」与「存起来赚利息」之间找平衡。">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -109,7 +109,7 @@
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
       <div class="formula-eq">存款占比临界点：x = 贷款利率 r_l ÷ (存款利率 r_d + 贷款利率 r_l)，联动输出存款占比 = x × 100%、贷款占比 = (1 − x) × 100%、利率合计 r_d + r_l 与利差 |r_d − r_l| 四卡。校验：r_d、r_l 两项非空合法数值守卫。判据：贷款利率占比越高存款占比越大，存款占比与贷款占比之和恒为 100%。</div>
-      <p class="formula-desc">设存款占比 X，净息=X·r_d−(1−X)·r_l，令其为零得 X=r_l÷(r_d+r_l)。该点左侧存款更划算、右侧还贷更划算，未计入流动性、风险与税负。</p>
+      <p class="formula-desc">设存款占比 X，净息=X·r_d−(1−X)·r_l，令其为零得 X=r_l÷(r_d+r_l)。该点只表示在「资产=负债、利率不变」的简化假设下净息为零，不代表某一侧必然更划算；实际比较还须计入税费、提前还款成本、期限与流动性。</p>
     </div>
 
     <div class="input-row">
@@ -171,7 +171,8 @@
       <div class="tool-notes-title">📌 计算说明</div>
       <ul>
         <li>存 2%、贷 5% → 存款占比 71.43% 时净息为 0。</li>
-        <li>假设资产=负债规模相等。</li>
+        <li>假设资产=负债规模相等、利率在期内不变。</li>
+        <li>零点仅表示利息收支相抵，不是「存款/还贷哪个更划算」的结论。</li>
       </ul>
     </div>
   </div>
@@ -272,6 +273,8 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['rd', 'rl'],["存款利率 r_d (%)", "贷款利率 r_l (%)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const rd = num('rd'), rl = num('rl');
+            if(!isFinite(rd)||!isFinite(rl)||rd<0||rl<0){ToolBox.setResult('result','<p style="color:var(--danger)">存款利率与贷款利率均须为不小于 0 的数值。</p>');return;}
+            if(rd+rl===0){ToolBox.setResult('result','<p style="color:var(--warning)">两利率均为 0 时净息差恒为 0，任意存款占比都等价，无法定义唯一平衡点。</p>');return;}
             const x = rl / (rd + rl);
             const __g2=dataGrid([
                 [(x * 100).toFixed(2), '存款占比 X (%)'],

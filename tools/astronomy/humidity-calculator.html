@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://tools.dicomp.net/tools/astronomy/humidity-calculator.html">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 <style>
   .hum-progress-wrap{margin-top:14px;}
@@ -61,10 +61,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -86,19 +86,19 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -193,7 +193,7 @@
     </div>
 
     <!-- 湿度可视化进度条 -->
-    <div class="hum-progress-wrap">
+    <div class="hum-progress-wrap" id="humProgress">
       <div class="hum-progress-head">
         <span>相对湿度刻度</span>
         <span class="rh-val" id="rhLabel">0%</span>
@@ -328,10 +328,15 @@ function calc(){
     return;
   }
 
-  // 压力范围校验
-  if(p <= 0){
-    ToolBox.markInvalid(pEl, '大气压必须大于 0');
-    detail.innerHTML='<p style="color:var(--danger);">大气压必须大于 0。</p>';
+  // 温度与压力适用范围（Magnus 水面公式与通风干湿表）
+  if(!isFinite(tDry)||tDry<-45||tDry>60||!isFinite(tWet)||tWet<-45||tWet>60){
+    detail.innerHTML='<p style="color:var(--danger);">⚠️ 干球/湿球温度需在 −45～60 ℃ 内；超出此范围 Magnus 水面公式与通风干湿表经验系数不再适用，请改用其他湿度测量方法。</p>';
+    clearResults();
+    return;
+  }
+  if(p < 300 || p > 1100){
+    ToolBox.markInvalid(pEl, '大气压需在 300–1100 hPa');
+    detail.innerHTML='<p style="color:var(--danger);">⚠️ 大气压需在 300～1100 hPa（常规气象站与低空范围）；超出时通风干湿表系数不适用。</p>';
     clearResults();
     return;
   }
@@ -339,14 +344,20 @@ function calc(){
   var A = 0.000662; // 通风干湿表 psychrometric constant
 
   // 实际水汽压 (hPa)
-  var e = esMagnus(tWet) - A * p * (tDry - tWet);
+  var eRaw = esMagnus(tWet) - A * p * (tDry - tWet);
+  if(eRaw < 0){
+    detail.innerHTML='<p style="color:var(--danger);">⚠️ 由干湿球温差算得的水汽压为负（' + eRaw.toFixed(2) + ' hPa），不符合物理意义：温差过大或压力/温度超出干湿表适用范围。请核对湿球读数、通风条件与气压后重算。</p>';
+    clearResults();
+    return;
+  }
+  var e = eRaw;
 
   // 干球温度下的饱和水汽压
   var esDry = esMagnus(tDry);
 
   // 相对湿度 (%)
   var rh = (e / esDry) * 100;
-  rh = Math.max(0, Math.min(100, rh));
+  // RH 由物理关系自然落在 0–100%，不再静默裁剪
 
   // 露点温度 (°C) —— 反演 Magnus 公式
   var tDew;
@@ -359,7 +370,7 @@ function calc(){
 
   // 绝对湿度 (g/m³)
   var tKelvin = tDry + 273.15;
-  var ah = (216.7 * e) / tKelvin;
+  var ah = e <= 0 ? 0 : (216.7 * e) / tKelvin;
 
   // 渲染数据卡片
   const __g4=rh.toFixed(1);document.getElementById('rhVal').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
@@ -368,6 +379,7 @@ function calc(){
   const __g7=ah.toFixed(2);document.getElementById('ahVal').textContent=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
 
   // 进度条
+  var __hp=document.getElementById('humProgress');if(__hp)__hp.style.display='';
   var marker = document.getElementById('humMarker');
   marker.style.left = rh + '%';
   const __g8=rh.toFixed(1) + '%';document.getElementById('rhLabel').textContent=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
@@ -394,7 +406,8 @@ function clearResults(){
   document.getElementById('eVal').textContent = '--';
   document.getElementById('ahVal').textContent = '--';
   document.getElementById('humMarker').style.left = '0%';
-  document.getElementById('rhLabel').textContent = '0%';
+  document.getElementById('rhLabel').textContent = '--';
+  var __hp2=document.getElementById('humProgress');if(__hp2)__hp2.style.display='none';
   document.getElementById('comfortTitle').textContent = '--';
   document.getElementById('comfortDesc').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Check the input and recalculate":"请检查输入后重新计算");
   document.getElementById('comfortIcon').textContent = '💧';
@@ -581,13 +594,21 @@ function __humidity_calculatorSnap(){
     }
     return out;
 }
-function __humidity_calculatorResText(){
-    var r=document.querySelector('.result-box');
-    if(!r) return '';
-    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
-    if(!t||t==='--'||t==='—'||t==='-') return '';
-    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
-    return t.slice(0,80);
+function __humidity_calculatorResultSnap(){
+    var rh=document.getElementById('rhVal'),td=document.getElementById('dewVal'),e=document.getElementById('eVal'),ah=document.getElementById('ahVal');
+    if(!rh||!td||!e||!ah) return null;
+    var rhv=String(rh.textContent||'').trim();
+    if(!rhv||rhv==='--'||rhv==='—'||rhv==='-') return null;
+    return {'__rh':rhv,'__td':String(td.textContent||'').trim(),'__e':String(e.textContent||'').trim(),'__ah':String(ah.textContent||'').trim()};
+}
+function __humidity_calculatorHead(k,en){
+    var map={
+        '__rh':en?'RH (%)':'相对湿度 RH (%)',
+        '__td':en?'Dew point (°C)':'露点温度 Td (°C)',
+        '__e':en?'Vapor pressure (hPa)':'实际水汽压 e (hPa)',
+        '__ah':en?'Absolute humidity (g/m³)':'绝对湿度 AH (g/m³)'
+    };
+    return map[k]||k;
 }
 function __humidity_calculatorScore(t){
     var s=String(t||'');
@@ -602,7 +623,7 @@ function __humidity_calculatorTime(t){
 function __humidity_calculatorRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys.map(function(k){return __humidity_calculatorHead(k,en);})).concat([en?'Verdict':'结论',rk]);
         var rows=arr.map(function(it){
             var row=[__humidity_calculatorTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
@@ -644,11 +665,12 @@ function __humidity_calculatorExtras(){
     var snap=__humidity_calculatorSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
-    if(keys.length>12) keys=keys.slice(0,12);
-    var res=__humidity_calculatorResText();
-    if(!res) return;
-    var en=TBKit.util.isEn();
-    var rk=en?'Result':'结果';
+    var rs=__humidity_calculatorResultSnap();
+    if(!rs) return;
+    keys=keys.concat(['__rh','__td','__e','__ah']);
+    var res='RH '+rs.__rh+'% | Td '+(rs.__td==='N/A'?'N/A':rs.__td+'°C')+' | e '+rs.__e+' hPa | AH '+rs.__ah+' g/m³';
+    var en=(typeof isEnglishMode==='function')?isEnglishMode():TBKit.util.isEn();
+    var rk=en?'Summary':'摘要';
     var now=Date.now();
     if(now-__humidity_calculator_last<1000) return;
     var last=null;
@@ -662,7 +684,7 @@ function __humidity_calculatorExtras(){
     }
     __humidity_calculator_last=now;
     var rec={};
-    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    for(var i=0;i<keys.length;i++){rec[keys[i]]=(snap[keys[i]]!=null?snap[keys[i]]:rs[keys[i]]);}
     rec[rk]=res;
     rec.__tbScore=__humidity_calculatorScore(res);
     TBKit.history.record(rec);
@@ -674,9 +696,9 @@ function __humidity_calculatorExport(){
         var box=document.querySelector('#humidity_calculatorTable');
         if(!box||!box.querySelector('tr')){
             var snap=__humidity_calculatorSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
+            keys=keys.concat(['__rh','__td','__e','__ah']);
             var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __humidity_calculatorRender(keys,en?'Result':'结果',en);
+            __humidity_calculatorRender(keys,en?'Summary':'摘要',en);
         }
     }catch(e){}
     try { TBKit.util.exportTable('#humidity_calculatorTable','humidity-calculator.csv'); } catch(e){}

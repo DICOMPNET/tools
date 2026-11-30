@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="史瓦西半径计算器是一款免费的在线天文观测工具，输入物体质量，按 r_s=2GM/c² 计算其坍缩为黑洞时的事件视界半径（史瓦西半径），直观感受质量与视界大小的对应关系">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -225,6 +225,7 @@
 </div>
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __fmtLen(v){if(!isFinite(v))return '—';if(v===0)return '0';if(Math.abs(v)<1e-3||Math.abs(v)>=1e6)return v.toExponential(3);return String(Number(v.toPrecision(6)));}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
 var __qEnC=null;function __qEn(){if(__qEnC!==null)return __qEnC;try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())return __qEnC=true;}catch(e){}return __qEnC=/[?&]lang=en-US/.test(location.search);}
@@ -236,9 +237,9 @@ function __qBad(zh,en){ToolBox.setResult('result','<p style="color:var(--danger)
             const Gc = 6.674e-11, c = 299792458;
             const rs = 2 * Gc * M / (c * c);
             const __g1=dataGrid([
-                [(rs / 1000).toFixed(3), '史瓦西半径 r_s (km)'],
-                [(rs).toFixed(1), 'r_s (m)'],
-                [(1.5*rs/1000).toFixed(3), '光子球半径 (km)'],
+                [__fmtLen(rs / 1000), '史瓦西半径 r_s (km)'],
+                [__fmtLen(rs), 'r_s (m)'],
+                [__fmtLen(1.5*rs/1000), '光子球半径 (km)'],
                 [(4*Math.PI*rs*rs).toExponential(4), '视界面积 (m2)']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
@@ -250,34 +251,38 @@ function __schwarzschild_radiusNum(id){var e=document.getElementById(id);var v=e
 function __schwarzschild_radiusExtras(){
     function __schwarzschild_radiusRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var M = num('M');
+    var __raw=String(__schwarzschild_radiusRaw('M')).trim();
+    var M = parseFloat(__raw);
+    var __tbl=document.getElementById('schwarzschild_radiusTable');
+    if(__raw===''||!isFinite(M)||M<=0){if(__tbl)__tbl.innerHTML='';return;}
     var Gc = 6.674e-11, c = 299792458;
     var rs = 2 * Gc * M / (c * c);
-    if (!isFinite(__schwarzschild_radiusNum('M'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#schwarzschild_radiusTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['史瓦西半径 r_s (km)', (rs / 1000).toFixed(3)],
-            ['r_s (m)', (rs).toFixed(1)],
-            ['光子球半径 (km)', (1.5*rs/1000).toFixed(3)],
+            ['史瓦西半径 r_s (km)', __fmtLen(rs / 1000)],
+            ['r_s (m)', __fmtLen(rs)],
+            ['光子球半径 (km)', __fmtLen(1.5*rs/1000)],
             ['视界面积 (m2)', (4*Math.PI*rs*rs).toExponential(4)],
         ]
     });
-    TBKit.history.record({M:__schwarzschild_radiusRaw('M'), Gc:Gc, r_km:(rs/1000).toFixed(3)});
+    TBKit.history.record({M:__schwarzschild_radiusRaw('M'), Gc:Gc, r_km:__fmtLen(rs/1000)});
     function __schwarzschild_radiusRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#schwarzschild_radiusHist',function(rec){ __schwarzschild_radiusRestore(rec); calcTool(); });
     TBKit.util.diffBox('#schwarzschild_radiusDiff',['r_km']);
 }
 function __schwarzschild_radiusExport(){
     if (typeof TBKit === 'undefined') return;
+    var raw=String(__schwarzschild_radiusRaw('M')).trim(), M=parseFloat(raw);
+    if(raw===''||!isFinite(M)||M<=0){ToolBox.showToast((document.documentElement.getAttribute('lang')||'').indexOf('zh')!==0?'Enter a positive mass first; invalid tables are not exported.':'请先输入正质量；无效表格不会导出。','error');return;}
     try { TBKit.util.exportTable('#schwarzschild_radiusTable','schwarzschild-radius.csv'); } catch(e){}
 }
 function __schwarzschild_radiusPresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#schwarzschild_radiusPresets',[
         {label:'默认',labelEn:'Default',values:{M:'1.989e30'}},
-        {label:'示例 2×',labelEn:'Example 2×',values:{M:'3.978e+3'}},
+        {label:'示例 2×',labelEn:'Example 2×',values:{M:'3.978e+30'}},
         {label:'示例 0.5×',labelEn:'Example 0.5×',values:{M:'9.945e+29'}},
     ],function(){ calcTool(); });
 }

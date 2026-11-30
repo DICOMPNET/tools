@@ -7,7 +7,7 @@
 <title>进制转换位数 - 免费在线编码转换工具</title>
 <link rel="canonical" href="https://tools.dicomp.net/tools/encode/encode-6.html">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -34,10 +34,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -59,21 +59,21 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -283,6 +283,7 @@
   return __r;
 }
 function __tbInputGuardCore(_ids,_labels){
+  _ids=_ids||[];_labels=_labels||[];
   var __TPL='请填写「%s」后再计算。';
   var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
   var __TPL3="<p style=\"color:var(--danger)\">⚠ 「%s」不能为负值。</p>";
@@ -350,19 +351,20 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function calc(){
-    var __ig=__tbInputGuard(['value', 'base'],["十进制整数", "目标进制 2-36"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const value = +document.getElementById('value').value || 0;
-  const base = +document.getElementById('base').value || 0;
-  let html = '';
-  const __v0 = (Math.ceil(Math.log(value+1)/Math.log(base)));
-  html += `<p>目标进制位数：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(0)}</strong> 位</p>`;
-  const __v1 = (Math.ceil(Math.log(value+1)/Math.log(2)));
-  html += `<p>二进制位数：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(0)}</strong> bit</p>`;
-  const __v2 = (Math.ceil(Math.log(value+1)/Math.log(16)));
-  html += `<p>十六进制位数：<strong style="font-size:18px;color:var(--primary);">${__v2.toFixed(0)}</strong> 位</p>`;
-  const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-}
-function copyResult() {
+  function raw(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
+  function bad(msg){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+msg+'</p>';}
+  var rv=raw('value'),rb=raw('base');
+  if(rv===''||rb===''){bad('请填写十进制整数和目标进制');return;}
+  var v=+rv,base=+rb;
+  if(!Number.isInteger(v)||v<0){bad('数值须为非负整数；数字 0 合法并至少占 1 位');return;}
+  if(!Number.isInteger(base)||base<2||base>36){bad('目标进制须为 2–36 的整数');return;}
+  var digits=v===0?1:Math.floor(Math.log(v)/Math.log(base))+1;
+  var bin=v===0?1:Math.floor(Math.log2(v))+1,hex=v===0?1:Math.floor(Math.log(v)/Math.log(16))+1;
+  document.getElementById('result').innerHTML='<p>目标进制位数：<strong style="font-size:18px;color:var(--primary);">'+digits+'</strong> 位</p>'+
+   '<p>二进制位数：<strong style="font-size:18px;color:var(--primary);">'+bin+'</strong> bit</p>'+
+   '<p>十六进制位数：<strong style="font-size:18px;color:var(--primary);">'+hex+'</strong> 位</p>'+
+   '<p style="font-size:12px;color:var(--text-muted)">位数按该进制下最短表示计算，不含符号位、前导零和分隔符；0 单独按 1 位处理。</p>';
+}function copyResult() {
   const txt = document.getElementById('result').innerText;
   if (!txt) return;
   navigator.clipboard.writeText(txt).then(() => ToolBox.toast && ToolBox.toast('已复制结果')).catch(() => {

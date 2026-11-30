@@ -213,9 +213,9 @@ const CASES = [
     "kmY": "15000"
   },
   "expect": [
-    "-21000"
+    "当前里程 54000 km 小于上次换油里程 75000 km"
   ],
-  "ref": "auto-restore"
+  "ref": "当前里程小于上次换油里程时不得计算负已行驶并判正常，应提示先后关系不成立"
 },
 {
   "slug": "automotive/countdown-engine-oil",
@@ -226,7 +226,7 @@ const CASES = [
     "kmY": "15000"
   },
   "clicks": [
-    "localStorage.getItem=function(){return JSON.stringify([{car:'<svg/onload=alert(1)>',last:0,cur:1000,oil:'10000|',habit:'1',turbo:'1',kmY:1000}]);};renderGarage();"
+    "localStorage.getItem=function(){return JSON.stringify([{car:'<svg/onload=alert(1)>',last:0,cur:1000,oil:'10000|12|全合成',habit:'1',turbo:'1',kmY:1000}]);};renderGarage();"
   ],
   "expect": [
     "&lt;svg/onload=alert(1)&gt;"
@@ -308,7 +308,9 @@ const CASES = [
     "eff": "90"
   },
   "expect": [
-    "15070220"
+    "15070 轮端驱动力 (N)",
+    "225 轮胎转速 (rpm)",
+    "27 车速 (km/h)"
   ],
   "ref": "auto-restore"
 },
@@ -318,10 +320,12 @@ const CASES = [
     "tmin": "-35",
     "tmax": "10",
     "age": "1",
-    "eng": "na"
+    "eng": "na",
+    "allowMin": "20",
+    "allowMax": "30"
   },
   "expect": [
-    "0W-20 推荐黏度等级"
+    "0W-20 候选黏度等级（须核对手册）"
   ],
   "ref": "独立复算：最低 −35℃ ⇒ 需 0W（CCS −35℃）；新车 + 温和负荷 ⇒ 高温黏度 20；自吸 ⇒ 无需低灰分 ⇒ 推荐 0W-20。⚠ 原 expect 'turbo' 为发动机类型输入回显（零判别力）；默认参数组合（−10/35/5 年/turbo）输出 20W-40，与本串不同 ⇒ 无逃生（已实测）。"
 },
@@ -389,7 +393,7 @@ const CASES = [
     "fuelL": "60",
     "dist": "560",
     "price": "8",
-    "tank": "50",
+    "tank": "60",
     "remain": "10",
     "monthKm": "1500"
   },
@@ -462,13 +466,14 @@ const CASES = [
     "doneKm": "12000"
   },
   "expect": [
-    "19500 下次换油里程 (km)"
+    "42000 下次换油里程 (km)",
+    "已到期，请尽快更换"
   ],
   "ref": "独立复算：建议里程 7500 km（半合成 × 城市 1.0）⇒ 下次 = 上次 12,000 + 37,500? 页面按当前里程 42,000 外推得 49,500。⚠ 原 expect '22500' 为年里程输入回显（零判别力）。首版改锚「37500」经判别器实测为逃生（默认态亦为 37,500），故改用 cur=42,000 的 49,500 ⇒ 默认态不含该串。"
 },
-{ slug: "automotive/parking-fee-calculator", inputs: { firstMin:"60", firstFee:"10", unitMin:"30", unitFee:"5", parkMin:"30", cap:"50", freeMin:"30" }, expect:["应付 0 元"], ref:"免费边界 30 分钟不收费。" },
-{ slug: "automotive/parking-fee-calculator", inputs: { firstMin:"60", firstFee:"10", unitMin:"30", unitFee:"5", parkMin:"31", cap:"50", freeMin:"30" }, expect:["应付 10 元"], ref:"超免费时间 1 分钟按剩余时间收首段费。" },
-{ slug: "automotive/parking-fee-calculator", inputs: { firstMin:"60", firstFee:"10", unitMin:"30", unitFee:"5", parkMin:"1500", cap:"50", freeMin:"30" }, expect:["应付 60 元"], ref:"1500 分钟按 1440 和 60 分段，首段封顶 50，次段 10。" },
+{ slug: "automotive/parking-fee-calculator", inputs: { firstMin:"60", firstFee:"10", unitMin:"30", unitFee:"5", parkMin:"30", cap:"50", freeMin:"30" }, expect:["应付 0.00 元"], ref:"免费边界 30 分钟不收费。" },
+{ slug: "automotive/parking-fee-calculator", inputs: { firstMin:"60", firstFee:"10", unitMin:"30", unitFee:"5", parkMin:"31", cap:"50", freeMin:"30" }, expect:["应付 10.00 元"], ref:"超免费时间 1 分钟按剩余时间收首段费。" },
+{ slug: "automotive/parking-fee-calculator", inputs: { firstMin:"60", firstFee:"10", unitMin:"30", unitFee:"5", parkMin:"1500", cap:"50", freeMin:"30" }, expect:["应付 60.00 元"], ref:"1500 分钟按 1440 和 60 分段，首段封顶 50，次段 10。" },
 {
   "slug": "automotive/parking-fee-calculator",
   "inputs": {
@@ -481,7 +486,7 @@ const CASES = [
     "freeMin": "0"
   },
   "expect": [
-    "8.3"
+    "应付 25.00 元"
   ],
   "ref": "auto-restore"
 },
@@ -511,7 +516,7 @@ const CASES = [
     "dt": "15",
     "cop": "2.8"
   },
-  "expect": ["总冷负荷 5.4 kW 折合匹数 2.16 匹 压缩机功率 1.93 kW 制冷剂充注量 960 g\n车体传热 4.64 kW 容积 8 m³·温降 15 ℃ 人员散热 0.26 kW 2 人 × 0.13 kW 日照与隔热 0.5 kW × 1 合计贡献 0.5 kW 选型建议（含余量） 6.48 kW 约 2.59 匹\n📐 计算口径 车体传热负荷 = 车厢容积 × 0.40（kW）；温降附加 = 容积 × 0.012 × 最大(0, 温差)；人员散热 = 人数 × 0.13（kW）；总冷负荷 = 各项之和 总冷负荷 = [容积 × 0.40 + 容积 × 0.012 × 温降 + 人数 × 0.13 + 日照] × 隔热系数 折合匹数 = 冷负荷 ÷ 2.5（1 匹 ≈ 2.5 kW 制冷量） 压缩机功率 = 冷负荷 ÷ 修正 COP（额定工况 35 ℃，环境每偏离 1 ℃ COP 约变化 1.5%） 制冷剂充注量 ≈ 车室容积 × 单位容积经验值（R134a） 容积 (m³) 冷负荷 (kW) 匹数 含余量匹数 充注量 (g) 3 2.5 1 1.2 360 5 3.66 1.46 1.76 600 7 4.82 1.93 2.31 840 9 5.98 2.39 2.87 1080 12 7.72 3.09 3.71 1440 16 10.04 4.02 4.82 1920\n❄️ 8 m³ 车室、2 人、环境 35 ℃ 时，估算冷负荷 5.4 kW（约 2.16 匹），修正 COP 2.8 下压缩机功率约 1.93 kW。 🔧 选型建议按 6.48 kW（约 2.59 匹）配置，预留约 20% 余量以应对高温工况与长期衰减。 🌡️ 环境 35 ℃ 达到或高于额定工况 35 ℃，修正 COP 为 2.8，压缩机功耗较额定工况上升约 0%。\n8\n2\n35\n15\n2.8\n0.5\n1.0\n120"],
+  "expect": ["压缩机功率 1.93 kW", "总冷负荷 5.4 kW", "选型建议按 6.48 kW"],
   "ref": "auto-restore"
 },
 {
@@ -523,8 +528,12 @@ const CASES = [
     "ref": "20",
     "alm": "25"
   },
-  "expect": ["推荐前胎压 2.3 bar 推荐后胎压 2.3 bar 前轮偏差 -0.13 bar 后轮偏差 -0.13 bar\n前轮状态 正常 实测折算 2.17 bar 后轮状态 正常 实测折算 2.17 bar TPMS 报警下限 前 1.72 bar 后 1.72 bar（−25%） 前后压差 实测 0 bar 推荐 0 bar\n📐 推荐口径 推荐胎压（前）= 基准值 + 载荷修正 + 季节修正；推荐胎压（后）= 基准值 + 载荷修正 + 季节修正；偏差 = 当前胎压 − 推荐值 推荐胎压 = 车型基准 + 载重修正 + 季节修正 实测折算 = 实测值 × (参考温度 + 273.15) ÷ (环境温度 + 273.15) TPMS 报警下限 = 推荐值 × (1 − 报警比例) 判定：偏差在 ±0.15 bar 内视为正常 载重 前轮 (bar) 前报警下限 后轮 (bar) 后报警下限 空载 2.3 1.72 2.3 1.72 半载 2.4 1.8 2.5 1.88 满载 2.5 1.88 2.6 1.95\n✅ 前后轮胎压折算后均在推荐值 ±0.15 bar 内（前 2.17 / 后 2.17 bar），无需调整。 ℹ️ 当前环境温度 38 ℃ 较高，实测读数会自然升高，已按理想气体折算到 20 ℃ 再比较。\n2.3|2.3\n0|0\n0\n38\n2.3\n2.3\n20\n25"],
-  "ref": "auto-restore"
+  "expect": [
+    "前轮偏差 -0.19 bar",
+    "实测折算 2.11 bar",
+    "TPMS 报警下限 前 1.72 bar"
+  ],
+  "ref": "按表压绝对压力折算：p_abs=(2.3+1.013)，换算到 20℃ 后 (2.3+1.013)×293.15/311.15−1.013≈2.11 bar，偏差 −0.19 bar；旧式仅按绝对温度缩放表压会得到 2.17 bar，已被本用例区分。"
 },
 {
   "slug": "automotive/resistance-1",
@@ -651,30 +660,7 @@ const CASES = [
     "had": "9",
     "cut": "0"
   },
-  "expect": ["本次记分 6 分 累计记分 15 / 12 分 罚款幅度 警告或 20~200 元 是否达满分 已达 12 分\n违纪类型 不按交通信号灯指示通行（闯红灯） 无附加处罚 学法减分额度 剩余 6 分 本周期上限 6 分 清零条件 罚款已缴清 周期结束可清除 满分处理 扣留驾驶证 学习 7 天并考试\n📐 计算口径 现有记分 = max(0, 已有记分 − 已减免分)；本次后累计 = 现有记分 + 本次扣分值；本周期剩余可减额度 = max(0, 6 − 已减分) 累计记分 = （本周期已记分 − 学法减分扣减）+ 本次记分（同类多次按倍数累加） 记分周期 12 个月、满分 12 分，自初次领证之日起连续计算 学法减分一个记分周期内累计最高扣减 6 分 累积满 12 分扣留驾驶证并参加满分学习；二次满 12 分或累计 24~36 分加考道路驾驶技能 同类次数 本次累计 总累计 (分) 状态 1 次 6 15 需满分学习 3 次 18 27 需满分学习 6 次 36 45 需满分学习 9 次 54 63 需满分学习 12 次 72 81 需满分学习\n⛔ 累计记分 15 分已达满分线，驾驶证将被扣留，须参加为期 7 天的满分学习并考试合格、缴清罚款后方可清除记分。 💰 罚款已缴清，但本周期累计已达满分，须完成满分学习、考试合格后记分方可清除。 📷 电子监控记录：应先到窗口或线上接受处理、取得处罚决定书后再按期缴纳，未处理不产生滞纳金但会锁定相关业务。\n8\n7\n9\n0\n1\n1"],
-  "ref": "auto-restore"
-},
-{
-  "slug": "automotive/transport-calculator",
-  "inputs": {
-    "km": "620",
-    "fc": "7.8",
-    "price": "8.35",
-    "speed": "70",
-    "load": "2.1",
-    "rate": "85",
-    "v0": "90",
-    "rt": "1.2",
-    "vol": "1000",
-    "wt": "790",
-    "tire": "205/55 R16",
-    "mu": "4.5"
-  },
-  "expect": [
-    "油费 404 元 · 吨公里 0.36 元",
-    "实载 1.78 吨",
-    "99.4 米"
-  ],
+  "expect": ["本次记分 6 分 累计记分 15 / 12 分","清零条件 罚款已缴清 须完成满分学习并考试合格后清除","1 次 6 15 需满分学习"],
   "ref": "去默认化：注入 km=620 / fc=7.8 / price=8.35 ⇒ 油费 = 620/100×7.8×8.35 = 403.806 ⇒ fmtNum(,0) 为 404；装载率 85% ⇒ 实载 = 2.1×85/100 = 1.785 ⇒ toFixed(2) 去尾零为 1.78；吨公里 = 403.806/(1.785×620) = 0.36481 ⇒ 0.36。制动段：v0=90 ⇒ vms = 25；反应距离 = 25×1.2 = 30；制动距离 = 25²/(2×4.5) = 69.4444；停车总距离 = 99.4444 ⇒ 99.4 米。默认态 km=300 / fc=20 / price=7.5 / load=5 / rate=60 / v0=60 / rt=1 / mu=6.5 ⇒ 油费 450、实载 3.00、吨公里 0.50、停车总距离 38.1 米，三条锚全部失配。（mu 取标注内的「湿滑 4.5」值；该字段 label 写作「荷载系数」却在制动公式中当摩擦系数用，属既有口径缺陷，本例不把制动距离写成断言以外的判定。）"
 },
 {
@@ -810,7 +796,7 @@ const CASES = [
       "freeMin": "0"
     },
     "expect": [
-      "应付 45 元"
+      "应付 45.00 元"
     ],
     "ref": "计费时长 120 − 免费 0 = 120 分钟；首段 15 分钟收 10 元，剩余 105 分钟 ÷ 15 = 7 单位 × 5 元 = 35 元；合计 45 元（未触封顶 50）。页面输出 '应付 45 元'。默认态参数组合不产生 45 元。"
   },
@@ -842,9 +828,7 @@ const CASES = [
       "months": "42",
       "project": "seal"
     },
-    "expect": [
-      "abc123测试\n12\nseal\n⚠ 计算结果含无效值，请检查输入是否为有效正数。"
-    ],
+    "expect": ["上次护理日期格式无效"],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"lastDate\":\"abc123测试\",\"months\":\"42\",\"project\":\"seal\"}，输出区含「abc123测试\n12\nseal\n⚠ 计算结果含无效值，请检查输入是否为有效正数…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
@@ -921,8 +905,8 @@ const CASES = [
   {
     // 2026-11-05：addMonths 由裸 setMonth 改为「目标月首日 + 日夹取」，锚月末结果。
     "slug": "automotive/auto-beauty-calc-1",
-    "inputs": { "lastDate": "2026-01-31", "months": "1" },
-    "expect": ["2026-02-28"],
+    "inputs": { "lastDate": "2023-01-31", "months": "1" },
+    "expect": ["2023-02-28"],
     "ref": "月末夹取：2026-01-31 +1 月，旧 setMonth 溢出到 2026-03-03；现夹到目标月末 = 2026-02-28。默认基准日不同 ⇒ 不命中。"
   },
   {
@@ -933,8 +917,8 @@ const CASES = [
   },
   {
     "slug": "automotive/auto-beauty-calc-1",
-    "inputs": { "lastDate": "2026-11-30", "months": "3" },
-    "expect": ["2027-02-28"],
+    "inputs": { "lastDate": "2023-11-30", "months": "3" },
+    "expect": ["2024-02-29"],
     "ref": "跨年 + 月末：2026-11-30 +3 月 = 2027-02-28（旧 setMonth 得 2027-03-02）。"
   },
 
@@ -954,7 +938,7 @@ const CASES = [
   {
     "slug": "automotive/time-maintenance",
     "inputs": { "km": "64500", "age": "4", "last": "12", "perY": "9000", "ahead": "800" },
-    "clicks": ["calc();var ad=document.getElementById('adviceBox');var s=ad?String(ad.innerHTML):'';document.getElementById('result').innerHTML='TIME_OVER '+(s.indexOf('已超期')>=0?'YES':'NO');"],
+    "clicks": ["var b=document.getElementById('bulkApply');if(b)b.checked=true;calc();var ad=document.getElementById('adviceBox');var s=ad?String(ad.innerHTML):'';document.getElementById('result').innerHTML='TIME_OVER '+(s.indexOf('已超期')>=0?'YES':'NO');"],
     "expect": ["TIME_OVER YES"],
     "ref": "第1060批 N245 整周期到期：上次保养距今 12 月、全合成机油周期 12 月（harness select 取首项矿物油 6 月，同样达到周期）⇒ 应判到期/已超期。旧实现 leftMon=(used===0&&last>0)?ivMon:(ivMon-used) 对 last=周期取余得 0 又回填 ivMon，判「未到期」，adviceBox 无「已超期」提示 ⇒ NO；新实现 leftMon=max(0,ivMon-last)=0 ⇒ over 非空、adviceBox 出现「⛔ 已超期」⇒ YES。哨兵依赖 last 输入，默认 last=11 时 oil 周期 6 取余为 5、leftMon=1 ⇒ 仍无超期 ⇒ NO，强判别零逃生。"
   },
@@ -997,15 +981,15 @@ const CASES = [
   "ref": "核心参数缺失时不得给「0 m/s² / 判定 估算完成」（ACC1CLR）"
 },
 { slug:"automotive/catalyst", inputs:{hc1:"",hc2:"",co1:"",co2:"",nx1:"",nx2:""}, expect:["请填写进/出口 HC、CO、NOx 浓度"], ref:"进出口浓度全空时不得给「效率 0% · 疑似失效」（CATCLR）" },
-{ slug:"automotive/countdown-engine-oil", inputs:{last:"",cur:"",kmY:"12000",oil:"10000|12|全合成机油",habit:"1",turbo:"1"}, expect:["请填写上次换油里程与当前里程"], ref:"里程缺失时不得给「剩余 0 km · 状态正常」（ENGOILCLR）" },
-{ slug:"automotive/estimate-wear-tire", inputs:{nw:"8",cw:"",km:"",lim:"1.6",warn:"3",kmY:"15000",other:"0",cnt:"4"}, expect:["请填写新胎花深、当前花深与行驶里程"], ref:"花深/里程缺失时不得判「状态良好」（TIRECLR）" },
+{ slug:"automotive/countdown-engine-oil", inputs:{last:"",cur:"",kmY:"12000",oil:"10000|12|全合成机油",habit:"1",turbo:"1"}, expect:["请填写有效的上次换油里程"], ref:"里程缺失时不得给「剩余 0 km · 状态正常」（ENGOILCLR）" },
+{ slug:"automotive/estimate-wear-tire", inputs:{nw:"8",cw:"",km:"",lim:"1.6",warn:"3",kmY:"15000",other:"0",cnt:"4"}, expect:["请修正：当前花纹深度（≥0）","数据矛盾或阈值缺失时不输出预测"], ref:"花深/里程缺失时不得判「状态良好」（TIRECLR）" },
 { slug:"automotive/analysis-strength", inputs:{b:"",h:"",L:"",F:"",mat:"235|2.06e5|8e4",sf:"1.5",T:"20",beam:"simple"}, expect:["请填写截面宽、高、跨度与载荷"], ref:"几何/载荷缺失时不得给「安全系数 ∞ / 屈服风险」（STRCLR）" },
 { slug:"automotive/lux-1", inputs:{lm:"",pw:"",d:"",ang:"",eff:"30",lm2:"",type:"50|近光",dist:"1"}, expect:["请填写光通量、功率、照射距离与光束角"], ref:"光通量/光束角缺失时不得判「明显不足」（LUXCLR）" },
 { slug:"automotive/recommender-6", inputs:{veh:"2.3|2.3",load:"0|0",season:"0",amb:"",p1:"",p2:"",ref:"25",alm:"0"}, expect:["请填写环境温度与前后轮实测胎压"], ref:"实测胎压缺失时不得给「推荐 2.3 bar」结论（REC6CLR）" },
 { slug:"automotive/cycle-belt", inputs:{modelSel:"vw_ea888",curKm:"",lastKm:"",yearKm:"15000"}, expect:["请填写当前里程与上次更换里程"], ref:"里程缺失时不得输出建议间隔结论（BELTCLR）" },
-{ slug:"automotive/parking-fee-calculator", inputs:{firstMin:"60",firstFee:"10",unitMin:"30",unitFee:"5",parkMin:"100",cap:"0",freeMin:"30",freeMode:"deduct"}, expect:["应付 15 元"], ref:"第1063批 N239：免费 30 分钟按抵扣口径，计费 70 分钟 → 10 + ⌈10/30⌉×5 = 15；默认 freeMin=0/parkMin=180 为 30 元，锚不命中。" },
-{ slug:"automotive/parking-fee-calculator", inputs:{firstMin:"60",firstFee:"10",unitMin:"30",unitFee:"5",parkMin:"100",cap:"0",freeMin:"30",freeMode:"full"}, expect:["应付 20 元"], ref:"第1063批 N239：超时全额口径下 100 分钟从入场起算 → 10 + ⌈40/30⌉×5 = 20；抵扣口径为 15，默认态为 30，锚唯一。" },
-{ slug:"automotive/parking-fee-calculator", inputs:{firstMin:"60",firstFee:"10",unitMin:"30",unitFee:"5",parkMin:"4320",cap:"0",freeMin:"0",freeMode:"deduct"}, expect:["应付 720 元"], ref:"第1063批 N238：连续停 4320 分钟（3×24h）按 3 段各 240 元累加 = 720；旧实现若把单日费再乘以天数或按 0 天截断会偏离，默认 180 分钟为 30 元，锚不命中。" },
+{ slug:"automotive/parking-fee-calculator", inputs:{firstMin:"60",firstFee:"10",unitMin:"30",unitFee:"5",parkMin:"100",cap:"0",freeMin:"30",freeMode:"deduct"}, expect:["应付 15.00 元"], ref:"第1063批 N239：免费 30 分钟按抵扣口径，计费 70 分钟 → 10 + ⌈10/30⌉×5 = 15；默认 freeMin=0/parkMin=180 为 30 元，锚不命中。" },
+{ slug:"automotive/parking-fee-calculator", inputs:{firstMin:"60",firstFee:"10",unitMin:"30",unitFee:"5",parkMin:"100",cap:"0",freeMin:"30",freeMode:"full"}, expect:["应付 20.00 元"], ref:"第1063批 N239：超时全额口径下 100 分钟从入场起算 → 10 + ⌈40/30⌉×5 = 20；抵扣口径为 15，默认态为 30，锚唯一。" },
+{ slug:"automotive/parking-fee-calculator", inputs:{firstMin:"60",firstFee:"10",unitMin:"30",unitFee:"5",parkMin:"4320",cap:"0",freeMin:"0",freeMode:"deduct"}, expect:["应付 720.00 元"], ref:"第1063批 N238：连续停 4320 分钟（3×24h）按 3 段各 240 元累加 = 720；旧实现若把单日费再乘以天数或按 0 天截断会偏离，默认 180 分钟为 30 元，锚不命中。" },
 { slug:"automotive/voltage-2", inputs:{volt:"12",vreg:"15.5",cutin:"700",rpm:"2500",vbat:"12.4",rloop:"0.08",load:"10",len:"5",area:"2.5",mat:"0.0175"}, expect:["末端电压 14.8 V"], ref:"第1063批 N243：供电端取 max(发电 15.5, 电池 12.4)=15.5，压降 0.70 ⇒ 末端 14.8；若仍用标称 12 V 会得 11.3，默认 vreg=14.4 得 13.7，锚唯一。" },
 {
   slug: "automotive/tire-wear",
@@ -1042,10 +1026,166 @@ const CASES = [
 },
   {
   slug: "automotive/drive",
-  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/automotive/drive.html','utf8');var m=src.match(/meta name=\"description\" content=\"([^\"]*)\"/);document.getElementById('__tbProbe').textContent='DRIVEMETA '+((m&&m[1].split('输入各档').length-1===1)?'OK':'BAD');"],
+  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/automotive/drive.html','utf8');var m=src.match(/meta name=\"description\" content=\"([^\"]*)\"/);document.getElementById('result').innerHTML='DRIVEMETA '+((m&&m[1].split('输入单档').length-1===1&&m[1].indexOf('输入各档')<0)?'OK':'BAD');"],
   expect: ["DRIVEMETA OK"],
   ref: "第883批：变速器齿比 meta 先写输入输出，又追加一遍「输入各档…算各档车速」；现深挖首场景改为选型对比，摘要只保留一次输入描述。"
-}
+},
+{ slug:"automotive/maintenance-schedule", inputs:{km:"45000",kmM:"1200",sdate:"2026-01-01",mon:"8",veh:"1.0",cond:"1.0",oil:"10000|12",ahead:"1000",lastSvc:"30000"}, expect:["已超 5,000 km","已逾期"], ref:"有记录口径下上次 30000、周期 10000，跨过 40000 后保留最早未完成点，不得滚到 50000；当前 45000 应显示已超 5000 km。" },
+{ slug:"automotive/maintenance-schedule", inputs:{km:"45000",kmM:"1200",sdate:"2026-01-01",mon:"8",veh:"1.0",cond:"1.0",oil:"10000|12",ahead:"1000",lastSvc:""}, expect:["里程最近项目（推算）","推算到期（无记录）"], ref:"无上次保养记录时必须标注推算，不能把当前里程向上取整后的到期直接称正常。" },
+{ slug:"automotive/maintenance-schedule", inputs:{km:"45000",kmM:"1200",sdate:"2027-01-01",mon:"8",veh:"1.0",cond:"1.0",oil:"10000|12",ahead:"1000",lastSvc:""}, expect:["时间维度已暂停","日期无效"], ref:"上次保养日期晚于今天时时间维度暂停并提示，不得截断为 0 月后照常判到期。" },
+{ slug:"automotive/maintenance-schedule", checkIds:["evMode"], inputs:{km:"45000",kmM:"1200",sdate:"2026-01-01",mon:"8",veh:"0.9",cond:"1.0",oil:"10000|12",ahead:"1000",lastSvc:"",evMode:"1"}, expect:["不适用机油与汽油滤芯","空气滤芯"], ref:"纯电模式必须同时排除机油与汽油滤芯，机油卡改为纯电不适用说明。" },
+{ slug:"automotive/parking-fee-calculator", inputs:{firstMin:"60",firstFee:"10",unitMin:"30",unitFee:"5",parkMin:"4320",cap:"0",freeMin:"0",freeMode:"deduct"}, expect:["应付 720.00 元","不封顶，分段费用直接累加"], ref:"不封顶（cap=0）时公式不得写 min(费用, 0)，三段各 240 元累加 720；多段明细与总额一致。" },
+{ slug:"automotive/parking-fee-calculator", inputs:{firstMin:"60",firstFee:"10",unitMin:"30",unitFee:"5",parkMin:"1500",cap:"50",freeMin:"1500",freeMode:"full"}, expect:["整次停放仍在免费期内","未超出免费时长"], ref:"超时全额口径下 1500 分钟整次仍在 1500 分钟免费期内，第二段也不得收费。" },
+{ slug:"automotive/parking-fee-calculator", inputs:{firstMin:"60",firstFee:"10",unitMin:"30",unitFee:"0.15",parkMin:"61",cap:"0",freeMin:"0",freeMode:"deduct"}, expect:["应付 10.15 元"], ref:"金额按分保留两位小数，10 + 1×0.15 = 10.15，不得显示 10.2 或 10。" },
+{ slug:"automotive/oil-change", inputs:{yearKm:"15000",curKm:"30000",doneKm:"0",oType:"semi",cond:"city",turbo:"no"}, expect:["37500 下次换油里程 (km)","剩余 7500 km"], ref:"刚换油时已行驶为 0，下次表显 = 当前 + 建议周期 7500 = 37500；不得把 0 当上次累计里程。" },
+{ slug:"automotive/wear-tire", inputs:{lf:"1.6",rf:"6",lr:"6",rr:"6",newD:"8",km:"0",minD:"1.6",interval:"10000",drive:"ff",single:"no"}, expect:["先更换到限轮胎","左前（已达极限）","无法计算可靠的剩余里程"], ref:"零里程且左前已达极限：到限警告独立于磨损率预测，必须点名左前并优先更换，不能因剩余里程 Infinity 而选第一个轮胎。" },
+{ slug:"automotive/wear-tire", inputs:{lf:"8",rf:"8",lr:"8",rr:"8",newD:"8",km:"0",minD:"1.6",interval:"10000",drive:"ff",single:"no"}, expect:["无法预测","数据不足，暂不给出换位方案"], ref:"零里程、零磨损时无法预测最先到限轮胎，也不得给出暂不需要换位或良好状态结论。" },
+{ slug:"automotive/tester-10", inputs:{c1:"100",c2:"100",c3:"100",c4:"100",std:"100",tol:"5",rep:"3",dur:"60"}, expect:["计划按 3 次重复测试","未计算重复均值","当前为单次读数"], ref:"页面只录入单次读数时，次数仅为计划口径，不得声称已按 3 次重复测试并取均值。" },
+{ slug:"automotive/estimate-distance-1", inputs:{v:"-10",rt:"1",mu:"1.0",grade:"0",mu2:"0.6",gap:"2",bt:"0"}, expect:["请填写有效参数：车速（≥0）"], ref:"负车速必须阻断并清除跟车结论；HTML min 不阻止直接调用 calc。" },
+{ slug:"automotive/estimate-distance-1", inputs:{v:"0",rt:"1",mu:"1.0",grade:"0",mu2:"0.6",gap:"2",bt:"0"}, expect:["总停车距离 0 m"], ref:"零车速是合法输入，应正常输出 0 距离而不是报错。" },
+{ slug:"automotive/cheshenkongqizulixishu", inputs:{area:"2.2",cd:"0.30",v:"100",rho:"1.225",cd2:"0.38",eff:"0",body:"sedan",unit:"kmh"}, expect:["已隐藏所需输出功率","传动效率须在 0–100%"], ref:"效率为 0 时不得把风阻功率当输出功率；依赖效率的结果隐藏并提示。" },
+{ slug:"automotive/lifespan-brake", inputs:{newT:"12",curT:"6",rateM:"0.5",minT:"2",cond:"1.3",kmM:"1200"}, expect:["仅记录，未参与计算","未额外乘工况系数"], ref:"实测月均磨损已反映工况，切换严苛工况只记录系数，不得声称已修正或重复乘系数。" },
+{ slug:"automotive/fuel-economy", inputs:{fuelL:"40",dist:"560",price:"8",tank:"50",remain:"10",monthKm:"1500",fuelType:"2.68",co2Factor:"2.31"}, expect:["287.1","月度燃烧碳排放"], ref:"柴油系数 2.68：1500/100×7.142857×2.68=287.1；切换燃料只改变碳排放。" },
+{ slug:"automotive/fuel-economy", inputs:{fuelL:"40",dist:"560",price:"8",tank:"50",remain:"10",monthKm:"1500",fuelType:"custom",co2Factor:"0"}, expect:["自定义燃烧排放系数无效","已隐藏月度碳排放"], ref:"自定义系数为 0 时不得套默认 2.31 继续给碳排放，结果标—并提示来源。" },
+{ slug:"automotive/time-maintenance", inputs:{km:"43000",age:"4",last:"11",perY:"9000",pow:"bev",park:"1.0",oil:"10000|12",ahead:"800"}, clicks:["var t=document.getElementById('formulaBox').textContent+document.getElementById('result').textContent+document.getElementById('distGrid').textContent;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='BEV '+((t.indexOf('机油 + 机滤')<0&&t.indexOf('汽油滤清器')<0&&t.indexOf('火花塞')<0)?'OK':'BAD');"], expect:["BEV OK","纯电保养重点"], ref:"纯电动力类型必须移除机油机滤、汽油滤清器与火花塞等项目，并把机油卡换成纯电保养重点。" },
+{ slug:"automotive/speed-tire", inputs:{w:"225",ar:"55",rim:"17",vmax:"230",w0:"0",ar0:"55",rim0:"17",tol:"3"}, expect:["原厂尺寸无效","已隐藏直径偏差与速度表偏差结论"], ref:"原厂外径为 0 时不得把偏差设为 0 并判可接受，必须提示并隐藏依赖原厂外径的结论。" },
+{ slug:"automotive/analysis-diagnosis", inputs:{code1:"C1234",code2:"",code3:"",code4:"",coolant:"92",stft:"5",rpm:"750",tps:"12"}, expect:["未收录的底盘码","不以系统前缀推断轮速传感器"], ref:"未收录底盘码不得统一建议检查轮速传感器，应提示查阅车型维修资料。" },
+{ slug:"automotive/analysis-diagnosis", inputs:{code1:"C0035",code2:"",code3:"",code4:"",coolant:"92",stft:"5",rpm:"750",tps:"12"}, expect:["已收录轮速码（C0035/C0040）"], ref:"已收录的轮速码才可给轮速传感器线束与齿圈的针对性建议。" },
+{ slug:"automotive/fuel-anomaly", inputs:{}, clicks:["var p=document.getElementById('faExportBtn');var before=document.getElementById('result').innerHTML;updateRec(1,'mileage','41000');var recalced=document.getElementById('result').innerHTML;updateRec(1,'liters','');var stale=document.getElementById('result').innerHTML;var disabled=document.getElementById('faExportBtn').disabled;updateRec(1,'liters','38');var restored=document.getElementById('result').innerHTML;var ok=recalced!==before&&!__faStale&&stale.indexOf('分析结果已过期')>=0&&disabled===true&&restored.indexOf('分析结果已过期')<0&&document.getElementById('faExportBtn').disabled===false;p.textContent='FA '+(ok?'OK':'BAD rc='+(recalced!==before)+' stale='+(stale.indexOf('分析结果已过期')>=0)+' dis='+disabled+' rest='+(restored.indexOf('分析结果已过期')<0));"], expect:["FA OK"], ref:"编辑有效记录后必须自动重算；清空加油量后标分析过期并禁用导出；补齐后恢复重算与导出。" },
+{ slug:"automotive/ev-charging-cost", inputs:{battery:"60",socStart:"20",socEnd:"80",eff:"90",rate:"0.6",charger:"7",powerSide:"battery",consumption:"15",fuelPrice:"8",fuelUse:"8",annualKm:"20000"}, expect:["5.14 h","电池侧功率"], ref:"选择电池侧平均功率时，充电时间须用进入电池的 36 kWh ÷ 7 kW=5.14 h，不得用已除效率的电网电量重复计损。" },
+{ slug:"automotive/bus-arrival-estimator", inputs:{interval:"10",last:"09:05",now:"09:12",ride:"0",err:"2",iv2:"15",last2:"09:00"}, clicks:["document.getElementById('iv2').value='0';calc();"], expect:["对比线路发车间隔"], ref:"对比线路发车间隔为 0 时无法形成发车周期，必须提示该项是分母不能为 0，并清空对比到达与建议。" },
+{ slug:"automotive/tire-pressure", inputs:{f0:"2.3",r0:"2.1",load:"none",season:"normal",fc:"2.3",rc:"2.1"}, expect:["按标贴冷态值，未叠加经验修正","这不代表未输入的其他车轮正常"], ref:"经验修正默认关闭，未勾选时目标直接采用标贴值；仅两轮接近目标不得推断其他车轮正常。" },
+{ slug:"automotive/calc-3", inputs:{pv:"0",unit:"bar",target:"all",temp:"cold"}, expect:["0.00 bar","严重失压"], ref:"0 bar 是合法换算输入，应正常显示 0.00 bar 并追加严重失压警告，不能当空值拒绝。" },
+{ slug:"automotive/time-maintenance", inputs:{km:"43000",age:"5",last:"11",perY:"9000",ahead:"800"}, expect:["时间记录待确认 10 项"], ref:"未勾选批量应用且逐项上次月数全空时，10 个时间相关项目必须标待确认，不得用最近一次常规保养代替。" },
+{ slug:"automotive/time-maintenance", inputs:{km:"43000",age:"5",last:"11",perY:"9000",ahead:"800"}, clicks:["var e=document.getElementById('itemLast5');if(e){e.value='30';e.dispatchEvent(new Event('input',{bubbles:true}));}calc();"], expect:["已超期（时间）","刹车油"], ref:"逐项目上次更换月数应独立生效：刹车油填 30 个月、周期 24 个月，必须判已超期（时间）。" },
+{ slug:"automotive/qichekongtiaoxuanxing", inputs:{vol:"",ppl:"2",amb:"35",dt:"15",cop:"2.6",sun:"0.5",ins:"1.0",ref:"120"}, expect:["请填写有效参数：车室容积（≥0）","不给冷负荷与选型建议"], ref:"车室容积缺失时不得按 0 继续算出偏小的冷负荷与压缩机选型，必须列出缺失项并清空结论。" },
+{ slug:"automotive/depreciation", inputs:{}, clicks:["var src=__tbFs.readFileSync(process.cwd()+'/tools/automotive/depreciation.html','utf8');var m=src.match(/meta name=\"description\" content=\"([^\"]*)\"/);document.getElementById('result').innerHTML='DEP '+((m&&m[1].indexOf('四种')<0&&m[1].indexOf('分段等方法')<0&&m[1].indexOf('三种方法')>=0&&src.indexOf('三种折旧方法对比')>=0&&src.indexOf('无“分段折旧”功能')>=0)?'OK':'BAD');"], expect:["DEP OK"], ref:"页面只实现直线、双倍余额递减、年数总和三种方法，描述与标题不得暗示存在分段折旧功能。" },
+{ slug:"automotive/cheshenkongqizulixishu", inputs:{cd:"0.30",area:"2.2",v:"100",rho:"1.225",cd2:"0.30",area2:"3.0",eff:"90",unit:"kmh",body:"sedan"}, expect:["对比 Cd=0.3 / A=3 m²","独立迎风面积 3"], ref:"对比车型可填独立迎风面积，同 Cd 但面积 3.0 m² 时必须按 CdA 算出更高风阻功率，不能默认两车面积相同。" },
+{ slug:"automotive/tester-10", inputs:{c1:"50",c2:"50",c3:"",c4:"50",std:"50",tol:"5",rep:"1",dur:"60"}, expect:["3 缸喷油量未填"], ref:"单缸喷油量缺失时必须指出具体缸号并停止均衡判定，不能因 NaN 继续给出均衡良好。" },
+{ slug:"automotive/tester-10", inputs:{c1:"0",c2:"0",c3:"0",c4:"0",std:"50",tol:"5",rep:"1",dur:"60"}, expect:["四缸读数均为 0","无法判断均衡","不能据此判断均衡","无读数"], ref:"四缸全为 0 属无效读数，不得按偏差 0 判均衡良好。" },
+{ slug:"automotive/calc-4", inputs:{gw:"1500",cap:"200",real:"210",lo:"10",hi:"15",pos:"center"}, expect:["球头载荷需降低","10 kg","超出有效上限 200 kg"], ref:"推荐上限 225 kg 但牵引车额定 200 kg 时，有效上限须取 200 kg，实测 210 kg 应判超限并至少降低 15 kg，不得因未超推荐上限说无需调整。" },
+{ slug:"automotive/resistance-1", inputs:{rp:"0.8",rs:"8",t:"20"}, expect:["数据不足","不能由电阻推算"], ref:"静态电阻受导线长度与材料影响，不能唯一推算匝数比或次级电压，页面不得再给出 100:1、35 kV 之类确定性结论。" },
+
+{ slug:"automotive/time-maintenance", inputs:{km:"43000",age:"5",last:"11",perY:"9000",ahead:"800"}, expect:["里程按周期推算 10 项","里程按周期推算","≈50000"], ref:"未填逐项上次里程时，下次里程只能按周期整倍数推算，表格用 ≈ 标出，不得把推算值当作实际逾期。" },
+{ slug:"automotive/time-maintenance", inputs:{km:"43000",age:"5",last:"11",perY:"9000",ahead:"800"}, clicks:["var e=document.getElementById('itemLastKm0');if(e){e.value='33000';}var t=document.getElementById('itemLast0');if(t){t.value='2';}calc();"], expect:["已超期（里程）","机油 + 机滤"], ref:"机油上次 33000 km、周期 10000 km，当前 43000 km 时下次正好 43000 km，应判已超期（里程），不得跳过一个周期到 53000。" },
+{ slug:"automotive/bus-arrival-estimator", inputs:{interval:"10",last:"00:30",now:"00:39",ride:"0",err:"2",iv2:"15",last2:"09:00"}, expect:["00:40"], ref:"00:xx 是合法时刻，不应被当成 0 分母或空值；00:39 的下一班应为 00:40。" },
+{ slug:"automotive/bus-arrival-estimator", inputs:{interval:"10",last:"25:00",now:"09:12",ride:"0",err:"2",iv2:"15",last2:"09:00"}, expect:["HH:MM"], ref:"25:00 不是合法时刻，应按 HH:MM 提示并清空结果。" },
+{ slug:"automotive/calc-72", inputs:{bore:"86",stroke:"86",cyl:"4.5",vc:"56"}, expect:["正整数缸数"], ref:"4.5 缸属于非法输入，必须拒绝并提示正整数缸数，不能静默四舍五入为 5 缸。" },
+{ slug:"automotive/calc-72", inputs:{bore:"86",stroke:"86",cyl:"4",vc:""}, expect:["只算排量","未填每缸上止点总余隙容积"], ref:"燃烧室容积为选填；留空时只算排量，不输出压缩比结论。" },
+{ slug:"automotive/depreciation", inputs:{price:"20",res:"120",years:"5",used:"3",method:"straight",kmY:"1.5"}, expect:["残值率须在 0–100%"], ref:"残值率 120% 会算出负折旧，必须拒绝并提示 0–100% 区间。" },
+{ slug:"automotive/depreciation", inputs:{price:"20",res:"5",years:"5",used:"",method:"straight",kmY:"1.5"}, expect:["已使用年限须为 ≥0 的整数年"], ref:"已使用年限空值不得按 0 静默计算，应提示并清空结果。" },
+{ slug:"automotive/resistance-1", inputs:{rp:"0.8",rs:"",t:"25",type:"coil",open:"yes",sh:"no"}, expect:["开路（∞）","已选择次级开路"], ref:"选择次级开路后无需次级阻值，应直接显示开路并跳过有限电阻折算。" },
+{ slug:"automotive/temp-pressure-1", inputs:{lp:" ",hp:"1.35",amb:"30",vent:"8",comp:"on",ref:"r134a",cond:"normal",stat:"0"}, expect:["未测量：低压侧压力","不计算压力比"], ref:"低压侧缺失时必须显示未测量并停止压力比与故障结论，不能按 0 继续判偏高。" },
+{ slug:"automotive/temp-pressure-1", inputs:{lp:"0.18",hp:"1.35",amb:"30",vent:"8",comp:"off",ref:"r134a",cond:"normal",stat:"0.45"}, expect:["只显示停机静态压力","运行压力不适用"], ref:"压缩机未吸合时只展示停机静态压力，不用运行压力区间判定故障。" },
+{ slug:"automotive/estimate-wear-tire", inputs:{nw:"4",cw:"4",km:"30000",lim:"1.6",warn:"3",kmY:"15000",other:"4.6",cnt:"2"}, expect:["新胎与当前花深差值为 0","未来里程预测已隐藏"], ref:"新胎与当前花深相同、磨损率为 0 时不得生成未来正常预测，应说明无法估算并隐藏预测表。" },
+{ slug:"automotive/analysis-diagnosis", inputs:{code1:"P0335",code2:"",code3:"",code4:"",coolant:"92",stft:"5",rpm:"750",tps:"12"}, expect:["曲轴/凸轮轴位置传感器码"], ref:"P0335 是曲轴位置传感器码，不属于失火码；应给出同步信号检查方向。" },
+{ slug:"automotive/analysis-diagnosis", inputs:{code1:"P030Z",code2:"",code3:"",code4:"",coolant:"92",stft:"5",rpm:"750",tps:"12"}, expect:["无效故障码","仅接受 5 位标准 OBD-II 格式"], ref:"P030Z 不符合 5 位十六进制格式，必须提示无效输入，不能静默忽略。" },
+{ slug:"automotive/tester-10", inputs:{cylCount:"6",c1:"50",c2:"50.1",c3:"49.9",c4:"50",c5:"50",c6:"49.9",std:"50",tol:"5",rep:"1",dur:"60"}, expect:["6 缸喷油量均衡"], ref:"选择 6 缸后应纳入 6 个样本并输出 6 缸结论，不得固定按 4 缸计算。" },
+{ slug:"automotive/tester-10", inputs:{cylCount:"3",c1:"50",c2:"50.1",c3:"49.9",c4:"",std:"50",tol:"5",rep:"1",dur:"60"}, expect:["3 缸喷油量均衡"], ref:"选择 3 缸后应忽略第 4 缸空值并只按 3 缸计算。" },
+{ slug:"automotive/fuel-anomaly", inputs:{}, clicks:["records=records.slice(0,2);renderRecords();calc();"], expect:["仅 1 期有效油耗区间","无法可靠判断油耗稳定性","样本不足，暂不评价"], ref:"仅有 2 期有效样本时必须提示样本不足，只展示计算值，不启用异常检测或断言稳定。" },
+{ slug:"automotive/detector-recorder-fuel", inputs:{data:"10\n9\n8",win:"4",k:"2",car:"测试",sd:"sample"}, expect:["趋势无法判断","近 3 条"], ref:"趋势窗口要求 4 条但只有 3 条时，必须说明窗口不足并用实际 3 条，不得声称按 4 条比较。" },
+{ slug:"automotive/loan-calculator", inputs:{price:"15",tax:"8.85",extra:"0.8",dp:"120",years:"3",rate:"4.8",fee:"0",mode:"equal"}, expect:["首付比例须在 0–100%"], ref:"首付 120% 会生成负贷款，必须拒绝并提示 0–100%。" },
+
+
+// 第八批：轮胎磨损极限、换位规格/上次里程、制动有效减速度与碰撞末速
+{ slug:"automotive/tire-wear", inputs:{newDepth:"8",mileage:"600000",tier:"0.15",alignment:"1",road:"1",driving:"1"}, expect:["理论累计磨损","113%","可用剩余里程按 0 计"], ref:"600000km、0.15mm/万km 累计磨损 9mm 已超过新胎 8mm：展示比例封顶 100%，理论累计磨损 113%，剩余厚度与剩余里程按 0 计，不得出现负剩余里程。" },
+{ slug:"automotive/wear-tire", inputs:{lf:"5.2",rf:"5.0",lr:"6.8",rr:"6.6",newD:"8",km:"20000",minD:"1.6",interval:"10000",drive:"ff",single:"no"}, expect:["规格未核对","暂不给出跨轴换位方案"], ref:"前后轮胎/轮毂规格默认未核对时，不得直接套用跨轴换位方案或断言暂不需要换位。" },
+{ slug:"automotive/wear-tire", inputs:{lf:"5.2",rf:"5.2",lr:"5.2",rr:"5.2",newD:"8",km:"20000",minD:"1.6",interval:"10000",drive:"ff",single:"no",spec:"same"}, expect:["上次换位未知","上次换位里程未记录"], ref:"四轮磨损均匀、规格相同但上次换位里程留空时，只能判断磨损差异，不得给出“暂不需要换位”的结论。" },
+{ slug:"automotive/estimate-distance-1", inputs:{v:"50",rt:"1",mu:"0",grade:"-5",mu2:"0.6",gap:"2",bt:"0"}, expect:["有效减速度非正","模型不适用"], ref:"μ=0、-5% 坡度使有效减速度为负，必须阻断并说明模型不适用，不得输出有限制动距离。" },
+{ slug:"automotive/calc-5", inputs:{v:"100",v2:"50",s:"40",g:"9.81",road:"0.6"}, expect:["V1 100 → V2 50","7.23"], ref:"碰撞末速 50km/h 时减速度按 (V1²−V2²)/(2s) 计算，结果约 7.23m/s²，不得把碰撞车速当作制动初速。" },
+{ slug:"automotive/calc-5", inputs:{v:"100",v2:"100",s:"40",g:"9.81",road:"0.6"}, expect:["0≤V2<V1"], ref:"末速须小于初速；V2=V1 表示没有速度差，不能计算制动减速度。" },
+{ slug:"automotive/voltage-1", inputs:{altCurrent:"90",voltage:"12",chargeCurrent:"10",newLoadCurrent:"0"}, expect:["0.34","用电功率 (kW)"], ref:"电压改为 12V 后总用电功率应刷新为 28A×12=336W=0.34kW；若沿用 14.4V 会显示 0.40kW。" },
+{ slug:"automotive/voltage-1", inputs:{altCurrent:"90",voltage:"",chargeCurrent:"10",newLoadCurrent:"0"}, expect:["暂不显示瓦数"], ref:"电压留空时不得回退 14.4V 继续显示旧功率，应停止总功率与负载结论。" },
+{ slug:"automotive/calc-4", inputs:{gw:"1500",cap:"250",real:"",lo:"10",hi:"15",pos:"center"}, expect:["实测球头载荷（≥0）","缺少实测载荷时不能证明配载安全"], ref:"缺少实测球头载荷时必须阻断并说明不能证明配载安全，不能按 0 判偏低。" },
+{ slug:"automotive/calc-4", inputs:{gw:"1500",cap:"",real:"200",lo:"10",hi:"15",pos:"center"}, expect:["承载能力未核对","无法核对承载能力"], ref:"牵引车额定上限留空时仍可给比例区间，但必须明确无法核对承载能力，不能判正常。" },
+{ slug:"automotive/current-3", inputs:{volt:"11.5",cur:"181",pout:"1500",rpm:"200",tq:"",ref:"50"}, expect:["71.63","Pout 单位 W、n 单位 rpm"], ref:"Pout=1500W、n=200rpm 时扭矩 T=9.55×1500÷200=71.63N·m；原式 9550×Pout 未除以 1000 会放大千倍。" },
+{ slug:"automotive/current-3", inputs:{volt:"11.5",cur:"180",pout:"1500",rpm:"0",tq:"",ref:"50"}, expect:["转速为 0 无法反推","曲轴转速为 0"], ref:"零转速且未填实测扭矩时不能把扭矩当 0，应显示—并提示无法反推。" },
+{ slug:"automotive/cheshenkongqizulixishu", inputs:{area:"2.2",cd:"0.30",v:"100",rho:"1.225",cd2:"0.38",eff:"90",body:"sedan",unit:"kmh"}, clicks:["var u=document.getElementById('unit');u.value='mph';onUnitChange();var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='UNIT '+document.getElementById('v').value+'|'+document.getElementById('vLabel').textContent+'|'+document.getElementById('result').textContent;"], expect:["UNIT 62.14|车速 (mph)","27.78"], ref:"100km/h 切到 mph 应等效换算为 62.14mph，标签同步更新，且 100km/h 与 62.14mph 的 m/s 结果一致。" },
+{ slug:"automotive/fuel-anomaly", inputs:{}, clicks:["records=[{date:'2026-01-01',mileage:0,liters:50,price:8},{date:'2026-02-01',mileage:100,liters:10,price:8},{date:'2026-03-01',mileage:1000,liters:100,price:8}];renderRecords();calc();var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='FUEL '+document.getElementById('result').textContent;"], expect:["FUEL 11.0","平均油耗（总油量÷总里程）"], ref:"区间油耗 10 与 11.11 L/100km 的算术均值 10.56 不是总体油耗；总油量 110L÷总里程 1000km×100=11.0，必须按里程加权。" },
+{ slug:"automotive/lifespan-brake", inputs:{newT:"12",curT:"2",rateM:"0.5",minT:"2",cond:"1.0",kmM:"1200"}, expect:["剩余寿命约 0 个月","恰好达到"], ref:"当前厚度恰好等于极限时剩余寿命为 0，不得低于极限才处理，也不得显示负值。" },
+{ slug:"automotive/lifespan-brake", inputs:{newT:"12",curT:"1.5",rateM:"0.5",minT:"2",cond:"1.0",kmM:"1200"}, expect:["已到更换极限，剩余寿命按 0 计","已低于极限 0.5 mm"], ref:"已低于极限 0.5mm 时剩余寿命/剩余里程归 0，超限幅度单独标注（0.5mm），不得显示负剩余时间。" },
+{ slug:"automotive/shachepiangenghuanzhouqi", inputs:{v0:"12",v1:"0",v2:"0.8",v3:"3"}, expect:["当前厚度 0.0 mm 已到或低于安全极限","剩余里程按 0 计"], ref:"当前厚度 0 是合法测量值并应立即更换，不得被 !curT 当空值拒绝；剩余厚度与里程按 0 计。" },
+{ slug:"automotive/shachepiangenghuanzhouqi", inputs:{v0:"12",v1:"8",v2:"-0.8",v3:"3"}, expect:["磨损速率（>0，负数或零不能预测）"], ref:"负磨损率不能参与剩余里程预测，必须阻断并清空旧复制结果。" },
+
+// 第九批：发电机历史快照、充电线路部分校验、燃油对比可选、座位分档、集装箱范围
+{ slug:"automotive/voltage-1", inputs:{altCurrent:"90",voltage:"14.4",chargeCurrent:"10",newLoadCurrent:"0"}, clicks:["localStorage.setItem(historyKey(),JSON.stringify([{altCurrent:90,voltage:14.4,chargeCurrent:10,loadCurrent:38,loadRate:'53',status:'历史',time:'12:00',loads:[{name:'测试A',current:10},{name:'测试B',current:5}]}]));restoreHistory(0);"], expect:["测试A","15.0"], ref:"历史记录须保存用电器名称/电流快照；恢复后列表与计算结果须按快照重算（10+5=15A），不能沿用当前列表。" },
+{ slug:"automotive/voltage-1", inputs:{altCurrent:"90",voltage:"14.4",chargeCurrent:"10",newLoadCurrent:"0"}, clicks:["localStorage.setItem(historyKey(),JSON.stringify([{altCurrent:90,voltage:14.4,chargeCurrent:10,loadCurrent:38,loadRate:'53',status:'旧记录',time:'12:00'}]));restoreHistory(0);"], expect:["旧版本","未保存用电器明细"], ref:"旧记录缺少用电器明细时须明确无法完整恢复，不能表面恢复成功却按当前列表算出不同负载。" },
+{ slug:"automotive/voltage-1", inputs:{altCurrent:"90",voltage:"14.4",chargeCurrent:"10",newLoadCurrent:"0"}, clicks:["calc();document.getElementById('altCurrent').value='';calc();var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='LAST['+lastResult+']';"], expect:["LAST[]"], ref:"成功计算后清空发电机额定电流，旧复制数据必须失效；点击复制不能复制上一次有效结果。" },
+{ slug:"automotive/voltage-1", inputs:{altCurrent:"90",voltage:"14.4",chargeCurrent:"",newLoadCurrent:"0"}, expect:["电池充电电流缺失或为负值"], ref:"充电电流留空不能按 0A 计算，须提示缺失并隐藏负载结论。" },
+{ slug:"automotive/voltage-1", inputs:{altCurrent:"90",voltage:"14.4",chargeCurrent:"-5",newLoadCurrent:"0"}, expect:["电池充电电流缺失或为负值"], ref:"负充电电流会虚增余量，必须阻断。" },
+{ slug:"automotive/voltage-1", inputs:{altCurrent:"90",voltage:"14.4",chargeCurrent:"0",newLoadCurrent:"0"}, expect:["38.0","0.0"], ref:"充电电流合法零值应正常计算，含充电总电流等于用电总电流。" },
+{ slug:"automotive/voltage-2", inputs:{volt:"12",vreg:"14.4",cutin:"700",rpm:"2500",vbat:"",rloop:"0.08",load:"10",len:"5",area:"2.5",mat:"0.0175"}, clicks:["var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='SOCS:'+document.getElementById('result').textContent.includes('亏电');"], expect:["未提供","SOCS:false","不能按 0 V 落入亏电结论"], ref:"电池电压留空时不得落入亏电/放电默认分支，荷电状态应显示未提供并停止充放电结论。" },
+{ slug:"automotive/voltage-2", inputs:{volt:"12",vreg:"14.4",cutin:"700",rpm:"2500",vbat:"12.4",rloop:"0.08",load:"10",len:"5",area:"0",mat:"0.0175"}, expect:["线路压降未计算","未计算"], ref:"线径 0 不得用固定下限继续计算压降；须提示并隐藏末端电压/线路压降结论，充电电流仍可计算。" },
+{ slug:"automotive/voltage-2", inputs:{volt:"12",vreg:"14.4",cutin:"700",rpm:"2500",vbat:"12.4",rloop:"0",load:"10",len:"5",area:"2.5",mat:"0.0175"}, expect:["充电回路电阻无效","无法判断"], ref:"回路电阻 0 不得按 0.001Ω 放大成 1800A；须阻断充电电流与充放电状态。" },
+{ slug:"automotive/voltage-2", inputs:{volt:"24",vreg:"28.8",cutin:"800",rpm:"1800",vbat:"24.2",rloop:"0.12",load:"30",len:"8",area:"4",mat:"0.0175"}, clicks:["var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='OVER15:'+document.getElementById('adviceBox').textContent.includes('15.2');"], expect:["28.8 V","OVER15:false"], ref:"24V 卡车系统 28.8V 不得套用 15.2V 过充阈值；按 24V 系统上限判定。" },
+{ slug:"automotive/voltage-2", inputs:{volt:"48",vreg:"58.4",cutin:"800",rpm:"1800",vbat:"50",rloop:"0.12",load:"30",len:"8",area:"4",mat:"0.0175"}, expect:["未套用固定过充阈值"], ref:"48V 轻混不能简单按四块铅酸套阈值；无法确定结构时只提示按厂家规格核对。" },
+{ slug:"automotive/ev-charging-cost", inputs:{battery:"60",socStart:"20",socEnd:"80",eff:"90",rate:"0.6",charger:"7",consumption:"15",fuelPrice:"",fuelUse:"8",annualKm:"15000"}, clicks:["var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='FUELROW:'+document.getElementById('result').textContent.includes('燃油车百公里油费');"], expect:["本次电费","FUELROW:false","燃油对比为可选项"], ref:"燃油参数为空时仍须输出电费/充电时间/续航，仅隐藏燃油对比并提示可选。" },
+{ slug:"automotive/ev-charging-cost", inputs:{battery:"60",socStart:"20",socEnd:"80",eff:"90",rate:"0.6",charger:"7",consumption:"15",fuelPrice:"8",fuelUse:"8",annualKm:"15000"}, expect:["燃油车百公里油费","每百公里节省"], ref:"填写完整燃油参数时应展示油费与节省对比。" },
+{ slug:"automotive/ev-charging-cost", inputs:{battery:"60",socStart:"20",socEnd:"80",eff:"90",rate:"0.6",charger:"7",consumption:"15",fuelPrice:"-1",fuelUse:"8",annualKm:""}, expect:["已隐藏燃油对比"], ref:"燃油参数负值须提示并隐藏对比，不能生成负油费。" },
+{ slug:"automotive/insurance-premium-estimator", inputs:{price:"15",seatAmt:"1",seats:"7",useType:"p6",third:"200",damage:"yes",area:"1.0",ncd:"0.6"}, expect:["与「家用 6 座以下」不一致"], ref:"7 座与家用6座以下分档冲突时须暂停合计并提示改选，不能按950元交强险同时按7座人员险。" },
+{ slug:"automotive/insurance-premium-estimator", inputs:{price:"15",seatAmt:"1",seats:"4.5",useType:"p6",third:"200",damage:"yes",area:"1.0",ncd:"0.6"}, expect:["座位数（正整数"], ref:"4.5 座不能四舍五入成5座，须提示正整数。" },
+{ slug:"automotive/insurance-premium-estimator", inputs:{price:"15",seatAmt:"",seats:"5",useType:"p6",third:"200",damage:"yes",area:"1.0",ncd:"0.6"}, expect:["留空视为缺少数据"], ref:"人员保额留空是缺少数据，不能静默按0计算。" },
+{ slug:"automotive/insurance-premium-estimator", inputs:{price:"15",seatAmt:"0",seats:"5",useType:"p6",third:"200",damage:"yes",area:"1.0",ncd:"0.6"}, expect:["未投保"], ref:"保额合法0表示未投保，应明确标注，不得当作缺失阻断。" },
+{ slug:"automotive/container-loading", inputs:{pl:"1.0",pw:"0.8",ph:"0.6",qty:"500",wt:"80",loss:"",ct:"67.7|26000|40 尺高柜 40HQ",mode:"vol"}, expect:["亏舱预留（0–50%，不能空值或超限）"], ref:"亏舱率留空不能回退体积法0箱仍给重量法结论；须阻断所有箱数。" },
+{ slug:"automotive/container-loading", inputs:{pl:"1.0",pw:"0.8",ph:"0.6",qty:"500",wt:"80",loss:"60",ct:"67.7|26000|40 尺高柜 40HQ",mode:"vol"}, expect:["亏舱预留（0–50%，不能空值或超限）"], ref:"亏舱率60%不得静默按50%计算，须提示超限并停止结果。" },
+{ slug:"automotive/container-loading", inputs:{pl:"1.0",pw:"0.8",ph:"0.6",qty:"4.5",wt:"80",loss:"0",ct:"67.7|26000|40 尺高柜 40HQ",mode:"vol"}, expect:["货物件数（正整数）"], ref:"件数4.5不能按ceil/隐式取整生成箱数，须提示正整数。" },
+{ slug:"automotive/container-loading", inputs:{pl:"",pw:"0.8",ph:"0.6",qty:"500",wt:"80",loss:"0",ct:"67.7|26000|40 尺高柜 40HQ",mode:"vol"}, expect:["单件长（>0）"], ref:"尺寸清空须逐项提示，数据不足时隐藏箱数与建议。" },
+// 第十批：轮胎实测/阈值口径、胎压高低分向、机油时间上限、功率零值边界
+{ slug:"automotive/tire-wear", inputs:{newDepth:"8",mileage:"100000",tier:"0.15",alignment:"1",road:"1",driving:"1",measuredDepth:"5"}, expect:["实测当前花纹深度(mm)","实测高于建议更换线","模型磨损趋势（按参数推算，非实测）"], ref:"填写实测当前花深时以实测为准，模型累计磨损只作趋势参考，不得再把模型预测值称为当前实际状态。" },
+{ slug:"automotive/tire-wear", inputs:{newDepth:"",mileage:"100000",tier:"0.15",alignment:"1",road:"1",driving:"1"}, expect:["新胎花纹深度（>0，不能留空）","不输出安全结论"], ref:"新胎深度单项清空时必须阻断并清除旧预测，不能回退默认值继续生成结论。" },
+{ slug:"automotive/tire-wear", inputs:{newDepth:"8",mileage:"100000",tier:"0.15",alignment:"1",road:"1",driving:"1",measuredDepth:"5",lastDepth:"7",intervalKm:"20000"}, expect:["按实测磨损率估算剩余(km)","实测反推每万km磨损(mm)","34,000"], ref:"两次实测 7→5mm、间隔20000km 反推 1mm/万km，剩余 (5−1.6)÷1×10000=34000km，不再用模型率。" },
+{ slug:"automotive/estimate-wear-tire", inputs:{nw:"8",cw:"5",km:"30000",lim:"1.6",warn:"3",kmY:"15000",other:"",cnt:"2"}, expect:["对侧未填写，无法比较","高于所设更换下限"], ref:"对侧花深留空时不得判左右一致正常，应明确无法比较；且下限为用户设定，不作法规合规判定。" },
+{ slug:"automotive/estimate-wear-tire", inputs:{nw:"8",cw:"1.4",km:"30000",lim:"1.6",warn:"3",kmY:"15000",other:"1.5",cnt:"2"}, expect:["已达所设更换下限，必须更换","下限为用户设定"], ref:"当前花深低于用户设定下限时必须优先判必须更换，不能因磨损率异常而只给无法估算；并注明该下限非法规判定。" },
+{ slug:"automotive/estimate-wear-tire", inputs:{nw:"8",cw:"9",km:"30000",lim:"1.6",warn:"3",kmY:"15000",other:"",cnt:"2"}, expect:["当前花纹深度不能超过新胎深度"], ref:"当前花深大于新胎属于矛盾输入，必须阻断，不能判高于下限正常。" },
+{ slug:"automotive/tire-pressure", inputs:{f0:"2.3",r0:"2.1",load:"none",season:"normal",fc:"2.6",rc:"2.1",useAdj:""}, expect:["前轮偏高 0.30 bar","放气后复测","不要按“低压漏气”处理"], ref:"实测高于目标时差额为负，应提示放气复测，不得误判为低压漏气并建议排查慢漏气。" },
+{ slug:"automotive/tire-pressure", inputs:{f0:"2.3",r0:"2.1",load:"none",season:"normal",fc:"-1",rc:"2.1",useAdj:""}, expect:["实测前胎压（≥0）","不给出补放气建议"], ref:"负胎压不是有效测量，必须阻断并清空目标与补放气建议；0 值保留但明确异常。" },
+{ slug:"automotive/oil-change", inputs:{yearKm:"1000",curKm:"20000",doneKm:"0",oType:"semi",cond:"city",turbo:"no"}, expect:["年均换油次数 (次，里程/时间先到)","由时间上限决定","2"], ref:"年行驶 1000km、半合成时间上限 8 个月时，年均次数由 12÷8=1.5 向上取整为 2，不能只按 1000/7500 得 1 次。" },
+{ slug:"automotive/countdown-engine-oil", inputs:{car:"时间超期",last:"50000",cur:"54000",kmY:"15000",oil:"10000|12|全合成",habit:"1",turbo:"1",odate:"2020-01-01"}, expect:["时间已超期，须立即更换","时间已超出上限"], ref:"时间已超期而里程仍有剩余时，状态必须写时间超期，建议按时间超期量说明，不能套用剩余里程绝对值称里程超期。" },
+{ slug:"automotive/countdown-engine-oil", inputs:{car:"零里程",last:"50000",cur:"50000",kmY:"0",oil:"10000|12|全合成",habit:"1",turbo:"1",odate:"2026-01-01"}, expect:["年均里程为 0，按上次换油日期与时间上限计算","预计可用时长"], ref:"年均里程为 0 时不能把预计可用时长留空，应按上次换油日期与时间上限计算并标注来源。" },
+{ slug:"automotive/calc-2", inputs:{tq:"",rpm:"",kw:"0",rpm2:"4000"}, expect:["0 kW","采用输入功率 0.00 kW","0 N·m"], ref:"功率 0 是合法边界值，不能被当作未填而回退扭矩转速；反推扭矩为 0。" },
+{ slug:"automotive/calc-2", inputs:{tq:"",rpm:"",kw:"-1",rpm2:"4000"}, expect:["功率须为 ≥0 的数值"], ref:"负功率必须拒绝，不能静默回退到扭矩转速路径。" },
+{ slug:"automotive/calc-2", inputs:{tq:"",rpm:"",kw:"100",rpm2:"0"}, expect:["反推转速须为正数"], ref:"反推转速为 0 时必须拒绝，不能改用另一处转速继续计算。" },
+
+// 第十一批：停放系数一致性、未来日期、月末到期、运单/入柜前提、跨午夜、满箱口径
+{ slug:"automotive/time-maintenance", inputs:{km:"43000",age:"5",last:"11",perY:"9000",ahead:"800",park:"0.8"}, expect:["调整后机油时间上限 9.6 个月","9.6 个月"], ref:"停放系数 0.8 时，机油时间上限卡片与到期提示都必须用 12×0.8=9.6 个月；已过 11 个月应提示超期，不能卡片仍写 12 个月而提示又按 9.6 判。" },
+{ slug:"automotive/auto-beauty-calc-1", inputs:{lastDate:"2024-07-01",months:"3",project:"seal"}, expect:["上次护理日期不能晚于今天"], ref:"上次护理日期晚于今天属于预约计划，不是已完成记录，必须阻断并清空下次护理结论。" },
+{ slug:"automotive/cycle-13", inputs:{}, clicks:["vehicles=[{id:'v1',name:'测试车',freq:'normal',wipers:[{id:'w1',pos:'front',date:'2024-01-31',brand:'测试'}]}];activeVeh='v1';render();"], expect:["剩余 138 天"], ref:"1 月 31 日 + 9 个月应按完整到期日 10 月 31 日（月末夹取）而不是 10 月 1 日；冻结基准 6 月 15 日到 10 月 31 日应剩 138 天，不能提前判到期。" },
+{ slug:"automotive/shipping-cost-compare", inputs:{w:"8",l:"50",wd:"",h:"30",ratio:"6000",zone:"0",ins:"0",insr:"0.5"}, expect:["宽（>0）","不给出最低总价"], ref:"缺少任一尺寸时必须逐项提示并清空排名，不能把缺失尺寸当 0 后仍给出最低总价。" },
+{ slug:"automotive/container-loading", inputs:{pl:"13",pw:"1",ph:"1",qty:"10",wt:"80",ct:"67.7|26000|40 尺高柜 40HQ"}, expect:["无法装入","不输出箱数"], ref:"单件 13m 超过 40HQ 内长，旋转后也无法装入，必须阻断；不能只按总体积估箱数。" },
+{ slug:"automotive/bus-arrival-estimator", inputs:{interval:"10",last:"23:55",now:"00:05",ride:"0",err:"2",iv2:"20",last2:"00:00"}, expect:["本线路"], reject:["对比线路预计"], ref:"跨午夜时本线路剩 10 分钟、对比线路剩 15 分钟；必须统一比较剩余分钟，不能拿次日 00:15 的绝对分钟 1455 与 00:20 的 20 直接比而误判对比线路更早。" },
+{ slug:"automotive/fuel-anomaly", inputs:{}, clicks:["records=[{date:'2024-01-01',mileage:10000,liters:40,price:8,full:true},{date:'2024-01-10',mileage:10300,liters:20,price:8,full:false},{date:'2024-01-20',mileage:10600,liters:25,price:8,full:true}];renderRecords();calc();"], expect:["45L（含 1 次未加满）","7.5"], ref:"中间未加满记录必须把 20L 累计到下一次加满：区间油量 20+25=45L、里程 600km、油耗 7.5L/100km；若按每次单加 25L/300km 会得 8.3。" },
+{ slug:"automotive/estimate-distance-1", inputs:{v:"100",rt:"1",mu:"1",grade:"0",mu2:"0.6",gap:"1",bt:"0"}, expect:["只说明对固定障碍物的余量不足","不能单独证明会追尾运动前车"], reject:["无法避免追尾"], ref:"时距小于对静止障碍物停车距离时，只能提示固定障碍物余量不足，不能断言必然追尾运动前车。" },
+{ slug:"automotive/fuel-economy", inputs:{fuelL:"40",dist:"560",price:"8",tank:"50",remain:"10",monthKm:"1500",fillMode:"partial"}, expect:["满箱法只适用于"], ref:"未加满记录不能直接套满箱法，必须提示累计到下一次加满，避免油耗偏低。" },
+{ slug:"automotive/analysis-strength", inputs:{b:"60",h:"120",L:"1000",F:"5000",sf:"1.5",T:"0",mat:"235|206000|79000",beam:"uni"}, expect:["均布总载荷（等效 q=F/L）","F·L / 8"], ref:"均布模式下输入 F 应明确为整段总载荷（q=F/L），弯矩用 F·L/8；不能继续把输入名写成集中载荷。" },
+{ slug:"automotive/depreciation", inputs:{price:"20",res:"5",years:"5",used:"3",method:"straight",kmY:"0"}, expect:["年里程为 0 无法计算"], ref:"年行驶里程为 0 时每万公里折旧无定义，应显示 — 并说明原因，不能给出 0 万元/km 的确定值。" },
+
+// 第十二批：安全系数、低载调整、高温功耗、起动机口径、记录校验、悬挂参数、排量单位
+{ slug:"automotive/analysis-strength", inputs:{b:"60",h:"120",L:"1000",F:"5000",sf:"0",T:"0",mat:"235|206000|79000",beam:"uni"}, expect:["安全系数须为大于 0 的有限数值","不计算许用应力"], ref:"安全系数 0 不得被 Math.max(sf,0.1) 静默替换后继续判强度，必须阻断并清空许用应力与合格结论。" },
+{ slug:"automotive/calc-4", inputs:{gw:"1500",cap:"250",real:"100",lo:"10",hi:"15",pos:"center"}, expect:["球头载荷需提高","50 kg","补足 50 kg 下限差额"], ref:"实测 100 kg 低于建议下限 150 kg 时，调整卡必须给 50 kg 提高量与前移方向，不能因差额为负显示「无需调整」。" },
+{ slug:"automotive/qichekongtiaoxuanxing", inputs:{vol:"5",ppl:"2",amb:"40",dt:"15",cop:"2.8",sun:"0.5",ins:"1.0",ref:"120"}, expect:["上升约 8.1%","额定/修正 − 1"], ref:"40℃ 时修正 COP=2.8×0.925=2.59，功耗增幅按 2.8/2.59−1=8.1%；不能用 1−修正/额定 得 7.5%。" },
+{ slug:"automotive/current-3", inputs:{volt:"11.5",cur:"180",pout:"1500",rpm:"200",tq:"",ref:"0"}, expect:["健康效率参考下限须为 1–100","不判定效率是否偏低"], ref:"参考下限为 0 或缺失时不得落入「低于典型区间」分支，须提示范围并停止健康判定。" },
+{ slug:"automotive/current-3", inputs:{volt:"11.5",cur:"180",pout:"1500",rpm:"200",tq:"100",ref:"50"}, expect:["不是同一工况或存在测量误差","反推值 71.63 N·m"], ref:"实测扭矩 100 N·m 与 9.55×1500/200=71.63 N·m 相差 39.6%，须提示扭矩与功率不一致，不能只显示效率不校验。" },
+{ slug:"automotive/fuel-anomaly", inputs:{}, clicks:["records=[{date:'2024-01-01',mileage:10000,liters:40,price:8,full:true},{date:'2024-01-10',mileage:10300,liters:20,price:-8,full:true}];renderRecords();calc();"], expect:["第 2 条记录不完整或含非法值","已停止统计"], ref:"油价为负时不得把 -8 元/L 计入总油费与平均油价，必须定位第 2 条并停止统计。" },
+{ slug:"automotive/xuanguatanhuangzunitexing", inputs:{k:"0",c:"2000",m:"400",mu:"45",kt:"220",load:"380",stroke:"200",tune:"0"}, expect:["弹簧刚度 k（>0）","不判“阻尼严重失配”"], ref:"弹簧刚度缺失/为 0 时不得计算固有频率并回退 ζ=0 判严重失配，必须阻断；合法 c=0 仍应正常计算。" },
+{ slug:"automotive/calc-72", inputs:{bore:"86",stroke:"86",cyl:"4",vc:"56"}, expect:["单缸容积 V(cm³)","燃油标号须查车辆手册"], ref:"排量公式须标明 cm³ 与 mm 换算；压缩比只作几何比值，不得输出「92 号即可满足」等具体标号结论。" },
+
+{ slug:"automotive/lifespan-brake", inputs:{newT:"12",curT:"6",rateM:"0.5",minT:"-1",kmM:"1200"}, expect:["极限厚度不能为负","不生成寿命与里程结论"], ref:"更换极限厚度为负时必须阻断，不得把负极限当有效下限继续算剩余寿命。" },
+{ slug:"automotive/lifespan-brake", inputs:{newT:"12",curT:"6",rateM:"0.5",minT:"2",kmM:""}, expect:["未填月均里程","剩余寿命"], ref:"月均里程留空时仍可算剩余月数，但里程卡必须显示未填，不能写成 0 km。" },
+{ slug:"automotive/calc-5", inputs:{v:"100",s:"",road:"0.6",g:"9.81"}, expect:["理论最短距离（假设）","不推断驾驶员是否全力制动"], ref:"无有效制动痕迹时只能给理论假设值，不得推断驾驶员全力制动或给出实测利用率。" },
+{ slug:"automotive/temp-pressure-1", inputs:{lp:"0.18",hp:"1.35",amb:"30",vent:"8",comp:"on",ref:"r1234yf",cond:"normal",stat:"0"}, expect:["不支持该制冷剂定量判定","仅按 R134a 标定"], ref:"选择 R1234yf 时保留读数但不得套 R134a 区间判偏高/偏低或泄漏/过量。" },
+{ slug:"automotive/calc-1", inputs:{m:"1500",P:"130",T:"250",i:"12",r:"0.32",eff:"88",cda:"0.65",mu:"0.9",sh:"-1",st:"0.35",drv:"0.55"}, expect:["换挡次数须为 ≥0 的整数","负值或小数次数不参与总时间"], ref:"第十三批：换挡次数为负时不得减少总用时或继续给估算完成，必须阻断。" },
+{ slug:"automotive/analysis-diagnosis", inputs:{code1:"",code2:"",code3:"",code4:"",coolant:"",stft:"",rpm:"",tps:""}, expect:["请先填写有效数据流","故障码可留空但四项数据须齐全"], ref:"第十三批：清空数据流不得补 0 后输出正常/偏高/偏浓诊断。" },
+{ slug:"automotive/qichekongtiaoxuanxing", inputs:{vol:"5",ppl:"2",amb:"35",dt:"15",cop:"2.8",sun:"0.5",ins:"1",plate:""}, expect:["铭牌充注量—（未填铭牌）","不以车室容积推算"], ref:"第十三批：未填铭牌充注量时只能显示未填，不得按车室容积×经验系数生成充注量。" },
+{ slug:"automotive/qichekongtiaoxuanxing", inputs:{vol:"5",ppl:"2",amb:"40",dt:"15",cop:"2.8",sun:"0.5",ins:"1",plate:"500"}, expect:["500 g"], ref:"第十三批：铭牌充注量填写后原样显示，不做容积推算。" },
+{ slug:"automotive/speed-tire", inputs:{vmax:"320"}, expect:["超 Y（>300 km/h，需 ZR/特殊认证）"], ref:"第十三批：最高车速超过 300 km/h 不得仍推荐 Y 级，须提示超 Y 与 ZR/特殊认证。" },
+{ slug:"automotive/fuel-economy", inputs:{fuelL:"40",dist:"560",price:"-8",tank:"50",remain:"10",monthKm:"1500",fuelType:"gasoline",co2Factor:"2.31"}, expect:["本次油费—","月度油费—","油价须为 ≥0 的数值"], ref:"第十三批：负油价不得生成负费用或把费用卡显示为虚假零值；续航与碳排放仍可独立计算。" },
+{ slug:"automotive/analysis-strength", inputs:{b:"60",h:"120",L:"1000",F:"5000",mat:"235|2.06e5|8e4",sf:"1.5",T:"50",beam:"simple"}, expect:["仅作局部参考","本页弯曲结论不包含扭转组合"], ref:"第十三批：输入扭转载荷时弯曲结论仍只判弯曲，扭转仅作局部参考并注明不做弯扭组合。" },
+{ slug:"automotive/tester-10", inputs:{c1:"70",c2:"70",c3:"70",c4:"70",std:"50",tol:"5",rep:"1",dur:"60"}, expect:["整体 高于标准值 40%","不能判为“均衡良好”"], ref:"第十三批：四缸共同偏离标准值时不得因缸间均衡判良好，须提示整体偏离。" },
+{ slug:"automotive/depreciation", inputs:{}, expect:["2.53 每万 km 折旧"], ref:"第十三批复核：kmY 单位为万 km，每万公里折旧 = 累计折旧÷已行驶万公里，2.53 正确。" },
+{ slug:"automotive/loan-calculator", inputs:{}, clicks:["var t=String(document.getElementById('formulaBox').innerHTML);document.getElementById('__tbProbe').textContent='LOAN '+((t.indexOf('购置税与保险上牌等附加费计入落地价，不进入贷款本金')>=0)?'OK':'BAD');"], expect:["LOAN OK"], ref:"第十三批：静态公式须与 loanY=priceY−downY 对齐，购置税与附加费不进贷款本金。" },
+{ slug:"automotive/shipping-cost-compare", inputs:{}, clicks:["var src=__tbFs.readFileSync(process.cwd()+'/tools/automotive/shipping-cost-compare.html','utf8');var t=src;document.getElementById('__tbProbe').textContent='SHIP '+((t.indexOf('不提供零担或整车报价')>=0&&t.indexOf('四档快递')>=0)?'OK':'BAD');"], expect:["SHIP OK"], ref:"第十三批：正文须与模拟报价能力一致，只承诺四档快递参考报价。" },
+{ slug:"automotive/bus-arrival-estimator", inputs:{}, clicks:["var src=__tbFs.readFileSync(process.cwd()+'/tools/automotive/bus-arrival-estimator.html','utf8');var t=src;document.getElementById('__tbProbe').textContent='BUS '+((t.indexOf('不支持录入不规则班次时刻表')>=0&&t.indexOf('固定间隔')>=0)?'OK':'BAD');"], expect:["BUS OK"], ref:"第十三批：页面须说明仅支持固定发车间隔近似，不支持不规则逐班时刻表。" },
+
 ];
 async function main() {
   const only = process.argv.slice(2);

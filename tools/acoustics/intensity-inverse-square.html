@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="声强距离平方反比计算器是一款免费的在线声学工具，按距离平方反比定律计算声强随传播距离衰减，输入源强与距离，输出各点声强，适用于噪声传播预测、隔音设计与声场建模">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -136,6 +136,7 @@
     </div>
 
     <div class="result-box" id="result"></div>
+<p class="formula-desc" style="margin:8px 0 0;">模型前提：自由场、点声源、同一介质、无声吸收；声强按距离平方反比衰减。声强级不能直接判定听力暴露，职业暴露须用 A 计权声压级、暴露时长与法规限值。</p>
     <div id="intensity_inverse_squareTable"></div>
     <div id="intensity_inverse_squareDiff"></div>
     <div id="intensity_inverse_squareHist"></div>
@@ -269,10 +270,13 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['I1', 'r1', 'r2'],["初始声强 (W/m²)", "初始距离 (m)", "目标距离 (m)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const I1 = num('I1'), r1 = num('r1'), r2 = num('r2');
+            if(!(I1>0)||!(r1>0)||!(r2>0)||!isFinite(I1)||!isFinite(r1)||!isFinite(r2)){ToolBox.setResult('result','<p style="color:var(--danger)">'+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Initial intensity and both distances must be finite values greater than 0.':'初始声强与两个距离都必须为大于 0 的有限数值。')+'</p>');return;}
             const I2 = I1 * Math.pow(r1 / r2, 2);
+            const fmtI=(I2>0&&I2<0.001)?I2.toExponential(3):I2.toFixed(4);
             const __g2=dataGrid([
-                [I2.toFixed(2), '目标声强 I₂ (W/m²)'],
-                [(10 * Math.log10(I2 / 1e-12)).toFixed(2), '声强级 (dB)']
+                [fmtI, '目标声强 I₂ (W/m²)'],
+                [(10 * Math.log10(I2 / 1e-12)).toFixed(2), '声强级 (dB)'],
+                [(20 * Math.log10(r2/r1)).toFixed(2), '距离加倍/变化引起的声强级差 (dB)']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('I1').value = '100';
@@ -376,14 +380,14 @@ function __isSweep(){
   return {labels:labels,data:data,rows:rows};
 }
 function __isChart(){
-  if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__isSweep(); if(!s)return;
+  var box=document.getElementById('isChart'); if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line){if(box)box.innerHTML='';return;}
+  var s=__isSweep(); if(!s){if(box)box.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#isChart',{title:en?'Sound Intensity vs Distance (I ∝ 1/r²)':'声强随距离变化 (I ∝ 1/r²)',labels:s.labels,series:[{name:en?'Intensity I (W/m²)':'声强 I (W/m²)',data:s.data}]});
 }
 function __isTable(){
-  if(typeof TBKit==='undefined'||!TBKit.matrix||!TBKit.matrix.table)return;
-  var s=__isSweep(); if(!s)return;
+  var box=document.getElementById('isTable'); if(typeof TBKit==='undefined'||!TBKit.matrix||!TBKit.matrix.table){if(box)box.innerHTML='';return;}
+  var s=__isSweep(); if(!s){if(box)box.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.matrix.table('#isTable',{head:en?['Distance r (m)','Intensity I (W/m²)']:['距离 r (m)','声强 I (W/m²)'],rows:s.rows});
 }

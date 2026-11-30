@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="由经营现金流与债务偿付额求保障倍数是一款免费的在线会计审计工具，债务保障倍数(DSCR)计算器，输入经营现金流与年度债务偿付额，按 DSCR=经营现金流/债务偿付求偿债能力，用于贷款授信评估">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,19 +62,19 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -264,9 +264,11 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
+__debt_service_coverageOk=false; var __tb=document.getElementById('debt_service_coverageTable'); if(__tb)__tb.innerHTML=''; var __ch=document.getElementById('debt_service_coverageChart'); if(__ch)__ch.innerHTML=''; var __df=document.getElementById('debt_service_coverageDiff'); if(__df)__df.innerHTML='';
               var __ig=__tbInputGuard(['OCF', 'ds'],["经营现金流 OCF (万元)", "债务偿付额 (万元)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const OCF=num('OCF'),ds=num('ds');
             if(!(ds>0)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 债务偿付额必须大于 0。</p>');return;}
+            __debt_service_coverageOk=true;
             const DSCR=OCF/ds;
             const burden=DSCR>0?(1/DSCR).toFixed(4):'—';
             const __g2=dataGrid([
@@ -333,6 +335,7 @@ calcTool();
 <script>
 function __debt_service_coverageNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __debt_service_coverageExtras(){
+    if(!__debt_service_coverageOk) return;
     function __debt_service_coverageRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var OCF=num('OCF'),ds=num('ds');
@@ -354,6 +357,7 @@ function __debt_service_coverageExtras(){
     TBKit.util.diffBox('#debt_service_coverageDiff',['DSCR']);
 }
 function __debt_service_coverageExport(){
+    if(!__debt_service_coverageOk) return;
     if (typeof TBKit === 'undefined') return;
     try { TBKit.util.exportTable('#debt_service_coverageTable','debt-service-coverage.csv'); } catch(e){}
 }

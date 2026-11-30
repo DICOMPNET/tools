@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="毛利率是一款免费的在线会计审计工具，输入营业收入与营业成本，按毛利率 =（营收 − 成本）÷ 营收计算毛利水平，辅助定价策略与盈利结构分析。衡量产品直接盈利能力，对比不同产品线或渠道的毛利水平。">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -263,9 +263,11 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
+__gross_marginOk=false; var __tb=document.getElementById('gross_marginTable'); if(__tb)__tb.innerHTML=''; var __ch=document.getElementById('gross_marginChart'); if(__ch)__ch.innerHTML=''; var __df=document.getElementById('gross_marginDiff'); if(__df)__df.innerHTML='';
               var __ig=__tbInputGuard(['rev', 'cost'],["营业收入 (元)", "营业成本 (元)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const r=num('rev'),c=num('cost');
             if(!(r>0)||!(c>=0)){ToolBox.setResult('result','<p style="color:var(--danger)">营业收入必须大于 0，营业成本不得为负；收入为 0 时毛利率无定义。</p>');return;}
+            __gross_marginOk=true;
             const __g2=dataGrid([
                 [((r-c)/r*100).toFixed(2),'毛利率 (%)'],
                 [(r-c).toFixed(0),'毛利额 (元)'],
@@ -318,6 +320,7 @@ calcTool();
 <script>
 function __gross_marginNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __gross_marginExtras(){
+    if(!__gross_marginOk) return;
     function __gross_marginRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var r=num('rev'),c=num('cost');
@@ -325,19 +328,25 @@ function __gross_marginExtras(){
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#gross_marginTable',{
         head: en?['Item','Value']:['项目','数值'],
-        rows: [
+        rows: en?[
+            ['Gross margin (%)', ((r-c)/r*100).toFixed(2)],
+            ['Gross profit (CNY)', (r-c).toFixed(2)],
+            ['Cost ratio (%)', (c/r*100).toFixed(2)],
+            ['Revenue / cost multiple', c===0?'Not defined (cost = 0)':(r/c).toFixed(4)],
+        ]:[
             ['毛利率 (%)', ((r-c)/r*100).toFixed(2)],
-            ['毛利额 (元)', (r-c).toFixed(0)],
-            [(c/r*100).toFixed(2), '成本率 (%)'],
-            [c===0?'—':(r/c).toFixed(4), '收入/成本 倍数'],
+            ['毛利额 (元)', (r-c).toFixed(2)],
+            ['成本率 (%)', (c/r*100).toFixed(2)],
+            ['收入/成本 倍数', c===0?'无定义（成本为 0）':(r/c).toFixed(4)],
         ]
     });
-    TBKit.history.record({rev:__gross_marginRaw('rev'), cost:__gross_marginRaw('cost'), r:r});
+    TBKit.history.record({rev:__gross_marginRaw('rev'), cost:__gross_marginRaw('cost'), gm:Number(((r-c)/r*100).toFixed(4)), gp:Number((r-c).toFixed(2))});
     function __gross_marginRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#gross_marginHist',function(rec){ __gross_marginRestore(rec); calcTool(); });
-    TBKit.util.diffBox('#gross_marginDiff',['r']);
+    TBKit.util.diffBox('#gross_marginDiff',['gm','gp']);
 }
 function __gross_marginExport(){
+    if(!__gross_marginOk) return;
     if (typeof TBKit === 'undefined') return;
     try { TBKit.util.exportTable('#gross_marginTable','gross-margin.csv'); } catch(e){}
 }

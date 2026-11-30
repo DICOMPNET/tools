@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="流动比率是一款免费的在线会计审计工具，输入流动资产与流动负债，按流动比率=流动资产/流动负债求短期偿债能力指标，用于财务健康度分析与信贷评估">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -324,19 +324,28 @@ function __current_ratioExtras(){
     function __current_ratioRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var ca=num('ca'),cl=num('cl');
-    if (!isFinite(__current_ratioNum('ca')) || !isFinite(__current_ratioNum('cl'))) return;
+    if (!isFinite(__current_ratioNum('ca')) || !isFinite(__current_ratioNum('cl')) || ca<0 || cl<0) {
+        var ct=document.getElementById('current_ratioTable'); if(ct) ct.innerHTML='';
+        return;
+    }
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#current_ratioTable',{
         head: en?['Item','Value']:['项目','数值'],
-        rows: [
-            ['流动比率', (ca/cl).toFixed(2)],
-            ['流动负债占比 (%)', (cl/ca*100).toFixed(1)],
+        rows: en?[
+            ['Current ratio', cl===0?'Not defined (current liabilities = 0)':(ca/cl).toFixed(2)],
+            ['Current liabilities ÷ current assets', ca===0?'Not defined (current assets = 0)':(cl/ca*100).toFixed(1)+'%'],
+            ['Net working capital (CNY)', (ca-cl).toFixed(2)],
+            ['Current assets ÷ current liabilities', cl===0?'Not defined (current liabilities = 0)':(ca/cl).toFixed(4)],
+            ['Current ratio (%)', cl===0?'Not defined (current liabilities = 0)':(ca/cl*100).toFixed(1)],
+        ]:[
+            ['流动比率', cl===0?'无定义（流动负债为 0）':(ca/cl).toFixed(2)],
+            ['流动负债÷流动资产 (%)', ca===0?'无定义（流动资产为 0）':(cl/ca*100).toFixed(1)],
             ['净营运资本 (元)', (ca-cl).toFixed(2)],
-            [ca===0?'—':(cl/ca).toFixed(4), '流动比率倒数'],
-            ['流动比率百分数', (ca/cl*100).toFixed(1)],
+            ['流动资产÷流动负债', cl===0?'无定义（流动负债为 0）':(ca/cl).toFixed(4)],
+            ['流动比率百分数 (%)', cl===0?'无定义（流动负债为 0）':(ca/cl*100).toFixed(1)],
         ]
     });
-    TBKit.history.record({ca:__current_ratioRaw('ca'), cl:__current_ratioRaw('cl'), result: ca/cl});
+    TBKit.history.record({ca:__current_ratioRaw('ca'), cl:__current_ratioRaw('cl'), result: (cl===0||ca===0)?null:ca/cl});
     function __current_ratioRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#current_ratioHist',function(rec){ __current_ratioRestore(rec); calcTool(); });
 }
@@ -362,7 +371,7 @@ else document.addEventListener('DOMContentLoaded', __current_ratioBoot);
 function __crChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.bar)return;
   var ca=num('ca'),cl=num('cl');
-  if(!isFinite(ca)||!isFinite(cl)||cl<=0)return;
+  if(!isFinite(ca)||!isFinite(cl)||cl<=0||ca<0){var box=document.getElementById('current_ratioChart');if(box)box.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.bar('#current_ratioChart',{title:en?'Current Assets vs Liabilities':'流动资产 vs 流动负债',labels:[en?'Current Assets':'流动资产',en?'Current Liabilities':'流动负债'],series:[{name:en?'Amount':'金额',data:[Math.round(ca),Math.round(cl)]}]});
 }

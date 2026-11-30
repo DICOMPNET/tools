@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="货币流通速度计算器是一款免费的在线经济学工具，输入价格水平 P、实际产出 Y 与货币量 M 按 V=P·Y/M 求流通速度，用于货币数量论。流速测算：录入 P、Y、M，算货币流通速度。">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -140,7 +140,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入价格水平 P、实际产出 Y、货币量 M，求货币流通速度。">Compute the income velocity of money from the equation of exchange: V = P·Y/M.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">货币流通速度（本页代码口径，费雪交易方程 MV=PY）：V=P×Y÷M（P 价格水平、Y 实际产出亿元、M 货币量亿元）；联动量：名义 GDP=P×Y（指数格式）、货币占 GDP 比=M÷(P×Y||1)。校验：三字段经输入守卫必填且须为合法数值，否则提示并中止。判据：无固定分级，V 越大单位货币周转越快，示例 P=1、Y=2000、M=500 得 V=4。</div>
+      <div class="formula-eq">费雪交易方程 MV=PY：V = P×Y÷M（P 价格水平、Y 实际产出、M 货币量）。校验：P&gt;0、Y≥0、M&gt;0；P×Y=0 时 V 与货币占 GDP 比均不可计算。判据：V 只表示单位货币对应多少名义交易额，受统计口径与观察期影响。</div>
       <p class="formula-desc">输入价格水平 P、实际产出 Y、货币量 M，求货币流通速度。</p>
     </div>
 
@@ -294,11 +294,12 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['P', 'Y', 'M'],["价格水平 P", "实际产出 Y (亿元)", "货币量 M (亿元)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const P=num('P'),Y=num('Y'),M=num('M');
-            const V=P*Y/M;
+            if(P<=0||Y<0||M<=0){ToolBox.setResult('result','<div class="tip-box tip-error">价格水平须 >0、实际产出须 ≥0、货币量须 >0。</div>');return;}
+            const PY=P*Y;const V=PY===0?NaN:PY/M;
             const __g2=dataGrid([
-                [V.toFixed(2),'流通速度 V'],
-                [(P*Y).toExponential(4), '名义 GDP = P*Y'],
-                [(M/((P*Y)||1)).toFixed(6), '货币占 GDP 比']
+                [isFinite(V)?V.toFixed(2):'不可计算（P*Y=0）','流通速度 V'],
+                [PY.toExponential(4), '名义 GDP = P*Y'],
+                [PY===0?'不可计算（名义 GDP 为 0）':(M/PY).toFixed(6), '货币占 GDP 比']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('P').value = '1';

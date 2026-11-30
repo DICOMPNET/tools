@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -23,7 +23,7 @@
 <link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 <style>
 /* 上传拖拽区 */
@@ -164,10 +164,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -188,18 +188,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -993,11 +993,12 @@ function handleFile(file){
 
     var estimate = meta.width * meta.height * meta.frameMetas.length;
     if(estimate > 40000000){
-      $('memoryNotice').style.display = '';
-      $('memoryNotice').textContent = __gsT(
+      meta.resourceNotice = __gsT(
         '资源提示：' + meta.frameMetas.length + ' 帧 × ' + meta.width + '×' + meta.height + ' ≈ ' + Math.round(estimate/1e6) + ' 百万像素。长动画会占用较多内存，可先用下方帧范围只查看/导出需要的片段。',
         'Resource notice: ' + meta.frameMetas.length + ' frames × ' + meta.width + '×' + meta.height + ' ≈ ' + Math.round(estimate/1e6) + ' million pixels. Long animations use more memory; use the frame range below to view/export only what you need.'
       );
+      $('memoryNotice').style.display = '';
+      $('memoryNotice').textContent = meta.resourceNotice;
     }
 
     var totalFrames = meta.frameMetas.length;
@@ -1011,7 +1012,7 @@ function handleFile(file){
         __gsFail(seq, __gsT('GIF 帧渲染失败：', 'GIF frame rendering failed: ') + (e.message || e.name));
         return;
       }
-      finishLoad(meta, frames, file, seq, null);
+      finishLoad(meta, frames, file, seq, keepEnd);
     }
 
     // 含透明色或 disposal 2/3 的 GIF 用本地逐帧合成，避免不同解码器对透明/背景处置的差异。
@@ -1021,7 +1022,7 @@ function handleFile(file){
 
     decodeWithImageDecoder(bytes, meta, progress, null, null).then(function(frames){
       if(seq !== loadSeq) return;
-      finishLoad(meta, frames, file, seq, null);
+      finishLoad(meta, frames, file, seq, keepEnd);
     }).catch(function(){
       if(seq !== loadSeq) return;
       manual();
@@ -1057,8 +1058,9 @@ function finishLoad(meta, frames, file, seq, initialEnd){
   $('zipBtn').disabled = false;
   $('memoryNotice').style.display = '';
   var notices = (meta.warnings || []).slice();
+  if(meta.resourceNotice) notices.unshift(meta.resourceNotice);
   if(!notices.length) $('memoryNotice').style.display = 'none';
-  else $('memoryNotice').textContent = notices.join(' ');
+  else { $('memoryNotice').style.display = ''; $('memoryNotice').textContent = notices.join(' '); }
   renderStats();
   renderFrameGrid();
   ToolBox.showToast(__gsT('成功提取 ' + frames.length + ' 帧', 'Extracted ' + frames.length + ' frames'), 'success');
@@ -1170,13 +1172,15 @@ function jumpToFrame(){
     return;
   }
   var idx = n - 1;
-  var pageStart = Math.floor(idx / FRAME_PAGE_SIZE) * FRAME_PAGE_SIZE;
-  var pageEnd = Math.min(gifData.frames.length - 1, pageStart + FRAME_PAGE_SIZE - 1);
-  if(!__gsEnsureRange(pageStart, pageEnd)) return;
-  gifData.viewStart = pageStart;
-  gifData.viewEnd = pageEnd;
-  framePage = 0;
-  renderFrameGrid();
+  var v = __gsVisibleRange();
+  if(idx >= v.start && idx <= v.end){
+    framePage = Math.floor((idx - v.start) / FRAME_PAGE_SIZE);
+    renderFrameGrid();
+  } else if(!__gsEnsureRange(idx, idx)) {
+    return;
+  } else {
+    ToolBox.showToast(__gsT('已定位到第 ' + n + ' 帧预览；导出范围仍保持第 ' + (v.start+1) + '–' + (v.end+1) + ' 帧不变。','Jumped to frame ' + n + ' for preview only; the export range remains frames ' + (v.start+1) + '–' + (v.end+1) + '.'), 'info');
+  }
   updateRangeInfo();
   openPreview(idx);
 }
@@ -1536,16 +1540,17 @@ function closePreview(){
   }
   lastPreviewTrigger = null;
 }
-function prevPreview(){
+function __gsPreviewGo(delta){
   if(!gifData) return;
-  currentPreview = (currentPreview - 1 + gifData.frames.length) % gifData.frames.length;
+  var target = (currentPreview + delta + gifData.frames.length) % gifData.frames.length;
+  if(!gifData.frames[target] || !gifData.frames[target].canvas){
+    if(!__gsEnsureRange(target, target)) return;
+  }
+  currentPreview = target;
   renderPreview();
 }
-function nextPreview(){
-  if(!gifData) return;
-  currentPreview = (currentPreview + 1) % gifData.frames.length;
-  renderPreview();
-}
+function prevPreview(){ __gsPreviewGo(-1); }
+function nextPreview(){ __gsPreviewGo(1); }
 function renderPreview(){
   if(!gifData) return;
   var fr = gifData.frames[currentPreview];

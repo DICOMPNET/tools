@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -22,7 +22,7 @@
 <link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 <style>
 .input-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px;}
@@ -52,10 +52,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -77,18 +77,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -348,12 +348,7 @@ function calc(){
   panels = Math.max(panels, 1);
   // 每幅用料长（含缝边与对花损耗）
   var panelLen = curtainH + topBottomHem + patternLoss;
-  if(panelLen > fabricW + 1e-9){
-    document.getElementById('bigResult').innerHTML='<div class="lbl">'+(en?'Each panel needs '+panelLen.toFixed(2)+'m but fabric is only '+fabricW+'m wide; choose wider fabric or reduce curtain height':'每幅需 '+panelLen.toFixed(2)+'m，超过幅宽 '+fabricW+'m，请换更宽幅面料或降低帘高')+'</div>';
-    document.getElementById('detail').innerHTML='';
-    document.getElementById('tips').innerHTML='';
-    return;
-  }
+  // 定宽买高：帘高沿布长方向裁切，不受幅宽限制；不要用“每幅长 > 幅宽”拒绝。
   // 总用料
   var totalLen = panels * panelLen;
   // 实际展开宽度
@@ -377,6 +372,7 @@ function calc(){
     :
     '<p>窗帘杆宽：<strong>' + rodW + ' m</strong>，褶皱倍数 ' + fullness + '</p>' +
     '<p>所需布料宽：' + rodW + ' × ' + fullness + ' = <strong>' + needWidth.toFixed(2) + ' m</strong></p>' +
+    '<p>裁剪方向：按定宽买高处理——幅宽 '+fabricW+' m 为布卷宽度，帘高 '+panelLen.toFixed(2)+' m 沿布长裁切，因此不要求幅宽≥帘高。</p>' +
     '<p>所需幅数：' + needWidth.toFixed(2) + ' ÷ ' + effW.toFixed(2) + '（幅宽 ' + fabricW + ' − 两侧缝边 ' + (2*sideHem).toFixed(2) + '）= <strong>' + panels + ' 幅</strong></p>' +
     '<p>每幅用料：' + curtainH + ' + ' + topBottomHem + '（缝边）+ ' + patternLoss + '（对花）= <strong>' + panelLen.toFixed(2) + ' m</strong></p>' +
     '<p>总用料：' + panels + ' × ' + panelLen.toFixed(2) + ' = <strong>' + totalLen.toFixed(2) + ' m</strong></p>' +

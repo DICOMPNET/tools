@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="湿空气焓计算器是一款免费的在线热力学工具，输入干球温度与含湿量，按 h = 1.006t + w(2501+1.86t) 求湿空气比焓，用于空调与干燥计算">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -283,13 +283,15 @@ function __qBad(zh,en){ToolBox.setResult('result','<p style="color:var(--danger)
             const __t=__qRaw('t'),__w=__qRaw('w');
             if(__t===''||__w===''){__qBad('请填写干球温度与含湿量后再计算。','Please enter the dry-bulb temperature and humidity ratio before calculating.');return;}
             if(!Number.isFinite(Number(__t))||!Number.isFinite(Number(__w))||Number(__w)<0){__qBad('温度须为有效数值，含湿量不得为负。','The temperature must be a valid number and the humidity ratio must be non-negative.');return;}
+            if(Number(__t)<-20||Number(__t)>60){__qBad('常用近似式适用干球温度 −20～60 ℃，超出请改用完整湿空气性质表。','The approximation is valid for dry-bulb temperatures from −20 to 60 °C; use full psychrometric tables outside this range.');return;}
+            if(Number(__w)>0.6){__qBad('含湿量超出常用范围（0～0.6 kg/kg 干空气）。','Humidity ratio is outside the common range (0–0.6 kg/kg dry air).');return;}
             const t = num('t'), w = num('w');
             const h = 1.006 * t + w * (2501 + 1.86 * t);
             const __g1=dataGrid([
-                [h.toFixed(3), '湿空气焓 h (kJ/kg)'],
-                [(1.006 * t).toFixed(3), '干空气部分 (kJ/kg)'],
-                [(w*(2501+1.86*t)).toFixed(3), '水蒸气部分焓 (kJ/kg)'],
-                [(2501+1.86*t).toFixed(2), '单位含湿量焓 (kJ/kg 水)']
+                [h.toFixed(3), '湿空气焓 h (kJ/kg 干空气)'],
+                [(1.006 * t).toFixed(3), '干空气部分 (kJ/kg 干空气)'],
+                [(w*(2501+1.86*t)).toFixed(3), '水蒸气部分焓 (kJ/kg 干空气)'],
+                [(2501+1.86*t).toFixed(2), '单位含湿量焓 (kJ/kg 水蒸气)']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('t').value = '25';

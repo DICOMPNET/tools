@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="边际消费倾向计算器是一款免费的在线经济学工具，输入消费增量 ΔC 与收入增量 ΔY 按 MPC=ΔC/ΔY 求边际消费倾向，用于乘数分析。MPC 测算：录入两期消费与收入，算边际消费倾向。">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -140,7 +140,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入消费增量 ΔC 与收入增量 ΔY，求 MPC。">Compute the marginal propensity to consume (MPC) — the change in consumption per unit change in income.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">边际消费倾向：MPC = ΔC ÷ ΔY（消费增量 ÷ 收入增量）；联动量：边际储蓄倾向 MPS = 1−MPC、支出乘数 = 1 ÷ max(1−MPC,10⁻⁹)、MPC 百分数 = MPC×100（%）。校验：ΔC、ΔY 两项非空守卫。判据：无固定分级，经济学上通常 0&lt;MPC&lt;1，支出乘数随 MPC 递增。</div>
+      <div class="formula-eq">MPC = ΔC/ΔY；MPS = 1−MPC；简单支出乘数 = 1/(1−MPC)，仅当 0≤MPC&lt;1 时适用。校验：ΔC 有限、ΔY&gt;0；MPC≥1 时不输出貌似有效的乘数。判据：MPC 是区间边际比例，不等于平均消费倾向。</div>
       <p class="formula-desc">输入消费增量 ΔC 与收入增量 ΔY，求 MPC。</p>
     </div>
 
@@ -290,12 +290,13 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['dc', 'dy'],["消费增量 ΔC", "收入增量 ΔY"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const dc=num('dc'),dy=num('dy');
+            if(!isFinite(dc)||!isFinite(dy)||dy<=0){ToolBox.setResult('result','<div class="tip-box tip-error">消费增量须为有限数，收入增量须 >0。</div>');return;}
             const mpc=dc/dy;
             const __g2=dataGrid([
-                [mpc.toFixed(3),'边际消费倾向 MPC'],
-                [(1-mpc).toFixed(3), '边际储蓄倾向 MPS'],
-                [(1/Math.max(1-mpc,1e-9)).toFixed(3), '支出乘数'],
-                [(mpc*100).toFixed(2), 'MPC 百分数']
+                [mpc.toFixed(3),'边际消费倾向 MPC（ΔC/ΔY）'],
+                [(1-mpc).toFixed(3), '边际储蓄倾向 MPS（1−MPC）'],
+                [(mpc>=0&&mpc<1)?(1/(1-mpc)).toFixed(3):'不可计算（简单支出乘数要求 0≤MPC<1）', '支出乘数 1/(1−MPC)'],
+                [(mpc*100).toFixed(2), 'MPC 百分数（相对 ΔY）']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('dc').value = '80';
@@ -316,7 +317,7 @@ function __marginal_propensity_consumeExtras(){
         rows: [
             ['边际消费倾向 MPC', mpc.toFixed(3)],
             ['边际储蓄倾向 MPS', (1-mpc).toFixed(3)],
-            ['支出乘数', (1/Math.max(1-mpc,1e-9)).toFixed(3)],
+            ['支出乘数', (mpc>=0&&mpc<1)?(1/(1-mpc)).toFixed(3):'不可计算（要求 0≤MPC<1）'],
             ['MPC 百分数', (mpc*100).toFixed(2)],
         ]
     });

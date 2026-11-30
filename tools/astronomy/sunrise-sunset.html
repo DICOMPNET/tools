@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://tools.dicomp.net/tools/astronomy/sunrise-sunset.html">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 <style>
   /* 日期输入对齐公共样式 */
@@ -86,10 +86,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -111,18 +111,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -187,6 +187,7 @@
         <input type="number" id="inputTz" value="8" step="0.5" min="-12" max="14" oninput="calc()" placeholder="如 8（-12–14）">
       </div>
     </div>
+    <p data-zh="时区按所选固定偏移计算，不含夏令时；使用定位只更新经纬度，不会覆盖你选择的时区，法定时区或夏令时请手动校正。" style="font-size:12px;color:var(--text-muted);margin:-4px 0 12px;">Time zone uses the selected fixed offset with no daylight saving; geolocation updates latitude/longitude only and keeps your chosen time zone, so adjust manually for legal time or DST.</p>
 
     <label style="margin-bottom:8px;">常用城市预设</label>
     <div class="city-presets" id="cityPresets">
@@ -201,7 +202,7 @@
       <div id="sunrise_sunsetPresets"></div><button type="button" class="btn primary" onclick="calc()">计算</button><button class="btn" type="button" onclick="__sunrise_sunsetExport()">导出明细 CSV</button>
       <button type="button" class="btn" onclick="setToday()">今天</button>
       <button type="button" class="btn" onclick="useMyLocation()">🌐 定位当前位置</button>
-      <button type="button" class="btn" onclick="copyResult()">复制结果</button>
+      <button type="button" class="btn" id="copyResultBtn" onclick="copyResult()" disabled>复制结果</button>
     </div>
 
     <div class="result-box" id="result"></div> <div id="sunrise_sunsetTable"></div> <div id="sunrise_sunsetDiff"></div> <div id="sunrise_sunsetChart"></div> <div id="sunrise_sunsetHist"></div>
@@ -214,6 +215,7 @@
     <div class="timeline-wrap">
       <div class="timeline" id="timeline">
         <div class="timeline-day" id="tlDay"></div>
+        <div class="timeline-day" id="tlDay2"></div>
         <div class="timeline-noon" id="tlNoon"></div>
         <div class="timeline-now" id="tlNow"></div>
       </div>
@@ -226,8 +228,8 @@
 
   <!-- 实时太阳位置 -->
   <div class="card">
-    <h2>🧭 当前太阳位置</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">基于所选日期的太阳参数与该地当前时刻计算的太阳高度角与方位角</p>
+    <h2>🧭 所选日期当地时刻的太阳位置</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">按所选日期、经纬度与时区，把当地时钟时刻换算为 UTC 后计算太阳高度角与方位角（每分钟随当地时钟刷新）</p>
     <div class="sun-vis">
       <div class="compass-box">
         <div id="compass"></div>
@@ -386,8 +388,9 @@ function hourAngle(lat, decl, zenith){
 }
 
 // 任意时刻太阳位置（localMin：当地自午夜起分钟数）
-function sunPosition(lat, decl, localMin, lon, EoT){
-  var TST = ((localMin + EoT + 4 * lon) % 1440 + 1440) % 1440;
+function sunPosition(lat, decl, localMin, lon, EoT, tz){
+  // 当地时钟时间减去时区偏移得到 UTC 分钟，再叠加时差方程与经度项
+  var TST = ((localMin - tz * 60 + EoT + 4 * lon) % 1440 + 1440) % 1440;
   var ha = (TST / 4 < 0) ? (TST / 4 + 180) : (TST / 4 - 180);
   var latR = rad(lat), declR = rad(decl), haR = rad(ha);
   var cosZen = Math.sin(latR) * Math.sin(declR) + Math.cos(latR) * Math.cos(declR) * Math.cos(haR);
@@ -438,7 +441,15 @@ function azimuthDirection(az){
 /* ============ 主计算 ============ */
 var lastResult = null;
 
+function invalidateResult(){
+  lastResult = null;
+  var btn = document.getElementById('copyResultBtn'); if(btn) btn.disabled = true;
+  var tbl = document.getElementById('sunrise_sunsetTable'); if(tbl) tbl.innerHTML = '';
+  var ch = document.getElementById('sunrise_sunsetChart'); if(ch) ch.innerHTML = '';
+}
 function calc(){
+  window.__sunrise_sunset_valid = false;
+  invalidateResult();
   var dateStr = document.getElementById('inputDate').value;
   var lat = parseFloat(document.getElementById('inputLat').value);
   var lon = parseFloat(document.getElementById('inputLon').value);
@@ -495,7 +506,7 @@ function calc(){
   var now = new Date();
   var utcMin = now.getUTCHours() * 60 + now.getUTCMinutes() + now.getUTCSeconds() / 60;
   var localMin = ((utcMin + tz * 60) % 1440 + 1440) % 1440;
-  var pos = sunPosition(lat, p.decl, localMin, lon, p.EoT);
+  var pos = sunPosition(lat, p.decl, localMin, lon, p.EoT, tz);
 
   lastResult = {
     date: dateStr, lat: lat, lon: lon, tz: tz,
@@ -505,7 +516,9 @@ function calc(){
     pos: pos, localMin: localMin
   };
 
+  window.__sunrise_sunset_valid = true;
   renderResult(lastResult);
+  var __cb=document.getElementById('copyResultBtn'); if(__cb) __cb.disabled = false;
   renderTimeline(lastResult);
   renderSunPosition(lastResult);
 }
@@ -557,6 +570,7 @@ function renderResult(r){
 /* ============ 时间轴渲染 ============ */
 function renderTimeline(r){
   var dayEl = document.getElementById('tlDay');
+  var day2El = document.getElementById('tlDay2');
   var noonEl = document.getElementById('tlNoon');
   var nowEl = document.getElementById('tlNow');
   var infoEl = document.getElementById('timelineInfo');
@@ -564,29 +578,32 @@ function renderTimeline(r){
   if(r.status === 'normal'){
     var sr = ((r.sunrise % 1440) + 1440) % 1440;
     var ss2 = ((r.sunset % 1440) + 1440) % 1440;
-    // 处理跨午夜情况（一般日出<日落，若相反则跨午夜）
-    var leftPct, widthPct;
-    if(sr < ss2){
-      leftPct = sr / 1440 * 100;
-      widthPct = (ss2 - sr) / 1440 * 100;
-    } else {
-      leftPct = ss2 / 1440 * 100;
-      widthPct = (1440 - sr + ss2) / 1440 * 100;
-    }
+    // 白昼若跨午夜，拆成「日出→24:00」与「00:00→日落」两段
     dayEl.style.display = 'block';
-    dayEl.style.left = leftPct + '%';
-    dayEl.style.width = widthPct + '%';
+    day2El.style.display = 'none';
+    if(sr < ss2){
+      dayEl.style.left = (sr / 1440 * 100) + '%';
+      dayEl.style.width = ((ss2 - sr) / 1440 * 100) + '%';
+    } else {
+      dayEl.style.left = (sr / 1440 * 100) + '%';
+      dayEl.style.width = ((1440 - sr) / 1440 * 100) + '%';
+      day2El.style.display = 'block';
+      day2El.style.left = '0%';
+      day2El.style.width = (ss2 / 1440 * 100) + '%';
+    }
     var noonPct = (((r.solarNoon % 1440) + 1440) % 1440) / 1440 * 100;
     noonEl.style.display = 'block';
     noonEl.style.left = noonPct + '%';
   } else if(r.status === 'polarDay'){
     dayEl.style.display = 'block';
+    day2El.style.display = 'none';
     dayEl.style.left = '0%';
     dayEl.style.width = '100%';
     noonEl.style.left = (((r.solarNoon % 1440) + 1440) % 1440) / 1440 * 100 + '%';
     noonEl.style.display = 'block';
   } else {
     dayEl.style.display = 'none';
+    day2El.style.display = 'none';
     noonEl.style.left = (((r.solarNoon % 1440) + 1440) % 1440) / 1440 * 100 + '%';
     noonEl.style.display = 'block';
   }
@@ -595,10 +612,15 @@ function renderTimeline(r){
   nowEl.style.left = nowPct + '%';
   nowEl.style.display = 'block';
 
-  const __g2='当前当地时间：<strong>' + minToTime(r.localMin) + '</strong>' +
-    '　|　日出 <strong>' + (r.status === 'normal' ? minToTime(r.sunrise) : '—') + '</strong>' +
-    '　|　正午 <strong>' + minToTime(r.solarNoon) + '</strong>' +
-    '　|　日落 <strong>' + (r.status === 'normal' ? minToTime(r.sunset) : '—') + '</strong>';infoEl.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  var srRaw = r.status === 'normal' ? ((r.sunrise % 1440) + 1440) % 1440 : null;
+  var ssRaw = r.status === 'normal' ? ((r.sunset % 1440) + 1440) % 1440 : null;
+  var cross = srRaw !== null && srRaw > ssRaw;
+  var __en=(document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0;
+  const __g2=(__en?'Local time: <strong>':'当前当地时间：<strong>') + minToTime(r.localMin) + '</strong>' +
+    (__en?'　|　Sunrise <strong>':'　|　日出 <strong>') + (r.status === 'normal' ? minToTime(r.sunrise) : '—') + '</strong>' +
+    (__en?'　|　Noon <strong>':'　|　正午 <strong>') + minToTime(r.solarNoon) + '</strong>' +
+    (__en?'　|　Sunset <strong>':'　|　日落 <strong>') + (r.status === 'normal' ? minToTime(r.sunset) : '—') + '</strong>' +
+    (cross ? (__en?'<br><span style="color:var(--warning);">Daylight crosses midnight: sunset falls on the next calendar day; the bar is split at 00:00.</span>':'<br><span style="color:var(--warning);">白昼跨午夜：日落落在次日，时间轴在 00:00 处拆成两段。</span>') : '');infoEl.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 
 /* ============ 太阳位置渲染（罗盘天穹投影） ============ */
@@ -656,7 +678,7 @@ function renderSunPosition(r){
     '</div>' +
     '<div class="pos-card">' +
       '<div class="num">' + minToTime(r.localMin) + '</div>' +
-      '<div class="sub">当地当前时间</div>' +
+      '<div class="sub">所选日期当地时刻</div>' +
     '</div>' +
     '<div class="pos-card">' +
       '<div class="num">' + (90 - r.pos.zenith).toFixed(1) + '°</div>' +
@@ -668,11 +690,11 @@ function renderSunPosition(r){
   var tipEl = document.getElementById('posTip');
   if(isUp){
     tipEl.className = 'tip-box tip-success';
-    const __g5='☀️ 太阳当前位于地平线以上，高度角 ' + el.toFixed(1) + '°，方位 ' + az.toFixed(1) + '°（' + azimuthDirection(az) + '）。' +
+    const __g5='☀️ 所选日期该时刻太阳位于地平线以上，高度角 ' + el.toFixed(1) + '°，方位 ' + az.toFixed(1) + '°（' + azimuthDirection(az) + '）。' +
       (el > 60 ? ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Sun is high; UV is strong, wear sunscreen.":"太阳较高，紫外线强烈，注意防晒。") : el > 30 ? ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Sun elevation is moderate.":"太阳高度适中。") : '太阳较低，光线柔和。');tipEl.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
   } else {
     tipEl.className = 'tip-box tip-error';
-    const __g6='🌙 太阳当前位于地平线以下（高度角 ' + el.toFixed(1) + '°），为夜间时段。' +
+    const __g6='🌙 所选日期该时刻太阳位于地平线以下（高度角 ' + el.toFixed(1) + '°），为夜间时段。' +
       (r.status === 'polarDay' ? ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"It is polar day; the sun being momentarily below the horizon at the selected time is normal numerical fluctuation.":"当日为极昼，但所选时刻太阳瞬时位于地平线下方属正常数值波动。") : '');tipEl.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   }
 }
@@ -701,11 +723,15 @@ function useMyLocation(){
   navigator.geolocation.getCurrentPosition(function(pos){
     document.getElementById('inputLat').value = pos.coords.latitude.toFixed(4);
     document.getElementById('inputLon').value = pos.coords.longitude.toFixed(4);
-    // 根据经度估算时区
-    var estTz = Math.round(pos.coords.longitude / 15);
-    document.getElementById('inputTz').value = estTz;
+    // 保留用户当前时区：经度/15 无法反映半小时时区、法定时区与夏令时
+    var keptTz = parseFloat(document.getElementById('inputTz').value);
+    if(isNaN(keptTz)) keptTz = 0;
+    var devTz = -new Date().getTimezoneOffset() / 60;
     document.querySelectorAll('.city-btn').forEach(function(b){ b.classList.remove('active'); });
-    ToolBox.showToast(i18nText('toast.msg225'), 'success');
+    var en=(document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0;
+    var tzTxt='UTC'+(keptTz>=0?'+':'')+keptTz;
+    var devTxt='UTC'+(devTz>=0?'+':'')+devTz;
+    ToolBox.showToast(en?('Location updated. Time zone kept at '+tzTxt+' (device '+devTxt+'); adjust manually for legal time or DST.'):('已更新位置，时区保留为 '+tzTxt+'（设备时区 '+devTxt+'）。法定时区或夏令时请手动校正。'), (Math.abs(keptTz-devTz)>0.01?'info':'success'));
     calc();
   }, function(err){
     ToolBox.showToast('定位失败：' + (err.message || '未授权'), 'error');
@@ -726,7 +752,7 @@ function copyResult(){
   lines.push('日照时长(几何)：' + formatDuration(r.sunshine));
   lines.push('太阳赤纬：' + r.decl.toFixed(3) + '°');
   lines.push('时差方程：' + (r.EoT >= 0 ? '+' : '') + r.EoT.toFixed(2) + ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" min":" 分钟"));
-  lines.push('当前太阳：高度 ' + r.pos.elevation.toFixed(1) + '°, 方位 ' + r.pos.azimuth.toFixed(1) + '° (' + azimuthDirection(r.pos.azimuth) + ')');
+  lines.push('所选日期该时刻太阳：高度 ' + r.pos.elevation.toFixed(1) + '°, 方位 ' + r.pos.azimuth.toFixed(1) + '° (' + azimuthDirection(r.pos.azimuth) + ')');
   ToolBox.copyText(lines.join('\n'), i18nText('msg600'));
 }
 
@@ -908,6 +934,7 @@ function __sunrise_sunsetRender(keys,rk,en){
 }
 function __sunrise_sunsetExtras(){
     if (typeof TBKit === 'undefined') return;
+    if(!window.__sunrise_sunset_valid){var __tb=document.getElementById('sunrise_sunsetTable');if(__tb)__tb.innerHTML='';return;}
     if (__sunrise_sunset_skip) return;
     var snap=__sunrise_sunsetSnap();
     var keys=Object.keys(snap);

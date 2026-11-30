@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://tools.dicomp.net/tools/fitness/generator.html">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 <meta property="og:image" content="https://tools.dicomp.net/og-image.png">
@@ -36,10 +36,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -60,18 +60,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -261,7 +261,13 @@ function gen() {
   h += '<p><strong>目标总重：</strong>' + kg(target) + ' kg　<strong>杆重：</strong>' + kg(bar) + ' kg　<strong>每侧上限：</strong>' + maxN + ' 片</p>';
   h += '<p><strong>每侧配重：</strong>' + (r.plates.length ? kg(sideSum) + ' kg（' + r.plates.length + ' 片：' + r.plates.map(kg).join(' + ') + '）' : '0 kg（不放片）') + '</p>';
   h += '<p><strong>实际总重：</strong>' + kg(bar) + ' + 2 × ' + kg(sideSum) + ' = ' + kg(achieved) + ' kg</p>';
-  h += '<p><strong>误差：</strong>' + (Math.abs(diff) < 1e-9 ? '0 kg（精确命中）' : kg(diff) + ' kg（' + (diff < 0 ? '略轻，剩余 ' + kg(r.rest) + ' kg/侧无法用 1.25 kg 最小片拼出' : '略重') + '）') + '</p>';
+  var diffReason='';
+  if(diff < 0){
+    if(r.rest > 1e-9 && r.plates.length >= maxN) diffReason='略轻，已达到每侧 '+maxN+' 片上限，剩余 '+kg(r.rest)+' kg/侧无法继续配片';
+    else if(r.rest > 1e-9) diffReason='略轻，剩余 '+kg(r.rest)+' kg/侧无法用 1.25 kg 最小片拼出';
+    else diffReason='略轻';
+  } else diffReason='略重';
+  h += '<p><strong>误差：</strong>' + (Math.abs(diff) < 1e-9 ? '0 kg（精确命中）' : kg(diff) + ' kg（' + diffReason + '）') + '</p>';
   h += '<p style="font-size:12px;color:var(--text-muted);">说明：杠铃双侧对称上片，每侧合计即上表片重；若器械片规格与标准库不同，请输入等效单侧片重。</p>';
   res.innerHTML = h;
 }

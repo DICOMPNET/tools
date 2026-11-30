@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="输入观测视高度角，用 Saemundsson 近似公式（单位角分）估算近地面大气折射量，并换算为度、角秒与修正后真高度角，用于天文观测与望远镜指向的折射修正">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,19 +62,19 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -127,7 +127,7 @@
     <div class="toolbar">
       <button class="btn primary" onclick="calcTool()">计算</button>
       <button class="btn" onclick="resetForm()">重置</button>
-      <button class="btn" onclick="__atmospheric_refractionExport()">导出明细 CSV</button>
+      <button class="btn" id="atmosphericRefractionExport" onclick="__atmospheric_refractionExport()">导出明细 CSV</button>
     </div>
 
     <div class="result-box" id="result"></div>
@@ -215,10 +215,15 @@ function calcTool(){
             const raw=el.value.trim();const h=parseFloat(raw);
             if(!(raw!==''&&isFinite(h)&&h>=0&&h<=90)){
                 el.classList.add('input-error');el.setAttribute('aria-invalid','true');
-                ToolBox.setResult('result','<p style="color:var(--danger,#B91C1C);font-size:14px;">'+(en?'Enter an apparent altitude from 0 to 90°.':'视高度角需填写 0–90° 的有效数值；留空、负数或超过 90° 不计算。')+'</p>');
+                var __bt=document.getElementById('atmospheric_refractionTable');if(__bt)__bt.innerHTML='';
+                var __bc=document.getElementById('atrfChart');if(__bc)__bc.innerHTML='';
+                var __bd=document.getElementById('atmospheric_refractionDiff');if(__bd)__bd.innerHTML='';
+                var __be=document.getElementById('atmosphericRefractionExport');if(__be)__be.disabled=true;
+                ToolBox.setResult('result','<p style="color:var(--danger,#B91C1C);font-size:14px;">'+(en?'Enter an apparent altitude from 0 to 90°. The detail table is cleared and export is disabled until the input is valid.':'视高度角需填写 0–90° 的有效数值；留空、负数或超过 90° 不计算，已清空明细表并禁用导出。')+'</p>');
                 return;
             }
             el.classList.remove('input-error');el.removeAttribute('aria-invalid');
+            var __be2=document.getElementById('atmosphericRefractionExport');if(__be2)__be2.disabled=false;
             const solution = refractionFromApparent(h);
             const R = solution.refraction;
             const __g1=dataGrid([
@@ -259,6 +264,12 @@ function __atmospheric_refractionExtras(){
 }
 function __atmospheric_refractionExport(){
     if (typeof TBKit === 'undefined') return;
+    var hEl=document.getElementById('h'),raw=hEl?hEl.value.trim():'',h=parseFloat(raw);
+    if(!(raw!==''&&isFinite(h)&&h>=0&&h<=90)){
+        var en=(document.documentElement.lang||'').toLowerCase().indexOf('en')===0;
+        ToolBox.showToast(en?'Enter a valid altitude before exporting':'请先输入 0–90° 的有效视高度角再导出','warning');
+        return;
+    }
     try { TBKit.util.exportTable('#atmospheric_refractionTable','atmospheric-refraction.csv'); } catch(e){}
 }
 function __atmospheric_refractionPresets(){

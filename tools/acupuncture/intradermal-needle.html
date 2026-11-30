@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://tools.dicomp.net/tools/acupuncture/intradermal-needle.html">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 <style>
 .time-big{font-size:44px;font-weight:700;color:var(--primary);line-height:1.2;}
@@ -45,10 +45,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -70,18 +70,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -297,12 +297,12 @@ function calc(){
   var purp = document.getElementById('purpose').value;
 
   var factor = PART_FACTOR[part]*SEASON_FACTOR[season]*PATIENT_FACTOR[patient]*PURP_FACTOR[purp];
+  var seasonCap = season==='summer' ? 48 : t.maxHr;
   var hours = Math.round(t.base*factor);
-  // 限制在类型范围内
-  hours = Math.max(8, Math.min(t.maxHr, hours));
+  hours = Math.max(8, Math.min(seasonCap, hours));
   var days = Math.round(hours/24*10)/10;
   var minH = Math.max(8, Math.round(hours*0.7));
-  var maxH = Math.min(t.maxHr, Math.round(hours*1.3));
+  var maxH = Math.min(seasonCap, Math.round(hours*1.3));
 
   var html = '<p>类型：<strong>'+t.name+'</strong> ｜ 部位：'+getPartName(part)+' ｜ 季节：'+getSeasonName(season)+'</p>';
   html += '<p style="font-size:13px;color:var(--text-muted);">'+t.desc+'</p>';
@@ -315,7 +315,7 @@ function calc(){
   html += '<div class="stat-grid">';
   html += '<div class="stat-card"><div class="val">'+days+'</div><div class="lbl">天数</div></div>';
   html += '<div class="stat-card"><div class="val">'+factor.toFixed(2)+'</div><div class="lbl">综合系数</div></div>';
-  html += '<div class="stat-card"><div class="val">'+t.maxHr+'</div><div class="lbl">该型上限(时)</div></div>';
+  html += '<div class="stat-card"><div class="val">'+seasonCap+'</div><div class="lbl">本次季节上限(时)</div></div>';
   html += '</div>';
 
   html += '<div class="tip-box tip-info" style="margin-top:12px;">';
@@ -380,8 +380,9 @@ function copyResult(){
   var patient = document.getElementById('patient').value;
   var purp = document.getElementById('purpose').value;
   var factor = PART_FACTOR[part]*SEASON_FACTOR[season]*PATIENT_FACTOR[patient]*PURP_FACTOR[purp];
-  var hours = Math.max(8, Math.min(t.maxHr, Math.round(t.base*factor)));
-  ToolBox.copyText(t.name+'('+getPartName(part)+')推荐留置：'+hours+'小时(约'+(hours/24).toFixed(1)+'天)', i18nText('msg204'));
+  var seasonCap = season==='summer' ? 48 : t.maxHr;
+  var hours = Math.max(8, Math.min(seasonCap, Math.round(t.base*factor)));
+  ToolBox.copyText(t.name+'('+getPartName(part)+')推荐留置：'+hours+'小时(约'+(hours/24).toFixed(1)+'天，本次上限'+seasonCap+'小时)', i18nText('msg204'));
 }
 
 renderTypes();
@@ -401,12 +402,12 @@ calc();
   <h3 class="related-tools-title">🔗 相关工具</h3>
   <div class="related-tools-grid">
     <a href="recommender-time.html" class="related-tool-card">
-      <span class="rt-icon">📍</span>
-      <span class="rt-info"><span class="rt-name">留针时间（按病症）推荐</span><span class="rt-desc">按病症类型与体质建议留针时长范围，并提示禁忌与注意事项，供针灸操作参考（仅供参考，非医疗处方，请遵医…</span></span>
+      <span class="rt-icon">🎲</span>
+      <span class="rt-info"><span class="rt-name">留针时间随机参考（固定资料条目）</span><span class="rt-desc">从 10 条固定资料条目中随机抽取留针时长参考，逐条展示条目名称、建议时长与提示；</span></span>
     </a>
     <a href="recommender-acupoint.html" class="related-tool-card">
-      <span class="rt-icon">💊</span>
-      <span class="rt-info"><span class="rt-name">穴位配伍（开四关）组合推荐</span><span class="rt-desc">基于合谷、太冲等「开四关」经典配伍思路，按调理目标推荐穴位组合与定位，供针灸爱好者与理疗师参考（仅供…</span></span>
+      <span class="rt-icon">🎲</span>
+      <span class="rt-info"><span class="rt-name">穴位配伍随机参考（固定资料条目）</span><span class="rt-desc">从 10 条固定配伍条目中随机抽取，展示组合名称、适用描述与作用；</span></span>
     </a>
     
     <a href="pediatric-tuina.html" class="related-tool-card">

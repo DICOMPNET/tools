@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="三角形面积计算器（海伦公式）。输入三边长 a、b、c，按半周长 s 求面积 A = √(s(s−a)(s−b)(s−c))，适用于已知三边而不知高的情况">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -262,6 +262,7 @@ function calcTool(force){
                 ToolBox.setResult('result','<p style="color:var(--text-muted);">请填写三条边长 a、b、c 后再计算。</p>');
                 var __t=document.getElementById('triangle_heronTable'); if(__t) __t.innerHTML='';
                 var __f=document.getElementById('triFig'); if(__f) __f.innerHTML='';
+                __lastHistKey='';
                 return;
             }
             const a = num('a'), b = num('b'), c = num('c');
@@ -269,7 +270,9 @@ function calcTool(force){
             const valid = a>0 && b>0 && c>0 && a+b>c && a+c>b && b+c>a;
             if(!valid){
                 const __g1='<p style="color:var(--danger);">这三条边不能构成三角形：需满足任意两边之和大于第三边（当前 ' + a + '、' + b + '、' + c + '）。</p>';ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
+                var __t2=document.getElementById('triangle_heronTable'); if(__t2) __t2.innerHTML='';
                 drawFigure(a, b, c, 0);
+                __lastHistKey='';
                 return;
             }
             const A = Math.sqrt(s * (s - a) * (s - b) * (s - c));
@@ -347,7 +350,13 @@ function copyResult(){
 }
 function shareResult(){
   if (typeof TBKit === 'undefined') return;
-  TBKit.share.copyLink({ a: num('a'), b: num('b'), c: num('c') });
+  var a = String(document.getElementById('a').value||'').trim();
+  var b = String(document.getElementById('b').value||'').trim();
+  var c = String(document.getElementById('c').value||'').trim();
+  var na = parseFloat(a), nb = parseFloat(b), nc = parseFloat(c);
+  var valid = a!==''&&b!==''&&c!==''&&isFinite(na)&&isFinite(nb)&&isFinite(nc)&&na>0&&nb>0&&nc>0&&na+nb>nc&&na+nc>nb&&nb+nc>na;
+  if (!valid) { ToolBox.setResult('result','<p style="color:var(--danger)">当前输入不能构成三角形，已阻止生成分享链接。</p>'); return; }
+  TBKit.share.copyLink({ a: a, b: b, c: c });
 }
 calcTool(1);
 if (typeof TBKit !== 'undefined') {
@@ -374,8 +383,11 @@ function __triangle_heronExtras(){
     var a = num('a'), b = num('b'), c = num('c');
     var s = (a + b + c) / 2;
     var valid = a>0 && b>0 && c>0 && a+b>c && a+c>b && b+c>a;
+    if (!isFinite(__triangle_heronNum('a')) || !isFinite(__triangle_heronNum('b')) || !isFinite(__triangle_heronNum('c')) || !valid) {
+      var __bad=document.getElementById('triangle_heronTable'); if(__bad) __bad.innerHTML='';
+      return;
+    }
     var A = Math.sqrt(s * (s - a) * (s - b) * (s - c));
-    if (!isFinite(__triangle_heronNum('a')) || !isFinite(__triangle_heronNum('b')) || !isFinite(__triangle_heronNum('c'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#triangle_heronTable',{
         head: en?['Item','Value']:['项目','数值'],

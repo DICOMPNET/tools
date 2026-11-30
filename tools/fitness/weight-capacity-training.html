@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://tools.dicomp.net/tools/fitness/weight-capacity-training.html">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -38,10 +38,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -63,18 +63,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -217,17 +217,24 @@ function intensityZone(pct){
 }
 function calc(){
   var weight=num('weight'),sets=num('sets'),reps=num('reps'),onerm=num('onerm');
+  var onermRaw=String(document.getElementById('onerm').value==null?'':document.getElementById('onerm').value).trim();
   var en=typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn();
-  if(weight<=0 || sets<=0 || reps<=0){
-    document.getElementById('res').innerHTML='<p style="color:var(--text-muted)">'+(en?'Enter weight, sets and reps first.':'请填写重量、组数与次数后再计算。')+'</p>';
-    var tb=document.getElementById('weight_capacity_trainingTable'); if(tb) tb.innerHTML='';
+  var bad='';
+  if(weight<1||weight>1000)bad=(en?'Weight must be 1-1000 kg.':'重量须为 1–1000 kg。');
+  else if(!Number.isInteger(sets)||sets<1||sets>20)bad=(en?'Sets must be an integer from 1 to 20.':'组数须为 1–20 的整数。');
+  else if(!Number.isInteger(reps)||reps<1||reps>100)bad=(en?'Reps must be an integer from 1 to 100.':'次数须为 1–100 的整数。');
+  else if(onermRaw!==''&&(!isFinite(onerm)||onerm<1||onerm>2000))bad=(en?'Known 1RM must be between 1 and 2000 kg.':'已知 1RM 须为 1–2000 kg（可留空）。');
+  setInvalid(document.getElementById('weight'),weight<1||weight>1000);
+  setInvalid(document.getElementById('sets'),!Number.isInteger(sets)||sets<1||sets>20);
+  setInvalid(document.getElementById('reps'),!Number.isInteger(reps)||reps<1||reps>100);
+  if(bad){
+    lastResult='';
+    document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ '+bad+'</p>';
+    ['weight_capacity_trainingTable','weight_capacity_trainingDiff','weight_capacity_trainingChart','weight_capacity_trainingHist'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
     return;
   }
-  setInvalid(document.getElementById('weight'),weight<1||weight>1000);
-  setInvalid(document.getElementById('sets'),sets<1||sets>20);
-  setInvalid(document.getElementById('reps'),reps<1||reps>100);
   // SF-N19：已知 1RM 小于当前工作重量时强度>100%、90% 建议重量反而低于在用重量，须拦截
-  if(onerm>0 && onerm<weight){ document.getElementById('res').innerHTML='<p style="color:var(--danger);">已知 1RM 不能小于当前工作重量（'+weight+' kg）</p>'; return; }
+  if(onerm>0 && onerm<weight){ lastResult=''; document.getElementById('res').innerHTML='<p style="color:var(--danger);">已知 1RM 不能小于当前工作重量（'+weight+' kg）</p>'; ['weight_capacity_trainingTable','weight_capacity_trainingDiff','weight_capacity_trainingChart','weight_capacity_trainingHist'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';}); return; }
   var volume=weight*sets*reps;
   var totalReps=sets*reps;
   var est1rm=onerm>0?onerm:weight*(1+reps/30);
@@ -257,7 +264,7 @@ function calc(){
 function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
 function resetAll(){document.getElementById('weight').value=60;document.getElementById('sets').value=4;document.getElementById('reps').value=10;document.getElementById('onerm').value='';HIST_IDS.forEach(function(id){setInvalid(document.getElementById(id),false);});calc();ToolBox.showToast(i18nText(),'info');}
 function snap(){var o={};HIST_IDS.forEach(function(id){o[id]=val(id);});return o;}
-function applySnap(o){HIST_IDS.forEach(function(id){var el=document.getElementById(id);if(el&&o[id]!==undefined)el.value=o[id];});}
+function applySnap(o){o=o||{};HIST_IDS.forEach(function(id){var el=document.getElementById(id);if(el&&o[id]!==undefined)el.value=o[id];});}
 function sumStr(){return val('weight')+'kg×'+val('sets')+'×'+val('reps')+'='+(num('weight')*num('sets')*num('reps')).toFixed(0)+'kg';}
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_training_volume';}}
 function saveHistory(){try{var w=num('weight'),s=num('sets'),r=num('reps');if(w<1||w>1000||s<1||s>20||r<1||r>100)return;var list=JSON.parse(localStorage.getItem(historyKey())||'[]');list.unshift({snap:snap(),label:sumStr(),time:new Date().toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit'})});if(list.length>8)list=list.slice(0,8);localStorage.setItem(historyKey(),JSON.stringify(list));renderHistory();}catch(e){}}

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="坡度载荷因数计算器是一款免费的在线航空航天工具，输入机动坡度角 φ（度），按 n=1/cos(φ) 计算载荷因数，评估转弯过载对结构与乘员的影响，适用于飞行力学分析、机动包线校核">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -194,13 +194,21 @@
 </div>
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
-function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function dataGrid(rows){if(!Array.isArray(rows))return '';let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            const phi=num('phi')*Math.PI/180;
+            var raw=String(document.getElementById('phi').value).trim();
+            var phiDeg=Number(raw);
+            if(raw===''||!isFinite(phiDeg)||phiDeg<0||phiDeg>=90){
+                var msg=raw===''?'请填写坡度角后再计算。':'坡度角须在 0° 至小于 90° 之间；90° 时 cosφ=0，协调转弯模型无定义。';
+                ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+msg+'</p>');
+                var c0=document.getElementById('blChart'),t0=document.getElementById('blTable');if(c0)c0.innerHTML='';if(t0)t0.innerHTML='';
+                return;
+            }
+            const phi=phiDeg*Math.PI/180;
             const n=1/Math.cos(phi);
             const __g1=dataGrid([
                 [n.toFixed(3),'载荷因数 n'],
-                [(phi*180/Math.PI).toFixed(4), '坡度角 (°)'],
+                [phiDeg.toFixed(4), '坡度角 (°)'],
                 [(Math.tan(phi)*100).toFixed(4), '坡度 (%)'],
                 [(n*n-1).toFixed(4), '载荷因数平方减一'],
                 [(Math.cos(phi)).toFixed(6), '坡度角余弦 cos φ']

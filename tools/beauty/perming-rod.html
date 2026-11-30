@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="烫发卷杠对照是一款免费的在线美容护肤工具，列出卷杠直径与卷度效果对应关系，辅助选择卷杠获得理想卷度。想烫大卷还是小卷，先查卷杠直径对应效果。短发怕卷度太紧，选大杠控制弧度。">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 <style>
 .rod-card{background:var(--result-bg);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px;transition:all 0.2s;cursor:pointer;}
@@ -48,10 +48,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -73,18 +73,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -250,10 +250,13 @@ const rods=[
    tip:'仅做蓬松和轻微弯度，最自然'}
 ];
 
+var __permingVisible=[],__permingHairLen='medium',__permingSelected=null;
 function filterRods(){
   const curlType=document.getElementById('targetCurl').value;
   const hairLen=document.getElementById('hairLen').value;
   const filtered=curlType==='all'?rods:rods.filter(r=>r.curlType===curlType);
+  __permingVisible=filtered.slice();__permingHairLen=hairLen;
+  if(__permingSelected!=null&&!filtered.some(r=>r.size===__permingSelected)){__permingSelected=null;document.getElementById('detailPanel').innerHTML='';}
   renderRods(filtered,hairLen);
 }
 
@@ -266,7 +269,7 @@ function renderRods(list,hairLen){
   const __h1=list.map(r=>{
     const size=Math.max(20,r.size*2.5);
     const lenText=hairLen==='short'?r.short:hairLen==='medium'?r.medium:r.long;
-    return `<div class="rod-card" onclick="showDetail(${r.size})">
+    return `<div class="rod-card" data-size="${r.size}" onclick="showDetail(${r.size})">
       <div class="rod-visual">
         <div class="rod-circle" style="width:${size}px;height:${size}px;border-color:${r.color};"></div>
         <div class="rod-info">
@@ -277,15 +280,16 @@ function renderRods(list,hairLen){
       <div style="font-size:12px;color:var(--text-secondary);padding-left:${size+24}px;">${lenText}</div>
     </div>`;
   }).join('');if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){container.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}container.innerHTML=__h1;
+  if(__permingSelected!=null){var __sel=container.querySelector('.rod-card[data-size="'+__permingSelected+'"]');if(__sel)__sel.classList.add('active');}
 }
 
 function showDetail(size){
   const rod=rods.find(r=>r.size===size);
   if(!rod)return;
+  __permingSelected=size;
   document.querySelectorAll('.rod-card').forEach(c=>c.classList.remove('active'));
-  const cards=document.querySelectorAll('.rod-card');
-  const idx=rods.findIndex(r=>r.size===size);
-  if(cards[idx])cards[idx].classList.add('active');
+  const card=document.querySelector('.rod-card[data-size="'+size+'"]');
+  if(card)card.classList.add('active');
 
   const __h2=`
     <div class="ref-card" style="margin-top:16px;">
@@ -477,15 +481,15 @@ function __perming_rodExtras(){
 function __perming_rodExport(){
     if (typeof TBKit === 'undefined') return;
     try{
-        var box=document.querySelector('#perming_rodTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__perming_rodSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __perming_rodRender(keys,en?'Result':'结果',en);
-        }
+        var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+        var rows=[[en?'Selected':'当前选择',en?'Size':'规格',en?'Diameter':'直径',en?'Curl type':'卷度类型',en?'Effect':'效果',en?'Short hair':'短发适用',en?'Medium hair':'中发适用',en?'Long hair':'长发适用',en?'Tip':'提示']];
+        if(!__permingVisible.length){rows.push([en?'No match':'无匹配','','','','','','','']);}
+        __permingVisible.forEach(function(r){
+            rows.push([r.size===__permingSelected?(en?'Yes':'是'):'',r.name,r.diameter,r.curlName,r.effect,r.short,r.medium,r.long,r.tip]);
+        });
+        if(TBKit.util.exportTableRows)TBKit.util.exportTableRows('perming-rod-detail.csv',rows);
+        else TBKit.export.csv('perming-rod-detail.csv',rows);
     }catch(e){}
-    try { TBKit.util.exportTable('#perming_rodTable','perming-rod.csv'); } catch(e){}
 }
 function __perming_rodPresets(){
     if (typeof TBKit === 'undefined') return;

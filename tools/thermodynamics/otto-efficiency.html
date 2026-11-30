@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="奥托循环效率计算器是一款免费的在线热力学工具，输入压缩比 r 与比热比 γ，计算理想汽油机（定容加热）奥托循环热效率 η，用于发动机循环对比与压缩比影响分析">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -280,17 +280,25 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['r', 'g'],["压缩比 r", "比热比 γ"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const r=num('r'),g=num('g');
-            const eff=1-1/Math.pow(r, g-1);
-            const __g2=dataGrid([
-                [(eff*100).toFixed(2),'热效率 η (%)'],
-                [(1-eff).toFixed(4), '能量损失比'],
-                [(1/Math.pow(r,g-1)).toFixed(5), '损失项 1/r^(γ−1)'],
-                [(r).toFixed(2), '压缩比']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
-        }
-function resetForm(){document.getElementById('r').value = '10';
+  var re_=document.getElementById('r'),ge=document.getElementById('g');
+  var rs=String(re_.value==null?'':re_.value).trim(),gs=String(ge.value==null?'':ge.value).trim();
+  var r=parseFloat(rs),g=parseFloat(gs),bad='';
+  if(rs===''||isNaN(r))bad='请填写「压缩比 r」后再计算。';
+  else if(gs===''||isNaN(g))bad='请填写「比热比 γ」后再计算。';
+  else if(!(r>1))bad='压缩比 r 必须大于 1（r=1 无压缩）。';
+  else if(!(g>1))bad='比热比 γ 必须大于 1。';
+  if(bad){
+    var t=document.getElementById('otto_efficiencyTable');if(t)t.innerHTML='';
+    ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+bad+'</p>');return;
+  }
+  var eff=1-1/Math.pow(r,g-1);
+  var __g2=dataGrid([
+    [(eff*100).toFixed(2),'热效率 η (%)'],
+    [(1-eff).toFixed(4),'能量损失比'],
+    [(1/Math.pow(r,g-1)).toFixed(5),'损失项 1/r^(γ−1)'],
+    [r.toFixed(2),'压缩比 r']
+  ]);ToolBox.setResult('result',__g2);
+}function resetForm(){document.getElementById('r').value = '10';
       document.getElementById('g').value = '1.4';
       calcTool();}
 calcTool();
@@ -301,7 +309,7 @@ function __otto_efficiencyExtras(){
     if (typeof TBKit === 'undefined') return;
     var r=num('r'),g=num('g');
     var eff=1-1/Math.pow(r, g-1);
-    if (!isFinite(__otto_efficiencyNum('r')) || !isFinite(__otto_efficiencyNum('g'))) return;
+    if (!isFinite(__otto_efficiencyNum('r')) || !isFinite(__otto_efficiencyNum('g')) || __otto_efficiencyNum('r')<=1 || __otto_efficiencyNum('g')<=1) {var __ot=document.getElementById('otto_efficiencyTable');if(__ot)__ot.innerHTML='';return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#otto_efficiencyTable',{
         head: en?['Item','Value']:['项目','数值'],

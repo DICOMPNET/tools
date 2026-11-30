@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://tools.dicomp.net/tools/fitness/angle-motion.html">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -38,10 +38,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -63,18 +63,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -205,6 +205,7 @@
   return __r;
 }
 function __tbInputGuardCore(_ids,_labels){
+  _ids=_ids||[];_labels=_labels||[];
   var __TPL='请填写「%s」后再计算。';
   var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
   var _vals=[],_firstBad=-1;
@@ -266,9 +267,16 @@ function calc(){
     var __ig=__tbInputGuard(['angle', 'lever', 'load'],["关节角度 θ（度，肢段与竖直方向夹角）", "外部力臂 r（cm）", "负荷 m（kg）"]);if(__ig){const __g1=__ig;ToolBox.setResult("res",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 var angle=num('angle'),lever=num('lever'),m=num('load');
   var elA=document.getElementById('angle'),elL=document.getElementById('lever'),elM=document.getElementById('load');
-  setInvalid(elA,angle<0||angle>180);
-  setInvalid(elL,lever<=0);
-  setInvalid(elM,m<0);
+  var invalid=(!isFinite(angle)||angle<0||angle>180||!isFinite(lever)||lever<=0||!isFinite(m)||m<0);
+  setInvalid(elA,!isFinite(angle)||angle<0||angle>180);
+  setInvalid(elL,!isFinite(lever)||lever<=0);
+  setInvalid(elM,!isFinite(m)||m<0);
+  if(invalid){
+    lastResult='';
+    document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请输入有效关节角度（0–180°）、外部力臂（>0 cm）与负荷（≥0 kg）。</p>';
+    ['angle_motionTable','angle_motionDiff','angle_motionChart','angle_motionHist'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+    return;
+  }
   var g=9.81,r=lever/100,rIn=0.05;
   var rad=angle*Math.PI/180;
   var sin=Math.sin(rad);
@@ -298,7 +306,7 @@ function setInvalid(el,inv){if(!el)return;if(inv){el.classList.add('input-error'
 function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
 function resetAll(){document.getElementById('angle').value=90;document.getElementById('lever').value=35;document.getElementById('load').value=10;HIST_IDS.forEach(function(id){setInvalid(document.getElementById(id),false);});calc();ToolBox.showToast(i18nText(),'info');}
 function snap(){var o={};HIST_IDS.forEach(function(id){o[id]=val(id);});return o;}
-function applySnap(o){HIST_IDS.forEach(function(id){var el=document.getElementById(id);if(el&&o[id]!==undefined)el.value=o[id];});}
+function applySnap(o){o=o||{};HIST_IDS.forEach(function(id){var el=document.getElementById(id);if(el&&o[id]!==undefined)el.value=o[id];});}
 function sumStr(){return '角度='+val('angle')+'° 力臂='+val('lever')+'cm 负荷='+val('load')+'kg';}
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_angle_motion';}}
 function saveHistory(){try{if(angle<0||angle>180||lever<=0)return;var list=JSON.parse(localStorage.getItem(historyKey())||'[]');list.unshift({snap:snap(),label:sumStr(),time:new Date().toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit'})});if(list.length>8)list=list.slice(0,8);localStorage.setItem(historyKey(),JSON.stringify(list));renderHistory();}catch(e){}}

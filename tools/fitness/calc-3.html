@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="体脂率计算（ Navy公式）是一款免费的在线健身运动工具，使用美国海军 circumference 公式，根据颈围、腰围、臀围估算体脂率。无卡尺时用卷尺量腰/颈（女性加臀）围估算体脂率，适合家庭自测。">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -38,10 +38,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -63,18 +63,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -145,7 +145,7 @@
 <div class="input-row">
       <div>
         <label for="gender">性别</label>
-        <select id="gender">
+        <select id="gender" onchange="syncHip()">
           <option value="male">男</option>
           <option value="female">女</option>
         </select>
@@ -268,6 +268,7 @@
   return __r;
 }
 function __tbInputGuardCore(_ids,_labels){
+  _ids=_ids||[];_labels=_labels||[];
   var __TPL='请填写「%s」后再计算。';
   var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
   var __TPL3="<p style=\"color:var(--danger)\">⚠ 「%s」不能为负值。</p>";
@@ -362,20 +363,25 @@ function saveInputs() {
   }
 }
 
+function syncHip(){
+  var row=document.getElementById('hipRow');
+  if(row) row.style.display=(document.getElementById('gender').value==='male')?'none':'';
+}
 function calculate() {
-    var __ig=__tbInputGuard(['height', 'neck', 'waist', 'hip'],["身高（cm）", "颈围（cm）", "腰围（cm，肚脐处）", "臀围（cm，女性必填）"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+    syncHip();
+    var __ig=__tbInputGuard(['height', 'neck', 'waist'],["身高（cm）", "颈围（cm）", "腰围（cm，肚脐处）"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const gender = document.getElementById('gender').value;
   const height = parseFloat(document.getElementById('height').value) || 0;
   const neck = parseFloat(document.getElementById('neck').value) || 0;
   const waist = parseFloat(document.getElementById('waist').value) || 0;
   const hip = parseFloat(document.getElementById('hip').value) || 0;
 
-  if (!height || !neck || !waist) {
-    ToolBox.showToast(i18nText('toast.msg716'), 'error');
+  if (height < 50 || height > 250 || neck < 10 || neck > 80 || waist < 10 || waist > 200) {
+    ToolBox.setResult('result', '<p style="color:var(--danger)">⚠ 请填写有效围度：身高 50–250 cm、颈围 10–80 cm、腰围 10–200 cm。</p>');
     return;
   }
-  if (gender === 'female' && !hip) {
-    ToolBox.showToast(i18nText('toast.msg128'), 'error');
+  if (gender === 'female' && (hip < 10 || hip > 200)) {
+    ToolBox.setResult('result', '<p style="color:var(--danger)">⚠ 女性需填写有效臀围（10–200 cm）。</p>');
     return;
   }
 
@@ -428,7 +434,7 @@ const gender = document.getElementById('gender').value;
 }
 
 function copyResult() {
-  const text = document.getElementById('result').innerText.trim();
+  const _r=document.getElementById('result');const text=String((_r&&(_r.innerText!=null?_r.innerText:_r.textContent))||'').trim();
   if (!text || text.includes('输入围度后')) {
     ToolBox.showToast(i18nText('toast.msg673'), 'warning');
     return;

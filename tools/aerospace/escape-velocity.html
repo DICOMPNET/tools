@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="逃逸速度计算器是一款免费的在线航空航天工具，输入天体引力参数 μ 与半径 r，按 v=√(2μ/r) 求脱离天体引力所需最小速度，用于航天轨道设计">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -108,7 +108,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入引力参数 μ 与天体半径 r，求逃逸速度。">Compute escape velocity from the gravitational constant and body radius.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">逃逸速度：v_e = √(2μ ÷ r)（m/s，μ 引力参数 m³/s²、r 距中心体半径 m）；联动卡：同高度圆轨道速度 = v_e ÷ √2、逃逸速度 (km/s) = v_e ÷ 1000、逃逸比动能 = 2μ ÷ r（J/kg）。校验：μ 与 r 两项非空守卫（无分母报错项）。判据：无固定分级，逃逸速度恒为同半径圆轨道速度的 √2 倍。</div>
+      <div class="formula-eq">逃逸速度：v_e = √(2μ ÷ r)（m/s，μ 引力参数 m³/s²、r 距中心体半径 m）；联动卡：同高度圆轨道速度 = v_e ÷ √2、逃逸速度 (km/s) = v_e ÷ 1000、逃逸比动能 = μ ÷ r（J/kg）。校验：μ 与 r 两项非空守卫（无分母报错项）。判据：无固定分级，逃逸速度恒为同半径圆轨道速度的 √2 倍。</div>
       <p class="formula-desc">输入引力参数 μ 与天体半径 r，求逃逸速度。</p>
     </div>
 
@@ -202,6 +202,7 @@
   return __r;
 }
 function __tbInputGuardCore(_ids,_labels){
+  _ids=_ids||[];_labels=_labels||[];
   var __TPL='请填写「%s」后再计算。';
   var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
   var _vals=[],_firstBad=-1;
@@ -256,16 +257,17 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
-function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function dataGrid(rows){if(!Array.isArray(rows))return '';let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
               var __ig=__tbInputGuard(['mu', 'r'],["引力参数 μ (m³/s²)", "半径 r (米)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const mu=num('mu'),r=num('r');
+            if(!(mu>0)||!(r>0)){ToolBox.setResult('result','<p style="color:var(--danger)">引力参数 μ 与半径 r 均须为有限正数；半径是距中心距离，不是地表高度。</p>');var c0=document.getElementById('evChart'),t0=document.getElementById('evTable');if(c0)c0.innerHTML='';if(t0)t0.innerHTML='';return;}
             const v=Math.sqrt(2*mu/r);
             const __g2=dataGrid([
                 [v.toFixed(1),'逃逸速度 v (m/s)'],
                 [(v/Math.SQRT2).toFixed(1), '同高度圆轨道速度 (m/s)'],
                 [(v/1000).toFixed(4), '逃逸速度 (km/s)'],
-                [(2*mu/r).toFixed(2), '逃逸比动能 2μ/r (J/kg)']
+                [(2*mu/r).toFixed(2), '逃逸比动能 μ/r (J/kg)']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('mu').value = '3.986e14';
@@ -342,8 +344,8 @@ function __escape_velocityExtras(){
     function __escape_velocityRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var mu=num('mu'),r=num('r');
+    if (!(mu>0)||!(r>0)){var t0=document.getElementById('escape_velocityTable');if(t0)t0.innerHTML='';return;}
     var v=Math.sqrt(2*mu/r);
-    if (!isFinite(__escape_velocityNum('mu')) || !isFinite(__escape_velocityNum('r'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#escape_velocityTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -351,7 +353,7 @@ function __escape_velocityExtras(){
             ['逃逸速度 v (m/s)', v.toFixed(1)],
             ['同高度圆轨道速度 (m/s)', (v/Math.SQRT2).toFixed(1)],
             ['逃逸速度 (km/s)', (v/1000).toFixed(4)],
-            ['逃逸比动能 2μ/r (J/kg)', (2*mu/r).toFixed(2)],
+            ['逃逸比动能 μ/r (J/kg)', (2*mu/r).toFixed(2)],
         ]
     });
     TBKit.history.record({mu:__escape_velocityRaw('mu'), r:__escape_velocityRaw('r'), v:v});

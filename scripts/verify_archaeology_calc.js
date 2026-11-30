@@ -23,14 +23,14 @@ const CASES = [
   "slug": "archaeology/artifact-measurement",
   "inputs": { "len": "12", "wid": "8", "thk": "3", "mass": "240", "rim": "-1", "base": "5" },
   "clicks": ["calc();"],
-  "expect": ["口径须为大于 0 的数值"],
+  "expect": ["口径须为 0.01–10000 cm 的有限数"],
   "ref": "口径填 -1 时明确报错并清空结果，不再生成负口底比或复制记录；留空仍可计算其他指标。"
 },
 {
   "slug": "archaeology/artifact-measurement",
   "inputs": { "len": "12", "wid": "8", "thk": "3", "mass": "240", "rim": "", "base": "-2" },
   "clicks": ["calc();"],
-  "expect": ["底径须为大于 0 的数值"],
+  "expect": ["底径须为 0.01–10000 cm 的有限数"],
   "ref": "底径填 -2 时明确报错；口径留空不影响其他指标。"
 },
 {
@@ -128,16 +128,34 @@ const CASES = [
   "slug": "archaeology/stats-density",
   "inputs": { "data": "-10,10" },
   "clicks": ["calc();"],
-  "expect": ["第 1 行「-10,10」", "件数须为≥0整数"],
+  "expect": ["第 1 行「-10,10」", "件数须为≥0的安全整数"],
   "ref": "负件数整条拒绝，提示原始输入与格式要求，不再算出 -1 件/㎡。"
 },
 {
   "slug": "archaeology/stats-density",
   "clicks": [
-    "var got=null;TBKit={util:{isEn:function(){return false;}},export:{csv:function(f,r){got=r;}}};document.getElementById('data').value='12,4\\n6,3\\nABC,2';__stats_densityExport();var ok=!!got&&got.length===5&&got[0][0]==='类型'&&got[1][0]==='明细'&&got[1][2]===12&&got[1][3]===4&&Math.abs(parseFloat(got[1][4])-3)<1e-9&&got[2][2]===6&&got[3][0]==='拒绝'&&got[3][5]==='ABC,2'&&got[4][0]==='合计'&&got[4][2]===18&&got[4][3]===7&&Math.abs(parseFloat(got[4][4])-2.57)<0.005;document.getElementById('__tbProbe').textContent='SDEXP '+(ok?'OK':'BAD:'+JSON.stringify(got));"
+    "var got=null;TBKit={util:{isEn:function(){return false;}},export:{csv:function(f,r){got=r;}}};document.getElementById('data').value='12,4\\n6,3\\nABC,2';__stats_densityExport();var ok=!!got&&got.length===5&&got[0][0]==='类型'&&got[1][0]==='明细'&&got[1][2]===12&&Math.abs(parseFloat(got[1][3])-4)<1e-9&&Math.abs(parseFloat(got[1][4])-3)<1e-9&&got[2][2]===6&&got[3][0]==='拒绝'&&got[3][5].indexOf('ABC,2')===0&&got[4][0]==='合计'&&got[4][2]===18&&Math.abs(parseFloat(got[4][3])-7)<1e-9&&Math.abs(parseFloat(got[4][4])-2.57)<0.005;document.getElementById('__tbProbe').textContent='SDEXP '+(ok?'OK':'BAD:'+JSON.stringify(got));"
   ],
   "expect": ["SDEXP OK"],
   "ref": "导出按当前输入逐条输出，含类型列：明细/拒绝/合计；合计行件数列为总件数 18、面积 7、总密度 2.57，拒绝行保留原始输入，不再把“合计”占在件数列致总件数丢失。"
+},
+{
+  "slug": "archaeology/dating-method",
+  "clicks": ["document.getElementById('materialFilter').value='有机质';document.getElementById('ageFilter').value='10000';document.getElementById('impactFilter').value='破坏性取样';render();"],
+  "expect": ["共 1 种方法", "碳-14测年"],
+  "ref": "样品类别=有机质、约 10000 BP、破坏性取样，仅碳-14 满足；不再只按关键词/类别筛选。"
+},
+{
+  "slug": "archaeology/dating-method",
+  "clicks": ["document.getElementById('materialFilter').value='沉积物';render();__datingCompareClear();__datingToggleCompare('光释光测年（OSL）',true);__datingToggleCompare('热释光测年（TL）',true);document.getElementById('__tbProbe').textContent='DMC '+document.querySelectorAll('.cmp-table tbody tr').length+' '+document.querySelectorAll('.cmp-table thead th').length;"],
+  "expect": ["DMC 2 6"],
+  "ref": "对比区最多并排 4 种；选中 OSL 与 TL 后生成 2 行 6 列对比表，含取样影响、精度因素与来源。"
+},
+{
+  "slug": "archaeology/stratigraphic-matrix",
+  "clicks": ["var u=document.getElementById('smUnits'),r=document.getElementById('smRels');u.value='H1\\nH2\\nH3';r.value='H1 > H2\\nH2 > H3';smRender();document.getElementById('__tbProbe').textContent='SM '+document.querySelectorAll('#smMatrix tbody tr').length+'/'+document.querySelectorAll('#smMatrix td.cell-derived').length+'/'+(document.getElementById('smErrors').style.display||'none');"],
+  "expect": ["SM 3/1/none"],
+  "ref": "三层序列生成 3×3 矩阵，H1→H3 为传递推导单元格，无错误提示。"
 },
 {
   "slug": "archaeology/stratum-identify",

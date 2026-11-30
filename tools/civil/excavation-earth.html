@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="基坑主动土压力估算是一款免费的在线土木工程工具，按朗金理论估算直立边坡主动土压力合力，用于基坑支护设计。地铁/地下室深基坑：沿深度分层算 Ka、叠加地面超载 q，得作用在支挡结构的梯形土压力分布。">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,21 +62,21 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "水土分算还是合算？", "acceptedAnswer": {"@type": "Answer", "text": "砂土、粉土宜水土分算（水压力单列）；黏性土常合算（用浮重度计入）；选择错误会高估或低估侧压力。"}}, {"@type": "Question", "name": "超载怎么加？", "acceptedAnswer": {"@type": "Answer", "text": "地面堆载 q 乘 Ka 作为附加均布压力叠加到各深度土压力上，临近基坑边的堆载尤其危险。"}}, {"@type": "Question", "name": "支撑道数影响土压力吗？", "acceptedAnswer": {"@type": "Answer", "text": "不影响土压力分布本身，但影响每道支撑分担与位移；多道支撑减小单道轴力与墙体变形。"}}]}
 </script>
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -207,19 +207,22 @@
 </div>
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
-function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function dataGrid(rows){if(!Array.isArray(rows))return '';let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            const g=num('gamma'), H=num('H'), phi=num('phi')*Math.PI/180, q=num('q');
-            if(g<=0||H<=0||phi<0||document.getElementById('phi').value.trim()===''){ToolBox.setResult('result','<p class="tip-error">请输入有效参数（内摩擦角 φ 可为 0）。</p>');return;}
-            const Ka=Math.pow(Math.tan(Math.PI/4-phi/2),2);
-            const Ea=0.5*g*H*H*Ka + q*H*Ka;
-            const __g1=dataGrid([
-                [Ka.toFixed(3),'主动土压力系数 K_a'],
-                [(g*H*Ka+q*Ka).toFixed(1),'墙顶土压力 (kPa)'],
-                [Ea.toFixed(1),'主动土压力合力 E_a (kN/m)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
-function resetForm(){document.getElementById('gamma').value = '19';
+  function raw(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
+  function bad(msg){window.__eeReady=false;ToolBox.setResult('result','<p class="tip-error">⚠ '+msg+'</p>');}
+  var rg=raw('gamma'),rh=raw('H'),rp=raw('phi'),rq=raw('q');
+  if([rg,rh,rp,rq].some(function(x){return x===''||!isFinite(+x);})){bad('请填写重度、开挖深度、内摩擦角和超载的有效数值');return;}
+  var g=+rg,H=+rh,phiDeg=+rp,q=+rq;
+  if(g<=0||H<=0){bad('重度与开挖深度须大于 0');return;}
+  if(phiDeg<0||phiDeg>45){bad('内摩擦角须在 0–45° 之间（本页朗肯简化范围）');return;}
+  if(q<0){bad('均布超载不能为负');return;}
+  window.__eeReady=true;
+  var phi=phiDeg*Math.PI/180,Ka=Math.pow(Math.tan(Math.PI/4-phi/2),2);
+  var top=Ka*q,bottom=Ka*(g*H+q),Ea=0.5*g*H*H*Ka+q*H*Ka;
+  var y=top+bottom>0?H*(2*top+bottom)/(3*(top+bottom)):0;
+  ToolBox.setResult('result',dataGrid([[Ka.toFixed(4),'主动土压力系数 K_a'],[top.toFixed(2),'墙顶压力 p_top=K_a·q (kPa)'],[bottom.toFixed(2),'墙底压力 p_bot=K_a·(γH+q) (kPa)'],[Ea.toFixed(1),'主动土压力合力 E_a (kN/m)'],[y.toFixed(2),'合力作用点距墙底 y (m)']])+'<p style="font-size:12px;color:var(--text-muted)">朗肯主动土压力、均质无黏性土、无地下水、墙背竖直光滑、均布超载；分层土或水压力须另行计算，支护设计由专业人员复核。</p>');
+}function resetForm(){document.getElementById('gamma').value = '19';
       document.getElementById('H').value = '8';
       document.getElementById('phi').value = '30';
       document.getElementById('q').value = '10';
@@ -239,8 +242,9 @@ function __excavation_earthExtras(){
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['主动土压力系数 K_a', Ka.toFixed(3)],
-            ['墙顶土压力 (kPa)', (g*H*Ka+q*Ka).toFixed(1)],
-            ['主动土压力合力 E_a (kN/m)', Ea.toFixed(1)],
+            ['墙顶压力 K_a·q (kPa)', (q*Ka).toFixed(1)],
+            ['墙底压力 K_a·(γH+q) (kPa)', ((g*H+q)*Ka).toFixed(1)]
+            ,['主动土压力合力 E_a (kN/m)', Ea.toFixed(1)],
         ]
     });
     TBKit.history.record({gamma:__excavation_earthRaw('gamma'), H:__excavation_earthRaw('H'), phi:__excavation_earthRaw('phi'), q:__excavation_earthRaw('q'), g:g});
@@ -261,7 +265,7 @@ function __excavation_earthPresets(){
     ],function(){ calcTool(); });
 }
 var __tb_fn0 = calcTool;
-calcTool = function(){ __tb_fn0(); try{ __excavation_earthExtras(); }catch(e){} };
+calcTool = function(){ __tb_fn0(); try{ if(window.__eeReady) __excavation_earthExtras(); }catch(e){} };
 function __excavation_earthBoot(){ try{ __excavation_earthPresets(); }catch(e){} try{ calcTool(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __excavation_earthBoot();
 else document.addEventListener('DOMContentLoaded', __excavation_earthBoot);

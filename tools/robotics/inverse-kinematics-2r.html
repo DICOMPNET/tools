@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="二连杆逆运动学计算器是一款免费的在线机器人学工具，输入目标 (x, y) 坐标，反解两段关节角 θ₁、θ₂ 并判定目标点是否在可达工作空间内，用于机械臂路径规划">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -313,10 +313,21 @@ function calcTool(){
 const x = num('x'), y = num('y'), L1 = num('L1'), L2 = num('L2');
             if(!isFinite(L1)||L1<=0||!isFinite(L2)||L2<=0){ToolBox.setResult('result','<p style="color:var(--danger)">杆长 L₁、L₂ 必须是有限正数（> 0 m）；零或负杆长没有物理意义。</p>');return;}
             const r2 = x * x + y * y, sum = L1 * L1 + L2 * L2;
-            const c2 = (r2 - sum) / (2 * L1 * L2);
-            if (c2 < -1 || c2 > 1) {
+            const c2raw = (r2 - sum) / (2 * L1 * L2);
+            const TOL=1e-9;
+            if(Math.abs(L1-L2)<TOL && Math.hypot(x,y)<TOL){
+                const __gs=dataGrid([
+                    ['原点奇异','工作空间边界'],
+                    ['L₁=L₂ 且目标在原点','几何条件'],
+                    ['θ₂=180°，θ₁ 可为任意角','解族'],
+                    ['无限组解','解的数量']
+                ])+'<div class="info-box" style="margin-top:12px;">两杆等长且目标在基座原点时，第二关节必须折叠 180°，第一关节角不受几何约束，存在无限组解。实际可用哪一组取决于关节限位、线缆与碰撞约束，不能只凭公式选出唯一解。</div>';
+                ToolBox.setResult('result',(typeof __gs==='number'?(isFinite(__gs)?__gs:'—'):String(__gs).replace(/Infinity|NaN/g,'—')));return;
+            }
+            if (c2raw < -1-TOL || c2raw > 1+TOL) {
                 const __g1=dataGrid([['目标超出工作空间', '不可达（|r| 超出 |L₁−L₂| ~ L₁+L₂）']]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
             } else {
+                const c2=Math.max(-1,Math.min(1,c2raw));
                 const t2a = Math.acos(c2);
                 const t1a = Math.atan2(y, x) - Math.atan2(L2 * Math.sin(t2a), L1 + L2 * Math.cos(t2a));
                 const t2b = -t2a;

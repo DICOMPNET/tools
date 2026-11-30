@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="平均消费倾向计算器是一款免费的在线经济学工具，输入消费 C 与收入 Y 按 APC=C/Y 求消费占收入比重，用于消费行为分析。宏观观察：录入居民总消费与可支配收入，看整体消费率水平。">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -140,7 +140,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入消费 C 与收入 Y，求平均消费倾向。">Compute the average propensity to consume (APC) — the share of income that is spent rather than saved, as consumption divided by income.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">平均消费倾向 APC = 消费 C ÷ 收入 Y。校验：收入 Y（分母）不得为 0，C、Y 为有效非负数。判据：APC 越接近 1 表示收入用于消费比例越高；通常随收入上升而下降。</div>
+      <div class="formula-eq">APC = 消费 C ÷ 收入 Y；APS = 1−APC；储蓄额 = Y−C（可为负）。校验：C≥0、Y&gt;0；APC=0 时倒数不可计算。判据：APC 可与 1 比较看消费/储蓄比例，但跨收入水平比较需谨慎。</div>
       <p class="formula-desc">输入消费 C 与收入 Y，求平均消费倾向。</p>
     </div>
 
@@ -290,14 +290,14 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['C', 'Y'],["消费 C", "收入 Y"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const C=num('C'),Y=num('Y');
+            if(C<0||Y<=0){ToolBox.setResult('result','<div class="tip-box tip-error">消费须 ≥0，收入须 >0。</div>');return;}
             const apc=C/Y;
             const __g2=dataGrid([
-                [apc.toFixed(3),'平均消费倾向 APC'],
-                [(1-apc).toFixed(4), '平均储蓄倾向 APS'],
+                [apc.toFixed(3),'平均消费倾向 APC（C/Y）'],
+                [(1-apc).toFixed(4), '平均储蓄倾向 APS（1−APC）'],
                 [(apc*100).toFixed(2), 'APC 百分数'],
-                [(Y-C).toFixed(2), '储蓄额'],
-                [(1/Math.max(apc,1e-9)).toFixed(3), 'APC 倒数'],
-                [(apc*(Y-C)).toFixed(2), '倾向与储蓄额乘积']
+                [(Y-C).toFixed(2), '储蓄额（收入−消费，可为负）'],
+                [apc===0?'不可计算（APC=0）':(1/apc).toFixed(3), 'APC 倒数']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('C').value = '800';
@@ -320,7 +320,7 @@ function __average_propensity_consumeExtras(){
             ['平均储蓄倾向 APS', (1-apc).toFixed(4)],
             ['APC 百分数', (apc*100).toFixed(2)],
             ['储蓄额', (Y-C).toFixed(2)],
-            ['APC 倒数', (1/Math.max(apc,1e-9)).toFixed(3)],
+            ['APC 倒数', apc===0?'不可计算（APC=0）':(1/apc).toFixed(3)],
             ['倾向与储蓄额乘积', (apc*(Y-C)).toFixed(2)],
         ]
     });

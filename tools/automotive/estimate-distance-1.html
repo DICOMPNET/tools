@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://tools.dicomp.net/tools/automotive/estimate-distance-1.html">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -78,27 +78,27 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script src="../../js/i18n.js" defer></script>
 <script src="../../js/tool-i18n.js" defer></script>
 <!-- TOOLBOX-I18N-SCRIPT -->
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -250,7 +250,7 @@
     </a>
     <a href="calc-2.html" class="related-tool-card">
       <span class="rt-icon">⚡</span>
-      <span class="rt-info"><span class="rt-name">发动机功率/扭矩换算</span><span class="rt-desc">根据功率、扭矩与转速之间的物理关系进行换算，支持 kW 与 PS（公制马力）互转</span></span>
+      <span class="rt-info"><span class="rt-name">发动机功率/扭矩换算</span><span class="rt-desc">以 kW 为功率输入，换算 PS/hp；也可由扭矩与转速计算功率或由功率反推扭矩。</span></span>
     </a>
     <a href="countdown-engine-oil.html" class="related-tool-card">
       <span class="rt-icon">📅</span>
@@ -263,7 +263,7 @@
     </a>
     <a href="transport-calculator.html" class="related-tool-card">
       <span class="rt-icon">🚚</span>
-      <span class="rt-info"><span class="rt-name">交通物流计算器</span><span class="rt-desc">涵盖刹车距离、油耗成本、货物换算、燃油效率、行驶时间、轮胎尺寸等多种交通物流常用计算</span></span>
+      <span class="rt-info"><span class="rt-name">交通物流计算器</span><span class="rt-desc">按里程、油耗、载重/装载率或货物重量拆分燃油吨公里成本，并可录入其他成本查看总成本；</span></span>
     </a>
   </div>
 </div>
@@ -283,6 +283,20 @@ function calc(){
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
   var v=val('v'),rt=val('rt'),mu=val('mu'),grade=val('grade');
   var mu2=val('mu2'),gap=val('gap'),bt=val('bt');
+  var bad=[];
+  if(!Number.isFinite(v)||v<0) bad.push('车速（≥0）');
+  if(!Number.isFinite(rt)||rt<0) bad.push('反应时间（≥0）');
+  if(!Number.isFinite(bt)||bt<0) bad.push('制动协调时间（≥0）');
+  if(!Number.isFinite(mu)||mu<=0) bad.push('路面附着系数 μ（>0）');
+  if(!Number.isFinite(mu2)||mu2<=0) bad.push('对比路面 μ（>0）');
+  if(!Number.isFinite(grade)) bad.push('坡度（数值）');
+  if(!Number.isFinite(gap)||gap<=0) bad.push('跟车时距（>0）');
+  if(Number.isFinite(mu)&&Number.isFinite(grade)&&mu+grade/100<=0.01) bad.push('μ + 坡度修正须大于 0.01（否则有效减速度非正，模型不适用）');
+  if(Number.isFinite(mu2)&&Number.isFinite(grade)&&mu2+grade/100<=0.01) bad.push('对比 μ + 坡度修正须大于 0.01（否则对比场景模型不适用）');
+  if(bad.length){
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请填写有效参数：'+bad.join('、')+'</div>';
+    G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
+  }
 
   var vms=v/3.6;
   var g=9.81;
@@ -290,7 +304,7 @@ function calc(){
   var coord=vms*bt;             // 制动协调（建压）距离
   function brakeDist(muV, slopePct){
     var denom=muV + slopePct/100;   // 上坡增加有效减速度（近似 sinθ≈tanθ）
-    if(denom<=0.01) denom=0.01;
+    if(denom<=0.01) return NaN;
     return vms*vms/(2*g*denom);
   }
   var bd1=brakeDist(mu,grade);
@@ -298,12 +312,13 @@ function calc(){
   var total1=reach+coord+bd1, total2=reach+coord+bd2;
   var gapDist=vms*gap;
   var muEq=mu+grade/100;
+  var modelSensitive=muEq<0.05;
 
   const __g1='<div class="result-grid">'
     +'<div class="result-item"><div class="result-label">反应距离</div><div class="result-value">'+fmtLocal(reach,1)+' m</div></div>'
     +'<div class="result-item"><div class="result-label">制动距离</div><div class="result-value">'+fmtLocal(bd1,1)+' m</div></div>'
     +'<div class="result-item"><div class="result-label">总停车距离</div><div class="result-value">'+fmtLocal(total1,1)+' m</div></div>'
-    +'<div class="result-item"><div class="result-label">安全跟车距离</div><div class="result-value">'+fmtLocal(gapDist,1)+' m</div></div>'
+    +'<div class="result-item"><div class="result-label">时距对应间距</div><div class="result-value">'+fmtLocal(gapDist,1)+' m</div></div>'
     +'</div>';R.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
   var ratio=total1>0?gapDist/total1:0;
@@ -311,7 +326,7 @@ function calc(){
     +'<div class="dist-card"><h4>对比路面（μ='+fmtLocal(mu2,2)+'）</h4><p>制动 '+fmtLocal(bd2,1)+' m</p><p>总停 '+fmtLocal(total2,1)+' m</p></div>'
     +'<div class="dist-card"><h4>路面差异增幅</h4><p>'+fmtLocal(bd1>0?(bd2-bd1)/bd1*100:0,1)+' %</p><p>多出 '+fmtLocal(total2-total1,1)+' m</p></div>'
     +'<div class="dist-card"><h4>等效附着系数</h4><p>'+fmtLocal(muEq,3)+'</p><p>坡度 '+fmtLocal(grade,0)+' % 修正</p></div>'
-    +'<div class="dist-card"><h4>时距评估</h4><p>'+fmtLocal(gap,1)+' s</p><p>'+(gapDist>=total1?'可覆盖停车距离':'小于停车距离，需加大')+'</p></div>'
+    +'<div class="dist-card"><h4>时距 vs 静止障碍物</h4><p>'+fmtLocal(gap,1)+' s → '+fmtLocal(gapDist,1)+' m</p><p>'+(gapDist>=total1?'仅覆盖本车对静止障碍物的停车距离':'小于本车对静止障碍物的停车距离')+'</p></div>'
     +'</div>';G.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
   var rows='';
@@ -321,7 +336,7 @@ function calc(){
     var r1=vm*rt;
     var coord=vm*bt;
     function bdAt(muV){
-      var den=muV+grade/100; if(den<=0.01) den=0.01;
+      var den=muV+grade/100; if(den<=0.01) return NaN;
       return vm*vm/(2*g*den);
     }
     rows+='<tr><td style="padding:5px 8px;">'+sp+'</td>'
@@ -332,8 +347,8 @@ function calc(){
   }
   const __g3='<div class="formula-title">📐 计算口径</div> <div class="formula-eq">反应距离 = 车速(m/s) × 反应时间；协调（建压）距离 = 车速 × 建压时间；制动距离 = 车速² ÷ (2 × 减速度)；总停车距离 = 反应 + 协调 + 制动</div>'
     +'<div class="formula-line">反应距离 = v × t（v 单位 m/s，t 为反应时间）</div>'
-    +'<div class="formula-line">制动距离 = v² ÷ [2g × (μ + 坡度)]（上坡增加有效减速度）</div>'
-    +'<div class="formula-line">总停车距离 = 反应距离 + 制动协调距离 + 制动距离；安全跟车距离 = v × 时距</div>'
+    +'<div class="formula-line">制动距离 = v² ÷ [2g × (μ + 坡度)]；有效减速度 μ+坡度 ≤0.01 时模型不适用，不输出距离</div>'
+    +'<div class="formula-line">总停车距离 = 反应距离 + 制动协调距离 + 制动距离；时距对应间距 = v × 时距，仅用于与静止障碍物停车距离作参考</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
     +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">车速 (km/h)</th>'
     +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">反应 (m)</th>'
@@ -343,9 +358,10 @@ function calc(){
     +rows+'</table>';F.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var ad='';
-  ad+='<div class="tip-info">🛑 '+fmtLocal(v,0)+' km/h 时反应距离 '+fmtLocal(reach,1)+' m、制动距离 '+fmtLocal(bd1,1)+' m，总停车距离约 '+fmtLocal(total1,1)+' m。</div>';
+  ad+='<div class="tip-info">🛑 '+fmtLocal(v,0)+' km/h 时反应距离 '+fmtLocal(reach,1)+' m、制动距离 '+fmtLocal(bd1,1)+' m，对静止障碍物的总停车距离约 '+fmtLocal(total1,1)+' m。跟车场景还取决于前车速度与制动，不可仅凭此判定必然追尾或安全。</div>';
   if(mu2<mu) ad+='<div class="tip-warn">⚠️ 湿滑路面（μ='+fmtLocal(mu2,2)+'）制动距离增至 '+fmtLocal(bd2,1)+' m，总停车约 '+fmtLocal(total2,1)+' m，比干燥路面多 '+fmtLocal(total2-total1,1)+' m。跟车距离须同步加大。</div>';
-  if(gapDist<total1) ad+='<div class="tip-bad">⛔ 当前 '+fmtLocal(gap,1)+' s 时距对应 '+fmtLocal(gapDist,1)+' m，小于总停车距离 '+fmtLocal(total1,1)+' m，紧急情况下无法避免追尾，请加大跟车距离。</div>';
+  if(gapDist<total1) ad+='<div class="tip-warn">⚠️ 当前 '+fmtLocal(gap,1)+' s 时距对应 '+fmtLocal(gapDist,1)+' m，小于本车对静止障碍物的总停车距离 '+fmtLocal(total1,1)+' m。该比较只说明对固定障碍物的余量不足，不能单独证明会追尾运动前车，也不构成安全保证；前车速度、减速度与反应时间未知，建议加大时距并保留更多余量。</div>';
+  if(modelSensitive) ad+='<div class="tip-warn">⚠️ 有效减速度仅 '+fmtLocal(muEq,3)+'g，接近模型下限 0.01；此时制动距离对坡度、附着系数极敏感，结果只能作数量级参考，不能用于事故定责。</div>';
   if(grade<0) ad+='<div class="tip-warn">⚠️ 下坡时有效减速度下降，制动距离显著增加，长下坡应提前降挡利用发动机制动。</div>';
   const __g4=ad;A.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }

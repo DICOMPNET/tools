@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="万有引力计算器是一款免费的在线天文观测工具，输入两个物体的质量与相距距离，按牛顿万有引力定律 F=G·m₁·m₂/r² 计算两者之间的引力大小，理解天体间相互作用">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -287,8 +287,12 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __t=document.getElementById('gravitational_forceTable');if(__t)__t.innerHTML='';
               var __ig=__tbInputGuard(['m1', 'm2', 'r'],["质量 m₁ (kg)", "质量 m₂ (kg)", "距离 (m)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const m1 = num('m1'), m2 = num('m2'), r = num('r');
-            if(!(m1>0)||!(m2>0)||!(r>0)){var __bad=document.getElementById('gravitational_forceTable');if(__bad)__bad.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">质量与距离必须为大于 0 的有限数值。</p>');return;}
+const m1 = parseFloat(document.getElementById('m1').value), m2 = parseFloat(document.getElementById('m2').value), r = parseFloat(document.getElementById('r').value);
+            var bad=[];
+            if(!isFinite(m1)||m1<=0) bad.push('质量 m₁ 需为大于 0 的有限数值');
+            if(!isFinite(m2)||m2<=0) bad.push('质量 m₂ 需为大于 0 的有限数值');
+            if(!isFinite(r)||r<=0) bad.push('距离 r 需严格大于 0（两质点不能重合）');
+            if(bad.length){var __bad=document.getElementById('gravitational_forceTable');if(__bad)__bad.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+bad.join('；')+'。</p>');return;}
             const Gc = 6.674e-11;
             const F = Gc * m1 * m2 / (r * r);
             const __g2=dataGrid([
@@ -318,10 +322,10 @@ function __gravitational_forceExtras(){
             ['F (×10²⁰ N)', (F / 1e20).toFixed(3)],
         ]
     });
-    TBKit.history.record({m1:__gravitational_forceRaw('m1'), m2:__gravitational_forceRaw('m2'), r:__gravitational_forceRaw('r'), Gc:Gc});
+    TBKit.history.record({m1:__gravitational_forceRaw('m1'), m2:__gravitational_forceRaw('m2'), r:__gravitational_forceRaw('r'), F:F.toExponential(4)});
     function __gravitational_forceRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#gravitational_forceHist',function(rec){ __gravitational_forceRestore(rec); calcTool(); });
-    TBKit.util.diffBox('#gravitational_forceDiff',['Gc']);
+    TBKit.util.diffBox('#gravitational_forceDiff',['F']);
 }
 function __gravitational_forceExport(){
     if (typeof TBKit === 'undefined') return;
@@ -331,8 +335,8 @@ function __gravitational_forcePresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#gravitational_forcePresets',[
         {label:'默认',labelEn:'Default',values:{m1:'5.97e24', m2:'7.35e22', r:'3.84e8'}},
-        {label:'示例 2×',labelEn:'Example 2×',values:{m1:'1.194e+25', m2:'1.47e+23', r:'768000000'}},
-        {label:'示例 0.5×',labelEn:'Example 0.5×',values:{m1:'2.985e+24', m2:'3.675e+22', r:'192000000'}},
+        {label:'质量加倍（F×2）',labelEn:'Double mass (F×2)',values:{m1:'1.194e+25', m2:'7.35e+22', r:'3.84e8'}},
+        {label:'距离加倍（F÷4）',labelEn:'Double distance (F÷4)',values:{m1:'5.97e24', m2:'7.35e22', r:'7.68e8'}},
     ],function(){ calcTool(); });
 }
 var __tb_fn0 = calcTool;
@@ -411,14 +415,19 @@ function __grfChart(){
   var m1=num('m1'),m2=num('m2');
   if(!isFinite(m1)||!isFinite(m2)||!(m1>0)||!(m2>0))return;
   var Gc=6.674e-11,labels=[],data=[];
+  var maxF=Gc*m1*m2/(1e12);
+  if(!(maxF>0)||!isFinite(maxF)){var cc=document.getElementById('grfChart');if(cc)cc.innerHTML='';return;}
+  var exp=Math.floor(Math.log10(maxF));
+  var scale=Math.pow(10,exp);
   for(var i=1;i<=10;i++){
     var r=1e6*i;
     var F=Gc*m1*m2/(r*r);
     labels.push((r/1e6).toFixed(0));
-    data.push(Math.round(F*1e20*1000)/1000);
+    data.push(Math.round(F/scale*1000)/1000);
   }
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#grfChart',{title:en?'Gravity F vs distance (inverse square)':'引力 F 随距离变化（平方反比）',labels:labels,series:[{name:en?'F (×10²⁰ N)':'F (×10²⁰ N)',data:data}]});
+  var unit='F (×10^'+exp+' N)';
+  TBKit.chart.line('#grfChart',{title:en?'Gravity F vs distance (inverse square)':'引力 F 随距离变化（平方反比）',labels:labels,series:[{name:unit,data:data}]});
 }
 
 function __grfShow(which){

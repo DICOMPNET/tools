@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="查尔斯定律计算器是一款免费的在线热力学工具，在恒压下由 V₁/T₁ = V₂/T₂ 由已知状态求另一状态体积或温度，用于气体热膨胀计算。定压下理想气体体积与绝对温度成正比。">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -325,16 +325,25 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['V1', 'T1', 'T2'],["初体积 (L)", "初温度 (K)", "末温度 (K)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const V1 = num('V1'), T1 = num('T1'), T2 = num('T2');
-            const V2 = V1 * T2 / T1;
-            const __g2=dataGrid([
-                [V2.toFixed(4), '末体积 V₂ (L)'],
-                [((T2 / T1)).toFixed(4), '体积放大倍数'],
-                [(V2-V1).toFixed(4), '体积变化 ΔV (L)']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
-        }
-function resetForm(){document.getElementById('V1').value = '1';
+  var ids=['V1','T1','T2'],els=ids.map(function(id){return document.getElementById(id);});
+  var vals=els.map(function(e){return String(e.value==null?'':e.value).trim();}),nums=vals.map(function(v){return parseFloat(v);});
+  var labels=['初体积 V₁','初温度 T₁','末温度 T₂'],bad='';
+  for(var i=0;i<ids.length;i++){if(vals[i]===''||isNaN(nums[i])){bad='请填写「'+labels[i]+'」后再计算。';break;}}
+  if(!bad){
+    if(!(nums[0]>0))bad='初体积 V₁ 必须大于 0 L。';
+    else if(!(nums[1]>0)||!(nums[2]>0))bad='绝对温度必须大于 0 K（不能输入负开尔文温度）。';
+  }
+  if(bad){
+    var t=document.getElementById('charles_lawTable');if(t)t.innerHTML='';
+    ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+bad+'</p>');return;
+  }
+  var V1=nums[0],T1=nums[1],T2=nums[2],V2=V1*T2/T1;
+  var __g2=dataGrid([
+    [V2.toFixed(4),'末体积 V₂ (L)'],
+    [(T2/T1).toFixed(4),'体积放大倍数 T₂/T₁'],
+    [(V2-V1).toFixed(4),'体积变化 ΔV (L)']
+  ]);ToolBox.setResult('result',__g2);
+}function resetForm(){document.getElementById('V1').value = '1';
       document.getElementById('T1').value = '273.15';
       document.getElementById('T2').value = '373.15';
       calcTool();}
@@ -346,7 +355,7 @@ function __charles_lawExtras(){
     if (typeof TBKit === 'undefined') return;
     var V1 = num('V1'), T1 = num('T1'), T2 = num('T2');
     var V2 = V1 * T2 / T1;
-    if (!isFinite(__charles_lawNum('V1')) || !isFinite(__charles_lawNum('T1')) || !isFinite(__charles_lawNum('T2'))) return;
+    if (!isFinite(__charles_lawNum('V1')) || !isFinite(__charles_lawNum('T1')) || !isFinite(__charles_lawNum('T2')) || __charles_lawNum('V1')<=0 || __charles_lawNum('T1')<=0 || __charles_lawNum('T2')<=0) {var __ct=document.getElementById('charles_lawTable');if(__ct)__ct.innerHTML='';return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#charles_lawTable',{
         head: en?['Item','Value']:['项目','数值'],

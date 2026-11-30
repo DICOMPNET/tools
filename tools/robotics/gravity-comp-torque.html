@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="输入连杆质量 m、关节到质心距离 L、姿态角 θ 与重力加速度 g，按 τ=m·g·L·cosθ 计算重力补偿扭矩；均匀杆须取总长的一半作为 L">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -257,11 +257,13 @@ function num(id){const v=parseFloat(document.getElementById(id).value);return is
 function dataGrid(rows){if(!Array.isArray(rows))return '<div class="data-grid"><div class="data-card"><div class="num">—</div><div class="label">渲染异常</div></div></div>';let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
             const m=num('m'),L=num('L'),th=num('th'),g=num('g');
+            const empty=['m','L','th','g'].filter(id=>!document.getElementById(id).value.trim());
+            if(empty.length){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 请填写质量、质心距离、角度与重力加速度；空值不会按 0 计算（合法的 0 可显式输入）。</p>');return;}
             if(!isFinite(m)||m<0||!isFinite(L)||L<0||!isFinite(g)||g<=0||!isFinite(th)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 质量 m 与质心距离 L 须为不小于 0 的有限数值，重力加速度 g 须大于 0，角度须为有效数值。</p>');return;}
             const tau=m*g*L*Math.cos(th*Math.PI/180);
             const __g1=dataGrid([
                 [tau.toFixed(3),'重力补偿扭矩 τ (N·m)']
-            ])+'<div class="info-box" style="margin-top:12px;">L 必须是关节到质心的距离，不是连杆总长。若输入均匀杆总长 L_total，质心在 L_total/2，应填 L=L_total/2；端部集中负载则填关节到负载的距离。本页按 τ=m·g·L·cosθ 且忽略摩擦、传动与多连杆耦合。</div>';ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
+            ])+'<div class="info-box" style="margin-top:12px;">L 必须是关节到质心的距离，不是连杆总长。若输入均匀杆总长 L_total，质心在 L_total/2，应填 L=L_total/2；端部集中负载则填关节到负载的距离。本页按 τ=m·g·L·cosθ 且忽略摩擦、传动与多连杆耦合；θ 为连杆相对水平面的夹角，τ 的正方向取使关节向上抬起的力矩方向。</div>';ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('m').value = '5';
       document.getElementById('L').value = '0.3';

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://tools.dicomp.net/tools/image/image-watermark.html">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 <style>
 /* ===== 页面专用样式 ===== */
@@ -155,10 +155,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -170,8 +170,8 @@
 <!-- TOOLBOX-I18N-SCRIPT -->
 
 
-<meta name="title-en" content="Image Watermark">
-<meta name="desc-en" content="Add text or image watermarks with 9-grid/custom placement, single or tiled coverage, separate stroke color, rotation and opacity, then export PNG/JPEG/WebP…">
+<meta name="title-en" content="Image Watermark Tool">
+<meta name="desc-en" content="Add text or image watermarks with 9-grid/custom placement, tiling, stroke, rotation and opacity; export PNG/JPEG/WebP locally.">
 <!-- TOOLBOX-HREFLANG -->
 <link rel="alternate" hreflang="zh-CN" href="https://tools.dicomp.net/tools/image/image-watermark.html">
 <link rel="alternate" hreflang="zh-TW" href="https://tools.dicomp.net/zh-tw/tools/image/image-watermark.html">
@@ -180,17 +180,17 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -219,7 +219,7 @@
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
 
-<script src="../../js/hot-tool-enhancements.js" defer></script>
+<script src="/js/hot-tool-enhancements.js" defer></script>
 <!-- TOOLBOX-HOT-TOOL-UX -->
 </head>
 <body>
@@ -692,8 +692,13 @@ function __wmTextValue(){
   var el = document.getElementById('wmText');
   return el ? el.value : '';
 }
+function __wmOpacityValue(){
+  var el = document.getElementById(wmType === 'text' ? 'wmOpacity' : 'wmImgOpacity');
+  return el ? Number(el.value) : 0;
+}
 function __wmReady(){
   if(!sourceImg) return false;
+  if(__wmOpacityValue() <= 0) return false;
   if(wmType === 'text') return __wmTextValue().trim() !== '';
   return !!wmImg;
 }
@@ -704,6 +709,9 @@ function __wmStatusText(){
   }
   if(wmType === 'text' && !__wmTextValue().trim()){
     return __wmT('水印文字为空，当前不会绘制文字水印，也不能导出。','The watermark text is empty; no text watermark will be drawn and export is disabled.');
+  }
+  if(__wmOpacityValue() <= 0){
+    return __wmT('水印不透明度为 0%，不会产生可见水印，导出已禁用；请调高不透明度。','Watermark opacity is 0%, so no visible watermark would be produced; export is disabled. Raise the opacity.');
   }
   if(imgLoading) return __wmT('正在加载新底图，完成后再导出，避免旧图串入。','A new base image is loading; wait before exporting to avoid exporting the previous image.');
   if(wmLoading) return __wmT('正在加载水印图片，完成后再导出。','The watermark image is loading; wait before exporting.');

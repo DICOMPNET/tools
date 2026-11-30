@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -21,7 +21,7 @@
 <link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 <style>
 .container-type-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:16px; }
@@ -107,27 +107,27 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script src="../../js/i18n.js" defer></script>
 <script src="../../js/tool-i18n.js" defer></script>
 <!-- TOOLBOX-I18N-SCRIPT -->
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 </head>
@@ -296,7 +296,7 @@
     </a>
     <a href="calc-2.html" class="related-tool-card">
       <span class="rt-icon">⚡</span>
-      <span class="rt-info"><span class="rt-name">发动机功率/扭矩换算</span><span class="rt-desc">根据功率、扭矩与转速之间的物理关系进行换算，支持 kW 与 PS（公制马力）互转</span></span>
+      <span class="rt-info"><span class="rt-name">发动机功率/扭矩换算</span><span class="rt-desc">以 kW 为功率输入，换算 PS/hp；也可由扭矩与转速计算功率或由功率反推扭矩。</span></span>
     </a>
     <a href="countdown-engine-oil.html" class="related-tool-card">
       <span class="rt-icon">📅</span>
@@ -309,7 +309,7 @@
     </a>
     <a href="transport-calculator.html" class="related-tool-card">
       <span class="rt-icon">🚚</span>
-      <span class="rt-info"><span class="rt-name">交通物流计算器</span><span class="rt-desc">涵盖刹车距离、油耗成本、货物换算、燃油效率、行驶时间、轮胎尺寸等多种交通物流常用计算</span></span>
+      <span class="rt-info"><span class="rt-name">交通物流计算器</span><span class="rt-desc">按里程、油耗、载重/装载率或货物重量拆分燃油吨公里成本，并可录入其他成本查看总成本；</span></span>
     </a>
   </div>
 </div>
@@ -321,18 +321,53 @@ function str(id){return document.getElementById(id).value;}
 function calc(){
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
-  var pl=val('pl'),pw=val('pw'),ph=val('ph'),qty=val('qty'),wt=val('wt');
-  var loss=val('loss'),mode=str('mode');
-  var mp=str('ct').split('|');
-  var vol0=parseFloat(mp[0]), maxW=parseFloat(mp[1]), ctName=mp[2];
+  var raw={};
+  ['pl','pw','ph','qty','wt','loss','ct','mode'].forEach(function(id){raw[id]=String((document.getElementById(id)||{}).value||'').trim();});
+  var pl=parseFloat(raw.pl),pw=parseFloat(raw.pw),ph=parseFloat(raw.ph),qty=parseFloat(raw.qty),wt=parseFloat(raw.wt);
+  var loss=parseFloat(raw.loss),mode=raw.mode;
+  var mp=raw.ct.split('|');
+  var vol0=parseFloat(mp[0]), maxW=parseFloat(mp[1]), ctName=mp[2]||'';
+  var bad=[];
+  if(raw.pl===''||!Number.isFinite(pl)||pl<=0) bad.push('单件长（>0）');
+  if(raw.pw===''||!Number.isFinite(pw)||pw<=0) bad.push('单件宽（>0）');
+  if(raw.ph===''||!Number.isFinite(ph)||ph<=0) bad.push('单件高（>0）');
+  if(raw.qty===''||!Number.isFinite(qty)||qty<=0||Math.floor(qty)!==qty) bad.push('货物件数（正整数）');
+  if(raw.wt===''||!Number.isFinite(wt)||wt<0) bad.push('单件重量（≥0）');
+  if(raw.loss===''||!Number.isFinite(loss)||loss<0||loss>50) bad.push('亏舱预留（0–50%，不能空值或超限）');
+  if(!(vol0>0)||!(maxW>0)||!ctName) bad.push('有效柜型');
+  if(Number.isFinite(wt)&&Number.isFinite(maxW)&&wt>maxW) bad.push('单件重量超过单柜限重，无法装入');
+  if(bad.length){
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请修正：'+bad.join('；')+'。数据不足或超出范围时不生成箱数、装载率与配载建议。</div>';
+    G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
+  }
+  var SPECS={
+    '67.7':{L:12.03,W:2.35,H:2.69,dW:2.34,dH:2.58,tag:'40HQ'},
+    '67.0':{L:12.03,W:2.35,H:2.39,dW:2.34,dH:2.28,tag:'40GP'},
+    '59.0':{L:12.03,W:2.35,H:2.50,dW:2.34,dH:2.50,tag:'40HQ-LIMIT'},
+    '33.2':{L:5.90,W:2.35,H:2.39,dW:2.34,dH:2.28,tag:'20GP'}
+  };
+  var spec=SPECS[String(vol0)];
+  if(!spec){ R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">当前柜型缺少内尺寸/门尺寸数据，无法核对单件能否入柜；请改用标准 20GP/40GP/40HQ 柜型。</div>';G.innerHTML='';F.innerHTML='';A.innerHTML='';return; }
+  var dims=[pl,pw,ph], perms=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+  var fit=false, doorFit=false;
+  for(var pi=0;pi<perms.length;pi++){
+    var a=dims[perms[pi][0]], b=dims[perms[pi][1]], c=dims[perms[pi][2]];
+    if(a<=spec.L&&b<=spec.W&&c<=spec.H){ fit=true; if(b<=spec.dW&&c<=spec.dH) doorFit=true; }
+  }
+  if(!fit){
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">⚠ 单件 '+fmtLocal(pl,2)+'×'+fmtLocal(pw,2)+'×'+fmtLocal(ph,2)+' m 在允许旋转后仍超过 '+ctName+' 内尺寸，无法装入；本页不输出箱数。请拆分货物或改用更大柜型。</div>';G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
+  }
+  if(!doorFit){
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">⚠ 单件尺寸虽小于柜内空间，但无法通过 '+ctName+' 柜门（门宽 '+fmtLocal(spec.dW,2)+' m / 门高 '+fmtLocal(spec.dH,2)+' m），平放或转向后仍不能入柜；请改变包装方向、拆分或改用开顶柜/框架柜。</div>';G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
+  }
 
   var unit=pl*pw*ph;
   var total=unit*qty;
-  var eff=vol0*(1-Math.min(loss,50)/100);
+  var eff=vol0*(1-loss/100);
   var byVol=eff>0?Math.ceil(total/eff):0;
   var totalW=wt*qty;
   var byWt=maxW>0?Math.ceil(totalW/maxW):0;
-  var need=Math.max(byVol,byWt);
+  var need=(mode==='both')?Math.max(byVol,byWt):byVol;
   var perW=need>0?totalW/need:0;
   var fill=need>0&&eff>0?(total/need)/eff*100:0;
   var overW=perW>maxW;
@@ -340,7 +375,7 @@ function calc(){
   const __g1='<div class="result-grid">'
     +'<div class="result-item"><div class="result-label">单件体积</div><div class="result-value">'+fmtLocal(unit,3)+' m³</div></div>'
     +'<div class="result-item"><div class="result-label">货物总体积</div><div class="result-value">'+fmtLocal(total,1)+' m³</div></div>'
-    +'<div class="result-item"><div class="result-label">所需箱数</div><div class="result-value">'+need+' 个</div></div>'
+    +'<div class="result-item"><div class="result-label">所需箱数（下限估算）</div><div class="result-value">'+need+' 个</div></div>'
     +'<div class="result-item"><div class="result-label">单柜平均载重</div><div class="result-value">'+fmtLocal(perW/1000,1)+' t</div></div>'
     +'</div>';R.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
@@ -354,30 +389,30 @@ function calc(){
   var rows='';
   var types=[['20 尺标准柜',33.2,22000],['40 尺标准柜',67.0,26000],['40 尺高柜',67.7,26000]];
   for(var i=0;i<types.length;i++){
-    var t=types[i], e=t[1]*(1-Math.min(loss,50)/100);
+    var t=types[i], e=t[1]*(1-loss/100);
     var bv=e>0?Math.ceil(total/e):0, bw=Math.ceil(totalW/t[2]);
     rows+='<tr><td style="padding:5px 8px;">'+t[0]+'</td>'
       +'<td style="padding:5px 8px;">'+bv+'</td>'
       +'<td style="padding:5px 8px;">'+bw+'</td>'
-      +'<td style="padding:5px 8px;">'+Math.max(bv,bw)+'</td>'
-      +'<td style="padding:5px 8px;">'+fmtLocal(total/(Math.max(bv,bw)*e)*100,1)+' %</td></tr>';
+      +'<td style="padding:5px 8px;">'+((mode==='both')?Math.max(bv,bw):bv)+'</td>'
+      +'<td style="padding:5px 8px;">'+fmtLocal(total/(((mode==='both')?Math.max(bv,bw):bv)*e)*100,1)+' %</td></tr>';
   }
-  const __g3='<div class="formula-title">📐 计算口径</div> <div class="formula-eq">单件体积 = 长 × 宽 × 高；货总体积 = 单件体积 × 件数；有效装载容积 = 箱体容积 × (1 − 亏箱率%)</div>'
+  const __g3='<div class="formula-title">📐 计算口径</div> <div class="formula-eq">单件体积 = 长 × 宽 × 高；货总体积 = 单件体积 × 件数；有效装载容积 = 箱体容积 × (1 − 亏舱率%)</div>'
     +'<div class="formula-line">单件体积 = 长 × 宽 × 高；总体积 = 单件体积 × 件数</div>'
     +'<div class="formula-line">体积所需箱数 = ⌈总体积 ÷ (标称内积 × (1 − 亏舱率))⌉</div>'
     +'<div class="formula-line">重量所需箱数 = ⌈总重量 ÷ 单柜限重⌉</div>'
-    +'<div class="formula-line">实际箱数 = 两者取大（双约束）；装载率 = 总体积 ÷ (箱数 × 有效容积)</div>'
+    +'<div class="formula-line">实际箱数 = 体积法箱数（按体积主导）或两者取大（双约束）；装载率 = 总体积 ÷ (箱数 × 有效容积)</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
     +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">柜型</th>'
     +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">按体积</th>'
     +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">按重量</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">取大</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(mode==='both'?'取大':'按体积')+'</th>'
     +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">装载率</th></tr>'
     +rows+'</table>';F.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var ad='';
-  ad+='<div class="tip-info">📦 '+fmtLocal(total,1)+' m³ 货物需约 '+need+' 个'+ctName.split('（')[0]+'，单柜平均载重约 '+fmtLocal(perW/1000,1)+' t。</div>';
-  if(overW) ad+='<div class="tip-bad">⛔ 按 '+need+' 箱计单柜载重 '+fmtLocal(perW/1000,1)+' t 超过限重 '+fmtLocal(maxW/1000,0)+' t，须增至 '+byWt+' 箱（重量主导）。</div>';
+  ad+='<div class="tip-info">📦 '+fmtLocal(total,1)+' m³ 货物按'+(mode==='both'?'体积与重量双约束':'体积主导')+'需约 '+need+' 个'+ctName.split('（')[0]+'（体积/重量下限估算），单柜平均载重约 '+fmtLocal(perW/1000,1)+' t。单件已通过内尺寸与柜门核对，但堆码方向、通道与不规则外廓仍需人工确认。</div>';
+  if(overW) ad+='<div class="tip-bad">⛔ 按 '+need+' 箱计单柜载重 '+fmtLocal(perW/1000,1)+' t 超过限重 '+fmtLocal(maxW/1000,0)+' t，'+(mode==='both'?'须增至 '+byWt+' 箱（重量主导）。':'当前为体积主导口径，箱数未按重量增加；请切换到双约束或增至 '+byWt+' 箱。')+'</div>';
   if(fill<70) ad+='<div class="tip-warn">⚠️ 装载率仅 '+fmtLocal(fill,1)+'%，空间浪费明显，可考虑改用较小的柜型或增加装载量。</div>';
   if(loss<10) ad+='<div class="tip-warn">⚠️ 未预留亏舱系数。形状不规则或需留通道的货物建议按 10%~20% 预留，避免「算得下装不下」。</div>';
   const __g4=ad;A.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));

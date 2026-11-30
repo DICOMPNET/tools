@@ -7,7 +7,7 @@
 <title>数据增强倍数 - 数据增强后的样本总量倍数</title>
 <link rel="canonical" href="https://tools.dicomp.net/tools/ai/augmentation-multiplier.html">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -34,10 +34,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -59,21 +59,21 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -124,12 +124,12 @@
       <button class="btn" onclick="copyResult()">复制结果</button>
       <button class="btn" onclick="__b5Export()">导出 CSV</button>
     </div>
-    <div class="result-box" id="result" data-viz="bar" data-viz-max="100" data-viz-min="0">
-    <div id="b5Chart" role="img" aria-label="结果可视化"></div>
+    <div class="result-box" id="result" data-viz="bar" data-viz-max="100" data-viz-min="0"></div>
+<div id="b5Chart" role="img" aria-label="结果可视化"></div>
     <div id="b5Table"></div>
     <div id="b5Diff"></div>
     <div id="b5Hist"></div>
-</div>
+
   </div>
   <div class="card formula-box">
     <h3>📐 计算公式与说明</h3>
@@ -261,21 +261,17 @@
 </div>
 <script>
 function calc(){
-  /* TB_EMPTY_GUARD：关键输入全部为空时不输出 0/结论 */
-  var __emptyIds=['orig','transforms','factor'];
-  if(__emptyIds.every(function(id){var el=document.getElementById(id);return !el||String(el.value).trim()==='';})){
-    var __rz=document.getElementById('result');
-    if(__rz)__rz.innerHTML='<p style="color:var(--text-muted);font-size:13px;">请输入参数后再计算。</p>';
-    return;
-  }
-
-  const orig = +document.getElementById('orig').value || 0;
-  const transforms = +document.getElementById('transforms').value || 0;
-  const factor = +document.getElementById('factor').value || 0;
-  let html = '';
-  const __v = (orig*(1+factor*transforms));
-  html += `<p>增强后总量：<strong style="font-size:18px;color:var(--primary);">${__v.toFixed(0)}</strong> 样本</p>`;
-  const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  function num(id){const e=document.getElementById(id);if(!e||e.value.trim()==='')return NaN;const v=Number(e.value);return Number.isFinite(v)&&Number.isInteger(v)?v:NaN;}
+  const orig=num('orig'),transforms=num('transforms'),factor=num('factor');
+  let err='';
+  if(!(orig>=1))err='原始样本数必须为正整数';
+  else if(!(transforms>=0&&factor>=0))err='变换种类与每种倍数必须为非负整数';
+  if(err){document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+err+'；已清除旧结果。</p>';return;}
+  const total=orig*(1+factor*transforms);
+  let html='';
+  html+=`<p>增强后总量：<strong style="font-size:18px;color:var(--primary);">${total.toFixed(0)}</strong> 样本</p>`;
+  html+=`<p style="font-size:12px;color:var(--text-muted);">总量 = 原始 ×（1 + 每种倍数 × 变换种类），即保留原图并为每种变换生成 factor 份副本。</p>`;
+  document.getElementById('result').innerHTML=html;
 }
 function copyResult() {
   const txt = document.getElementById('result').innerText;

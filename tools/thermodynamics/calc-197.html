@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://tools.dicomp.net/tools/thermodynamics/calc-197.html">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -38,10 +38,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -63,15 +63,15 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 <script type="application/ld+json">
 {
@@ -98,7 +98,7 @@
 }
 </script>
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -195,20 +195,28 @@ var INPUT_IDS=['qVal','thin','thout','tcin','tcout','uVal','flowType'];
 function num(id){var el=document.getElementById(id);var v=parseFloat(el.value);if(isNaN(v)){el.classList.add('input-error');el.setAttribute('aria-invalid','true');return NaN;}el.classList.remove('input-error');el.removeAttribute('aria-invalid');return v;}
 function getInputs(){var o={};INPUT_IDS.forEach(function(id){o[id]=document.getElementById(id).value;});return o;}
 function setInputs(o){INPUT_IDS.forEach(function(id){if(o[id]!==undefined)document.getElementById(id).value=o[id];});}
+function __c197ClearAux(){var t=document.getElementById('calc_197Table');if(t)t.innerHTML='';var d=document.getElementById('calc_197Diff');if(d)d.innerHTML='';var c=document.getElementById('calc_197Chart');if(c)c.innerHTML='';}
 function calc(){
   var Q=num('qVal'),thin=num('thin'),thout=num('thout'),tcin=num('tcin'),tcout=num('tcout'),U=num('uVal');
   var ft=document.getElementById('flowType').value;
   if(isNaN(Q)||isNaN(thin)||isNaN(thout)||isNaN(tcin)||isNaN(tcout)||isNaN(U)||U<=0||Q<=0){
-    document.getElementById('res').innerHTML='<div class="history-empty">请输入有效数值（Q、K 需大于 0）</div>';lastResult='';return;
+    __c197ClearAux();document.getElementById('res').innerHTML='<div class="history-empty">请输入有效数值（Q、K 需大于 0）</div>';lastResult='';return;
+  }
+  if(thin<=-273.15||thout<=-273.15||tcin<=-273.15||tcout<=-273.15){
+    __c197ClearAux();document.getElementById('res').innerHTML='<div class="history-empty">温度不得低于绝对零度（−273.15 ℃）</div>';lastResult='';return;
+  }
+  if(thin<=thout||tcout<=tcin){
+    __c197ClearAux();document.getElementById('res').innerHTML='<div class="history-empty">热流体应放热降温、冷流体应吸热升温，请检查进出口温度</div>';lastResult='';return;
   }
   var dT1,dT2;
   if(ft==='counter'){dT1=thin-tcout;dT2=thout-tcin;}
   else{dT1=thin-tcin;dT2=thout-tcout;}
+  if(dT1<=0||dT2<=0){
+    __c197ClearAux();document.getElementById('res').innerHTML='<div class="history-empty">端温差须为正值，请检查冷热流体进出口温度与流动方式</div>';lastResult='';return;
+  }
   var LMTD;
-  if(Math.abs(dT1-dT2)<0.01){LMTD=(dT1+dT2)/2;}
-  else if(dT1<=0||dT2<=0){
-    document.getElementById('res').innerHTML='<div class="history-empty">端温差出现负值，请检查温度是否合理（热流体需高于冷流体）</div>';lastResult='';return;
-  }else{LMTD=(dT1-dT2)/Math.log(dT1/dT2);}
+  if(Math.abs(dT1-dT2)<1e-12){LMTD=dT1;}
+  else{LMTD=(dT1-dT2)/Math.log(dT1/dT2);}
   var A=Q*1000/(U*LMTD);
   var effH=(thin-thout)/(thin-tcin);
   var effC=(tcout-tcin)/(thin-tcin);

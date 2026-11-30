@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -23,7 +23,7 @@
 <link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 <style>
 .result-box{background:var(--result-bg);border:1px solid var(--border);border-radius:8px;padding:14px;font-family:'SF Mono','Courier New',monospace;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-all;min-height:80px;max-height:400px;overflow:auto;}
@@ -48,10 +48,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -72,18 +72,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -179,6 +179,7 @@ API 文档见 https://api.toolbox.dev/v1/docs?key=abc123
 <div class="card">
     <h2>📋 提取结果</h2>
     <div class="result-box" id="result">请输入文本...</div>
+      <div id="urlNotice" role="status" style="font-size:13px;color:var(--text-muted);margin:6px 0;"></div>
     <div id="text_extract_urlsTable"></div>
     <div id="text_extract_urlsDiff"></div>
     <div id="text_extract_urlsChart"></div>
@@ -261,6 +262,16 @@ API 文档见 https://api.toolbox.dev/v1/docs?key=abc123
 </div>
 
 <script>
+function validIPv4(host){
+  if(!/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) return true; // 非 IPv4 形态不在此处判
+  var parts=host.split('.');
+  for(var i=0;i<parts.length;i++){
+    var n=Number(parts[i]);
+    if(n<0||n>255) return false;
+    if(parts[i].length>1&&parts[i].charAt(0)==='0') return false; // 拒绝 001 这类歧义前导零
+  }
+  return true;
+}
 function extract() {
   var input = document.getElementById('input').value;
   var dedup = document.getElementById('dedup').checked;
@@ -289,12 +300,16 @@ function extract() {
   }
 
   var matches = [];
+  var invalidIp = 0;
   var mm;
   while((mm = urlRegex.exec(input)) !== null){
     var __start = mm.index;
     if(__start > 0 && /[\w@.%+-]/.test(input.charAt(__start - 1))){ urlRegex.lastIndex = __start + 1; continue; }
     var __u = trimUrl(mm[0]);
-    if(__u) matches.push(__u);
+    if(!__u) continue;
+    var host=__u.replace(/^(?:https?|ftp|file):\/\//i,'').split(/[\/?#]/)[0].split(':')[0];
+    if(!validIPv4(host)){ invalidIp++; continue; }
+    matches.push(__u);
   }
   var urls = [];
 
@@ -328,6 +343,8 @@ function extract() {
 
   document.getElementById('count').textContent = urls.length;
   document.getElementById('result').textContent = urls.join(sep) || '（未找到 URL）';
+  var notice=document.getElementById('urlNotice');
+  if(notice) notice.textContent=invalidIp?('已跳过 '+invalidIp+' 个非法 IPv4 地址（各段须为 0–255，且不接受前导零）。'):'';
 }
 
 function copyResult() {

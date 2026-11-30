@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="同步带线速度计算器是一款免费的在线机器人学工具，输入带轮直径与转速，按圆周速度公式求同步带线速度，用于机械传动与机器人同步带选型设计。传送带/同步带速度。">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -140,12 +140,20 @@
 
     <div class="input-row">
       <div>
-        <label for="D">带轮直径 D (m)</label>
+        <label for="D">带轮节圆直径 D (m，须 >0)</label>
         <input type="number" id="D" value="0.06" step="0.005" oninput="calcTool()" placeholder="如 0.06">
       </div>
       <div>
-        <label for="n">转速 n (rpm)</label>
+        <label for="n">转速 n (rpm，负值表示反转)</label>
         <input type="number" id="n" value="300" step="10" oninput="calcTool()" placeholder="如 300">
+      </div>
+      <div>
+        <label for="z">齿数 z (可选)</label>
+        <input type="number" id="z" value="" min="1" step="1" oninput="calcTool()">
+      </div>
+      <div>
+        <label for="pitch">节距 p (mm，可选)</label>
+        <input type="number" id="pitch" value="" min="0.1" step="0.01" oninput="calcTool()">
       </div>
     </div>
 
@@ -255,11 +263,21 @@ function dataGrid(rows){if(!Array.isArray(rows))return '<div class="data-grid"><
 function calcTool(){
             var __bad=__svReq('D','带轮直径 D (m)') || __svReq('n','转速 n (rpm)');
             if(__bad){ToolBox.setResult('result',__bad);return;}
-            const D = num('D'), n = num('n');
+            const D0 = num('D'), n = num('n');
+            const zRaw=document.getElementById('z').value.trim(),pRaw=document.getElementById('pitch').value.trim();
+            const z=Number(zRaw), pitch=Number(pRaw);
+            if(zRaw!==''&&pRaw===''||zRaw===''&&pRaw!==''){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 齿数模式需同时填写齿数与节距，或两者都留空改用直径输入。</p>');return;}
+            let D=D0,mode='直径输入';
+            if(zRaw!==''&&pRaw!==''){if(!isFinite(z)||z<=0||!isFinite(pitch)||pitch<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 齿数与节距必须为大于 0 的有限数值。</p>');return;}D=z*pitch/1000/Math.PI;mode='齿数×节距';}
+            if(!isFinite(D)||D<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 节圆直径 D 必须是大于 0 的有限数值；直径 0 或负数没有物理意义。</p>');return;}
+            if(!isFinite(n)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 转速须为有效数值；0 表示静止，负值表示反转。</p>');return;}
             const v = Math.PI * D * n / 60;
             const __g1=dataGrid([
-                [v.toFixed(4), '带速 v (m/s)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
+                [v.toFixed(4), '带速 v (m/s)'],
+                [D.toFixed(4), '节圆直径 D (m)'],
+                [mode, '直径来源'],
+                [n<0?'反向（与正转速相反）':n===0?'静止':'按设定正方向','带速方向']
+            ])+'<div class="info-box" style="margin-top:12px;">v=π·D·n/60，D 为节圆直径而非外径；齿数模式用 D=z·p/π（p 以 mm 输入，已换算为 m）。负转速只表示方向相反，带速大小取绝对值；本页假设同步带与带轮无滑动、无多边形效应。</div>';ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('D').value = '0.06';
       document.getElementById('n').value = '300';

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="空气中声速计算器是一款免费的在线声学工具，输入空气温度，按 v=331.4+0.6·T 估算干空气中声速，用于声学测距、延迟补偿与温度相关的声场计算，适用于实验与工程估算">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -109,7 +109,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">空气中声速（本页代码口径）：v=331.4+0.6×T（m/s，T 气温 °C）；联动量：v(km/h)=v÷3.6、绝对温度=T+273.15（K）、与 20°C 声速之比=v÷343、温度修正项=0.6×T。校验：气温留空或低于 −273.15 °C 即提示；不再按 0 兜底。判据：无固定分级，气温每升 1°C 声速增 0.6m/s，20°C 时约 343m/s。</div>
+      <div class="formula-eq">空气中声速（本页代码口径）：v=331.4+0.6×T（m/s，T 气温 °C）；联动量：v(km/h)=v×3.6、绝对温度=T+273.15（K）、与 20°C 声速之比=v÷343、温度修正项=0.6×T。校验：气温留空或低于 −273.15 °C 即提示；不再按 0 兜底。判据：无固定分级，气温每升 1°C 声速增 0.6m/s，20°C 时约 343m/s。</div>
       <p class="formula-desc">干空气中声速随温度近似线性增加。</p>
     </div>
 
@@ -252,7 +252,7 @@ function __qBad(zh,en){ToolBox.setResult('result','<p style="color:var(--danger)
             const v = 331.4 + 0.6 * T;
             const __g1=dataGrid([
                 [v.toFixed(2), '声速 v (m/s)'],
-                [(v / 3.6).toFixed(2), '约 (km/h)'],
+                [(v * 3.6).toFixed(2), '约 (km/h)'],
                 [(T+273.15).toFixed(2), '绝对温度 (K)'],
                 [(v/343).toFixed(4), '与 20 摄氏度声速之比'],
                 [(0.6*T).toFixed(2), '温度修正项']
@@ -311,13 +311,17 @@ function __sound_speed_airExtras(){
     if (typeof TBKit === 'undefined') return;
     var T = num('T');
     var v = 331.4 + 0.6 * T;
-    if (!isFinite(__sound_speed_airNum('T'))) return;
+    var rawT=__sound_speed_airRaw('T');
+    if (rawT==='' || !isFinite(__sound_speed_airNum('T')) || T < -40 || T > 50) {
+        var tbl=document.getElementById('sound_speed_airTable'); if(tbl) tbl.innerHTML='';
+        return;
+    }
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#sound_speed_airTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['声速 v (m/s)', v.toFixed(2)],
-            ['约 (km/h)', (v / 3.6).toFixed(2)],
+            ['约 (km/h)', (v * 3.6).toFixed(2)],
             ['绝对温度 (K)', (T+273.15).toFixed(2)],
             ['与 20 摄氏度声速之比', (v/343).toFixed(4)],
             ['温度修正项', (0.6*T).toFixed(2)],

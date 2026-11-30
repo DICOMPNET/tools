@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://tools.dicomp.net/tools/archaeology/stats-density.html">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -38,10 +38,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -63,18 +63,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -215,33 +215,39 @@ function parseDensityInput(){
       var pos='第 '+lineNo+' 行'+(segs.length>1?'第 '+(si+1)+' 条':'');
       var posEn='Line '+lineNo+(segs.length>1?' item '+(si+1):'');
       var parts=ln.split(/[,，\s]+/).filter(Boolean);
-      var c=Number(parts[0]),a=Number(parts[1]);
-      var ok=parts.length===2 && /^\d+$/.test(parts[0]) && /^\d+(\.\d+)?$/.test(parts[1]) && isFinite(c) && isFinite(a) && c>=0 && a>0;
-      if(!ok){rejects.push({pos:pos,posEn:posEn,raw:ln});return;}
-      rows.push({pos:pos,posEn:posEn,c:c,a:a,d:c/a});totC+=c;totA+=a;
+      var c=Number(parts[0]),a=Number(parts[1]),errZh='',errEn='';
+      if(parts.length!==2){errZh='格式需为“件数, 面积㎡”两列';errEn='expected two columns: count, area m²';}
+      else if(!/^\d+$/.test(parts[0])||!Number.isSafeInteger(c)||c<0){errZh='件数须为≥0的安全整数';errEn='count must be a non-negative safe integer';}
+      else if(!/^\d+(\.\d+)?$/.test(parts[1])||!isFinite(a)||a<=0){errZh='面积须为正的有限数';errEn='area must be a positive finite number';}
+      else if(!Number.isSafeInteger(totC+c)){errZh='累计件数超出安全整数范围';errEn='total count exceeds safe integer range';}
+      else if(!isFinite(totA+a)){errZh='累计面积超出有限范围';errEn='total area exceeds finite range';}
+      else if(!isFinite(c/a)){errZh='密度计算结果非有限';errEn='density is not finite';}
+      if(errZh){rejects.push({pos:pos,posEn:posEn,raw:ln,errZh:errZh,errEn:errEn});return;}
+      rows.push({pos:pos,posEn:posEn,c:c,a:a,aRaw:parts[1],d:c/a});totC+=c;totA+=a;
     });
   });
   return {rows:rows,rejects:rejects,totC:totC,totA:totA};
 }
+function __densityEsc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function calc(){
   var en=PAGE_EN;
   var txt=document.getElementById('data').value.trim();
   if(!txt){document.getElementById('res').innerHTML=(en?"<p>Enter excavation unit data</p>":"<p>请输入探方数据</p>");return;}
   var p=parseDensityInput(),rows=p.rows,rejects=p.rejects,totC=p.totC,totA=p.totA;
-  if(!rows.length){document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+(en?'No valid records (each record: count, area m²; count must be a non-negative integer and area a positive number)':'未识别到有效记录（每条需：件数, 面积㎡；件数须为≥0整数、面积须为正数）')+(rejects.length?'；'+(en?'rejected: ':'已拒绝：')+rejects.map(function(r){return r.pos+'「'+r.raw+'」';}).join('、'):'')+'</p>';return;}
+  if(!rows.length){document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+(en?'No valid records (each record: count, area m²; count must be a non-negative integer and area a positive number)':'未识别到有效记录（每条需：件数, 面积㎡；件数须为≥0整数、面积须为正数）')+(rejects.length?(en?'; rejected: ':'；已拒绝：')+rejects.map(function(r){return __densityEsc(en?r.posEn:r.pos)+(en?' "':'「')+__densityEsc(r.raw)+(en?'"':'」')+(en?' ('+__densityEsc(r.errEn)+')':'（'+__densityEsc(r.errZh)+'）');}).join(en?', ':'、'):'')+'</p>';return;}
   var totalD=totA>0?totC/totA:0;
   var html='';
   rows.forEach(function(r){html+='<p>'+r.pos+'：'+fmtArea(r.a)+' ㎡ 出土 '+fmt(r.c,0)+' 件 → 密度 <strong style="color:var(--primary);">'+fmt(r.d,2)+' 件/㎡</strong></p>';});
   html+='<p style="margin-top:6px;">合计：'+fmt(totC,0)+' 件 / '+fmtArea(totA)+' ㎡ → 总密度 <strong style="color:var(--danger);">'+fmt(totalD,2)+' 件/㎡</strong></p>';
   html+='<p style="font-size:12px;color:var(--text-muted);">面积显示最多 4 位小数，密度按未舍入的原始面积计算。</p>';
-  if(rejects.length)html+='<p style="font-size:12px;color:var(--danger);">注：已拒绝 '+rejects.map(function(r){return r.pos+'「'+r.raw+'」';}).join('、')+'（件数须为≥0整数，面积须为正数，且每条仅两列）。</p>';
+  if(rejects.length)html+='<p style="font-size:12px;color:var(--danger);">注：已拒绝 '+rejects.map(function(r){return __densityEsc(r.pos)+'「'+__densityEsc(r.raw)+'」'+(r.errZh?'（'+__densityEsc(r.errZh)+'）':'');}).join('、')+'（件数须为≥0整数，面积须为正数，且每条仅两列）。</p>';
   document.getElementById('res').innerHTML=html;
   if(en){
     var eh='';
     rows.forEach(function(r){eh+='<p>'+r.posEn+': '+fmtArea(r.a)+' m² yielded '+fmt(r.c,0)+' items → density <strong style="color:var(--primary);">'+fmt(r.d,2)+' items/m²</strong></p>';});
     eh+='<p style="margin-top:6px;">Total: '+fmt(totC,0)+' items / '+fmtArea(totA)+' m² → density <strong style="color:var(--danger);">'+fmt(totalD,2)+' items/m²</strong></p>';
     eh+='<p style="font-size:12px;color:var(--text-muted);">Area is shown to at most 4 decimals; density uses the unrounded original area.</p>';
-    if(rejects.length)eh+='<p style="font-size:12px;color:var(--danger);">Note: rejected '+rejects.map(function(r){return r.posEn+' "'+r.raw+'"';}).join(', ')+' (count must be a non-negative integer, area a positive number, and each record must have exactly two columns).</p>';
+    if(rejects.length)eh+='<p style="font-size:12px;color:var(--danger);">Note: rejected '+rejects.map(function(r){return __densityEsc(r.posEn)+' "'+__densityEsc(r.raw)+'"'+(r.errEn?' ('+__densityEsc(r.errEn)+')':'');}).join(', ')+' (count must be a non-negative integer, area a positive number, and each record must have exactly two columns).</p>';
     document.getElementById('res').innerHTML=eh;
   }
 }
@@ -274,7 +280,7 @@ calc();
     </a>
     <a href="dating-method.html" class="related-tool-card">
       <span class="rt-icon">🏺</span>
-      <span class="rt-info"><span class="rt-name">考古测年法</span><span class="rt-desc">汇总碳-14、热释光、光释光等常用考古测年方法的原理、测年范围、适用材料与精度，便于按样品类型选择测…</span></span>
+      <span class="rt-info"><span class="rt-name">考古测年法</span><span class="rt-desc">按样品类别、目标年代与取样影响筛选考古测年方法，并排对比候选方案，查看精度影响因素、适用前提、来源与…</span></span>
     </a>
     <a href="pottery-typology.html" class="related-tool-card">
       <span class="rt-icon">📚</span>
@@ -425,11 +431,11 @@ function __stats_densityExport(){
     var p=parseDensityInput(),rows=p.rows,rejects=p.rejects,totC=p.totC,totA=p.totA;
     if(!rows.length && !rejects.length) return;
     var out=[];
-    out.push([en?'Type':'类型',en?'Position':'行位置',en?'Count':'件数',en?'Area (m2)':'面积(㎡)',en?'Density (pcs/m2)':'密度(件/㎡)',en?'Note / raw input':'说明/原始输入']);
+    out.push([en?'Type':'类型',en?'Position':'行位置',en?'Count':'件数',en?'Area (m2, as entered)':'面积(㎡，按输入原值)',en?'Density (pcs/m2, 2 dp)':'密度(件/㎡，保留2位)',en?'Note / raw input':'说明/原始输入']);
     rows.sort(function(a,b){return b.d-a.d;});
-    rows.forEach(function(r){out.push([en?'Record':'明细',en?r.posEn:r.pos,r.c,Number(r.a.toFixed(6)),fmt(r.d,2),'']);});
-    rejects.forEach(function(r){out.push([en?'Rejected':'拒绝',en?r.posEn:r.pos,'','','',r.raw]);});
-    out.push([en?'Total':'合计','',totC,Number(totA.toFixed(6)),fmt(totA>0?totC/totA:0,2),en?'Total count / total area / total density':'总件数 / 总面积 / 总密度']);
+    rows.forEach(function(r){out.push([en?'Record':'明细',en?r.posEn:r.pos,r.c,r.aRaw,fmt(r.d,2),'']);});
+    rejects.forEach(function(r){out.push([en?'Rejected':'拒绝',en?r.posEn:r.pos,'','','',r.raw+' '+(en?r.errEn:r.errZh)]);});
+    if(rows.length)out.push([en?'Total':'合计','',totC,Number(totA.toFixed(6)),fmt(totA>0?totC/totA:0,2),en?'Total count / total area / total density':'总件数 / 总面积 / 总密度']);
     try { TBKit.export.csv('stats-density.csv',out); } catch(e){}
 }
 function __stats_densityPresets(){

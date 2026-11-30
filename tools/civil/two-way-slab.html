@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="双向板弯矩估算是一款免费的在线土木工程工具，按弹性理论经验系数法估算短跨与长跨方向弯矩，用于双向板配筋设计。矩形双向板：按长边/短边比 r 查四边简支跨中系数，求两向跨中弯矩并据此分配底筋。">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -234,30 +234,30 @@
 </div>
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
-function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function dataGrid(rows){if(!Array.isArray(rows))return '';let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 // 弹性薄板弯矩系数（ν=0.2，四边简支，跨中弯矩系数 × q·lx²，lx=短跨）
 function __twsMoments(q,lx,ly){
     var tbl=[[1.0,0.0479,0.0479],[1.2,0.0614,0.0384],[1.4,0.0706,0.0328],[1.6,0.0770,0.0286],[1.8,0.0812,0.0256],[2.0,0.0836,0.0234]];
-    var ratio=Math.max(lx,ly)/Math.min(lx,ly), lxs=Math.min(lx,ly);
-    if(ratio>2.0) ratio=2.0;
-    var i=0; while(i<tbl.length-2 && ratio>tbl[i+1][0]) i++;
-    var t=(ratio-tbl[i][0])/(tbl[i+1][0]-tbl[i][0]);
-    var ax=tbl[i][1]+(tbl[i+1][1]-tbl[i][1])*t;
-    var ay=tbl[i][2]+(tbl[i+1][2]-tbl[i][2])*t;
-    return {Mx:ax*q*lxs*lxs, My:ay*q*lxs*lxs, ax:ax, ay:ay};
+    var actual=Math.max(lx,ly)/Math.min(lx,ly), used=Math.min(actual,2.0), lxs=Math.min(lx,ly);
+    var i=0; while(i<tbl.length-2 && used>tbl[i+1][0]) i++;
+    var t=(used-tbl[i][0])/(tbl[i+1][0]-tbl[i][0]);
+    var ax=tbl[i][1]+(tbl[i+1][1]-tbl[i][1])*t, ay=tbl[i][2]+(tbl[i+1][2]-tbl[i][2])*t;
+    return {Mx:ax*q*lxs*lxs, My:ay*q*lxs*lxs, ax:ax, ay:ay, ratio:actual, used:used, out:actual>2.0};
 }
 function calcTool(){
-            const q=num('q'), lx=num('lx'), ly=num('ly');
-            if(q<=0||lx<=0||ly<=0){ToolBox.setResult('result','<p class="tip-error">请输入有效参数。</p>');return;}
-            var m=__twsMoments(q,lx,ly);
-            const Mx=m.Mx, My=m.My;
-            const __g1=dataGrid([
-                [Mx.toFixed(2),'短跨方向弯矩 M_x (kN·m/m)'],
-                [My.toFixed(2),'长跨方向弯矩 M_y (kN·m/m)'],
-                [(Mx/My).toFixed(2),'M_x / M_y 比值']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
-function resetForm(){document.getElementById('q').value = '10';
+  function bad(msg){window.__twsReady=false;ToolBox.setResult('result','<p class="tip-error">⚠ '+msg+'</p>');}
+  var rawQ=String(document.getElementById('q').value).trim(),rawX=String(document.getElementById('lx').value).trim(),rawY=String(document.getElementById('ly').value).trim();
+  if(rawQ===''||rawX===''||rawY===''||!isFinite(+rawQ)||!isFinite(+rawX)||!isFinite(+rawY)){bad('请填写均布荷载与两向跨度的有效数值');return;}
+  var q=+rawQ,lx=+rawX,ly=+rawY;
+  if(q<=0||lx<=0||ly<=0){bad('均布荷载和跨度须大于 0');return;}
+  if(lx>ly){bad('请令 lx 为短跨、ly 为长跨（lx ≤ ly），以免 Mx/My 方向与图纸错位');return;}
+  window.__twsReady=true;
+  var m=__twsMoments(q,lx,ly),Mx=m.Mx,My=m.My;
+  var html=dataGrid([[lx.toFixed(3)+' / '+ly.toFixed(3),'输入短跨 lx / 长跨 ly (m)'],[m.ratio.toFixed(3),'实际长短跨比 ly/lx'],[m.used.toFixed(3),'系数表采用比值（上限 2.0）'],[Mx.toFixed(2),'短跨(lx)方向弯矩 M_x (kN·m/m)'],[My.toFixed(2),'长跨(ly)方向弯矩 M_y (kN·m/m)'],[(Mx/My).toFixed(2),'M_x / M_y']]);
+  if(m.out)html+='<div class="tip-box tip-warn">实际比值 '+m.ratio.toFixed(2)+' 超出本系数表上限 2.0，已按 2.0 取值，结果不能代表该双向板的真实弯矩；请改用单向板或弹性板分析。</div>';
+  else html+='<p style="font-size:12px;color:var(--text-muted)">系数为四边简支、ν=0.2 的弹性薄板跨中弯矩系数，按短跨方向 lx 对齐；工程配筋须按实际边界和规范复核。</p>';
+  ToolBox.setResult('result',html);
+}function resetForm(){document.getElementById('q').value = '10';
       document.getElementById('lx').value = '4';
       document.getElementById('ly').value = '5';
       calcTool();}
@@ -297,7 +297,7 @@ function __two_way_slabPresets(){
     ],function(){ calcTool(); });
 }
 var __tb_fn0 = calcTool;
-calcTool = function(){ __tb_fn0(); try{ __two_way_slabExtras(); }catch(e){} };
+calcTool = function(){ __tb_fn0(); try{ if(window.__twsReady) __two_way_slabExtras(); }catch(e){} };
 function __two_way_slabBoot(){ try{ __two_way_slabPresets(); }catch(e){} try{ calcTool(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __two_way_slabBoot();
 else document.addEventListener('DOMContentLoaded', __two_way_slabBoot);

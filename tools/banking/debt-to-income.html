@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="由月债务与月收入求债务收入比是一款免费的在线银行学工具，债务收入比(DTI)计算器，输入月债务支出与月收入求 DTI，用于房贷等授信偿债风险评估">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -278,7 +278,7 @@ const debt=num('debt'),inc=num('inc');
             const debtMultiple=debt>0?(inc/debt).toFixed(3):'—';
             const __g2=dataGrid([
                 [DTI.toFixed(1),'债务收入比 DTI (%)'],
-                [(inc-debt).toFixed(2), '剩余可支配收入 (元)'],
+                [(inc-debt).toFixed(2), '扣除月债务后的收入 (元)'],
                 [debtMultiple, '收入债务倍数'],
                 [(debt/inc).toFixed(4), 'DTI 小数形式']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
@@ -335,14 +335,14 @@ function __debt_to_incomeExtras(){
     function __debt_to_incomeRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var debt=num('debt'),inc=num('inc');
+    if (!isFinite(__debt_to_incomeNum('debt')) || !isFinite(__debt_to_incomeNum('inc')) || inc<=0 || debt<0) {var tb=document.getElementById('debt_to_incomeTable');if(tb)tb.innerHTML='';return;}
     var DTI=debt/inc*100;
-    if (!isFinite(__debt_to_incomeNum('debt')) || !isFinite(__debt_to_incomeNum('inc'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#debt_to_incomeTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['债务收入比 DTI (%)', DTI.toFixed(1)],
-            ['剩余可支配收入 (元)', (inc-debt).toFixed(2)],
+            ['扣除月债务后的收入 (元)', (inc-debt).toFixed(2)],
             ['收入债务倍数', debt>0?(inc/debt).toFixed(3):'—'],
             ['DTI 小数形式', (debt/inc).toFixed(4)],
         ]
@@ -373,7 +373,7 @@ else document.addEventListener('DOMContentLoaded', __debt_to_incomeBoot);
 <script>
 function __dtiSweep(){
   var debt=num('debt'), inc0=num('inc');
-  if(!isFinite(debt)||!isFinite(inc0)||debt<=0||inc0<=0)return null;
+  if(!isFinite(debt)||!isFinite(inc0)||debt<0||inc0<=0)return null;
   var labels=[],dDti=[],dFree=[],rows=[];
   var mults=[0.5,0.75,1,1.25,1.5,2,3];
   for(var k=0;k<mults.length;k++){
@@ -387,7 +387,7 @@ function __dtiSweep(){
 }
 function __dtiChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__dtiSweep(); if(!s)return;
+  var s=__dtiSweep(); if(!s){var ch=document.getElementById('dtiChart');if(ch)ch.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#dtiChart',{title:en?'Debt-to-Income vs Income (inverse DTI=debt/inc)':'债务收入比随收入反比下降（DTI=月债务/月收入）',labels:s.labels,series:[{name:en?'DTI (%)':'债务收入比 (%)',data:s.dDti}]});
 }

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="展弦比计算器是一款免费的在线航空航天工具，机翼展弦比计算器，输入翼展 b 与机翼面积 S，按 AR=b²/S 求展弦比，用于气动效率与机翼构型分析">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -108,7 +108,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入翼展 b 与机翼面积 S，求展弦比。">Compute wing aspect ratio from wingspan and wing area.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">展弦比 AR = b² ÷ S（b 翼展 m，S 机翼面积 m²）；平均气动弦长 = S ÷ b（分母以 1e−9 兜底）。校验：翼展与机翼面积两项必填。判据：AR 越大诱导阻力越小、升阻比越高（滑翔机/长航程机特征）；AR 小则机动灵活但诱导阻力大。</div>
+      <div class="formula-eq">展弦比 AR = b² ÷ S（b 翼展 m，S 机翼面积 m²）；平均几何弦长 = S ÷ b（分母以 1e−9 兜底）。校验：翼展与机翼面积两项必填。判据：AR 越大诱导阻力越小、升阻比越高（滑翔机/长航程机特征）；AR 小则机动灵活但诱导阻力大。</div>
       <p class="formula-desc">输入翼展 b 与机翼面积 S，求展弦比。</p>
     </div>
 
@@ -201,6 +201,7 @@
   return __r;
 }
 function __tbInputGuardCore(_ids,_labels){
+  _ids=_ids||[];_labels=_labels||[];
   var __TPL='请填写「%s」后再计算。';
   var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
   var _vals=[],_firstBad=-1;
@@ -255,16 +256,16 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
-function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function dataGrid(rows){if(!Array.isArray(rows))return '';let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
               var __ig=__tbInputGuard(['b', 'S'],["翼展 b (米)", "机翼面积 S (米²)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const b=num('b'),S=num('S');
             const AR=b*b/S;
             const __g2=dataGrid([
                 [AR.toFixed(2),'展弦比 AR'],
-                [(S/Math.max(b,1e-9)).toFixed(4), '平均气动弦长 (m)'],
-                [(1/Math.max(AR,1e-9)).toFixed(4), '展弦比倒数'],
-                [(b/(2*Math.max(S,1e-9))).toFixed(4), '翼展与两倍机翼面积之比']
+                [(S/b).toFixed(4), '平均几何弦长 (m)'],
+                [(1/AR).toFixed(4), '展弦比倒数'],
+                [(b/(2*S)).toFixed(4), '翼展与两倍机翼面积之比']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('b').value = '10';
@@ -348,9 +349,9 @@ function __aspect_ratioExtras(){
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['展弦比 AR', AR.toFixed(2)],
-            ['平均气动弦长 (m)', (S/Math.max(b,1e-9)).toFixed(4)],
-            ['展弦比倒数', (1/Math.max(AR,1e-9)).toFixed(4)],
-            ['翼展与两倍机翼面积之比', (b/(2*Math.max(S,1e-9))).toFixed(4)],
+            ['平均几何弦长 (m)', (S/b).toFixed(4)],
+            ['展弦比倒数', (1/AR).toFixed(4)],
+            ['翼展与两倍机翼面积之比', (b/(2*S)).toFixed(4)],
         ]
     });
     TBKit.history.record({b:__aspect_ratioRaw('b'), S:__aspect_ratioRaw('S'), AR:AR});
@@ -394,13 +395,13 @@ function __arChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
   var s=__arSweep(); if(!s)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#arChart',{title:en?'Aspect Ratio vs Wingspan (AR = b²/S)':'展弦比随翼展变化 (AR = b²/S)',labels:s.labels,series:[{name:en?'Aspect ratio AR':'展弦比 AR',data:s.d1},{name:en?'Mean chord (m)':'平均气动弦长 (m)',data:s.d2}]});
+  TBKit.chart.line('#arChart',{title:en?'Aspect Ratio vs Wingspan (AR = b²/S)':'展弦比随翼展变化 (AR = b²/S)',labels:s.labels,series:[{name:en?'Aspect ratio AR':'展弦比 AR',data:s.d1},{name:en?'Mean geometric chord (m)':'平均几何弦长 (m)',data:s.d2}]});
 }
 function __arTable(){
   if(typeof TBKit==='undefined'||!TBKit.matrix||!TBKit.matrix.table)return;
   var s=__arSweep(); if(!s)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.matrix.table('#arTable',{head:en?['Wingspan b (m)','Aspect ratio AR','Mean chord (m)']:['翼展 b (m)','展弦比 AR','平均气动弦长 (m)'],rows:s.rows});
+  TBKit.matrix.table('#arTable',{head:en?['Wingspan b (m)','Aspect ratio AR','Mean geometric chord (m)']:['翼展 b (m)','展弦比 AR','平均几何弦长 (m)'],rows:s.rows});
 }
 
 function __arShow(which){

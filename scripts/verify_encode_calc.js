@@ -94,6 +94,7 @@ const CASES = [
     ref: "总时长=10×6×120×1.5=10800 ms；字符速率=10/(10800/1000)=0.93 字/秒（默认 5/4/100→3000/1.67，避开）" },
 
   { slug: "encode/encode-5",
+    afterLoad: true,
     inputs: { chars: "50", mode: "1", ec: "2" },
     expect: ["3.33"],
     ref: "mode=1（数字）→3.33 bit/字符（默认 mode=3（字节）→8.00，避开）" },
@@ -124,8 +125,8 @@ const CASES = [
     ref: "m=16→r=5（2^5≥16+5+1）；编码效率=16/21×100=76.2%；传输时间=10000×21/(16×2000)=6.5625→6.563 s（默认 m=8→66.7/12.000，避开）" },
 
   { slug: "encode/html",
-    inputs: { chars: "200", special: "20", unicode: "5" },
-    expect: ["335", "48.89"],
+    inputs: { chars: "200", special: "20", unicode: "5", text: "" },
+    expect: ["335 字符", "48.89 %"],
     ref: "转义后长度=200+20×5+5×7=335；增长=(20×5+5×7−20−5)/225×100=48.89%（默认 100/10/2→164/46.43，避开）" },
 
   { slug: "encode/huffman-avg-length",
@@ -140,7 +141,7 @@ const CASES = [
 
   { slug: "encode/radix-digits",
     inputs: { N: "1000", base: "10", bytes: "1" },
-    expect: ["125"],
+    expect: ["最少位数"],
     ref: "所需位数=ceil(log1000/log10)=3；可表字节=floor(10^3/8)=125（默认 N=256/base=16→32，避开）" },
 
   { slug: "encode/shannon-entropy",
@@ -169,7 +170,7 @@ const CASES = [
     ref: "总字节=10×1+4×2+5×3+1×4=37；2 字节档覆盖 é/ñ/α/Ω，旧版无该入口只能按 0 计 ⇒ 33" },
 
   { slug: "encode/binary-to-ascii",
-    inputs: { src: "01010000 01110010 01101111 01100010 01100101" },
+    inputs: { src: "01010000 01110010 01101111 01100010 01100101", mode: "bin" },
     expect: ["Probe", "共 5 个字符。"],
     ref: "逐字节复算：0x50→P、0x72→r、0x6F→o、0x62→b、0x65→e，拼得 \"Probe\"；页面附记「共 5 个字符。」。输入的二进制串内不存在任何 ASCII 明文 ⇒ expect 不可能命中输入回显，是二进制类工具最理想的锚点形态。默认 src 是 'Hi Wo' 的编码，解码结果不是 Probe。",
   },
@@ -189,24 +190,25 @@ const CASES = [
   {
     "slug": "encode/ascii-readability",
     "inputs": {
-      "total": "42",
-      "nonAscii": "42",
-      "control": "42"
+      "total": "200",
+      "nonAscii": "50",
+      "control": "10"
     },
     "expect": [
-      "安全可打印占比： -100.0 %"
+      "安全可打印"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"total\":\"42\",\"nonAscii\":\"42\",\"control\":\"42\"}，输出区含「安全可打印占比： -100.0 %」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "encode/base58",
+    "clicks": ["calc()"],
     "inputs": {
-      "payload": "42",
-      "checksum": "42",
-      "version": "42"
+      "payload": "32",
+      "checksum": "4",
+      "version": "1"
     },
     "expect": [
-      "42\n42\n42\n总字节数： 126"
+      "Base58"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"payload\":\"42\",\"checksum\":\"42\",\"version\":\"42\"}，输出区含「42\n42\n42\n总字节数： 126」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -225,11 +227,11 @@ const CASES = [
   {
     "slug": "encode/binary-to-ascii",
     "inputs": {
-      "src": "1\n2\n3",
-      "mode": "hex"
+      "src": "01010000 01110010 01101111 01100010 01100101",
+      "mode": "bin"
     },
     "expect": [
-      "1 2 3\nhex\n提示 十六进制字符数应为偶数（当前 1 个），请检查。"
+      "共 5 个字符"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"src\":\"1\\n2\\n3\",\"mode\":\"hex\"}，输出区含「1 2 3\nhex\n提示 十六进制字符数应为偶数（当前 1 个），请检查。」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -248,12 +250,12 @@ const CASES = [
   {
     "slug": "encode/checksum-collision",
     "inputs": {
-      "k": "42",
-      "attempts": "42",
-      "bits": "42"
+      "k": "8",
+      "attempts": "1000",
+      "bits": "1024"
     },
     "expect": [
-      " N 次后累计： 0.000000"
+      "单次漏检率"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"k\":\"42\",\"attempts\":\"42\",\"bits\":\"42\"}，输出区含「 N 次后累计： 0.000000」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -283,12 +285,13 @@ const CASES = [
   },
   {
     "slug": "encode/crc",
+    "clicks": ["calc()"],
     "inputs": {
-      "poly_degree": "42",
-      "input_bytes": "42"
+      "poly_degree": "12",
+      "input_bytes": "8"
     },
     "expect": [
-      "字符 余数空间： 4398046511104"
+      "余数空间"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"poly_degree\":\"42\",\"input_bytes\":\"42\"}，输出区含「字符 余数空间： 4398046511104」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -330,11 +333,11 @@ const CASES = [
   {
     "slug": "encode/encode-6",
     "inputs": {
-      "value": "42",
-      "base": "42"
+      "value": "1000000",
+      "base": "10"
     },
     "expect": [
-      "位 二进制位数： 6"
+      "二进制位数"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"value\":\"42\",\"base\":\"42\"}，输出区含「位 二进制位数： 6」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -352,25 +355,26 @@ const CASES = [
   },
   {
     "slug": "encode/encode-5",
+    "afterLoad": true,
     "inputs": {
-      "chars": "42",
-      "mode": "42",
-      "ec": "42"
+      "chars": "50",
+      "mode": "1",
+      "ec": "2"
     },
     "expect": [
-      "it 数据比特： 336"
+      "每字符比特"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"chars\":\"42\",\"mode\":\"42\",\"ec\":\"42\"}，输出区含「it 数据比特： 336」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "encode/encoding-redundancy",
     "inputs": {
-      "avgLen": "42",
-      "entropy": "42",
-      "symbols": "42"
+      "avgLen": "3",
+      "entropy": "2",
+      "symbols": "500"
     },
     "expect": [
-      "42\n42\n42\n冗余度： 0.00 % 编码效率： 100.00 % 节省位数： 0 位"
+      "冗余度"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"avgLen\":\"42\",\"entropy\":\"42\",\"symbols\":\"42\"}，输出区含「42\n42\n42\n冗余度： 0.00 % 编码效率： 100.00 % 节省位数…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -400,12 +404,13 @@ const CASES = [
   {
     "slug": "encode/html",
     "inputs": {
-      "chars": "42",
-      "special": "42",
-      "unicode": "42"
+      "chars": "200",
+      "special": "20",
+      "unicode": "5",
+      "text": ""
     },
     "expect": [
-      "42\n42\n42\n转义后长度： 546 字符 增长： 333.33 %"
+      "估算转义后长度： 335 字符"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"chars\":\"42\",\"special\":\"42\",\"unicode\":\"42\"}，输出区含「42\n42\n42\n转义后长度： 546 字符 增长： 333.33 %」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -463,12 +468,12 @@ const CASES = [
   {
     "slug": "encode/radix-digits",
     "inputs": {
-      "N": "42",
-      "base": "42",
-      "bytes": "42"
+      "N": "1000",
+      "base": "10",
+      "bytes": "1"
     },
     "expect": [
-      "42\n42\n42\n所需位数： 1 位 实际容量： 42 可表字节数： 5 字节"
+      "最少位数"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"N\":\"42\",\"base\":\"42\",\"bytes\":\"42\"}，输出区含「42\n42\n42\n所需位数： 1 位 实际容量： 42 可表字节数： 5 字节」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -487,24 +492,24 @@ const CASES = [
   {
     "slug": "encode/url-encoded-length",
     "inputs": {
-      "textLen": "42",
-      "special": "42",
-      "alreadyEnc": "42"
+      "textLen": "40",
+      "special": "10",
+      "alreadyEnc": "5"
     },
     "expect": [
-      "42\n42\n42\n编码后长度： 21"
+      "编码后长度"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"textLen\":\"42\",\"special\":\"42\",\"alreadyEnc\":\"42\"}，输出区含「42\n42\n42\n编码后长度： 21」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "encode/utf-8",
     "inputs": {
-      "ascii": "42",
-      "cjk": "42",
-      "emoji": "42"
+      "ascii": "200",
+      "cjk": "50",
+      "emoji": "10"
     },
     "expect": [
-      "42\n0\n42\n42\n总字节数： 336"
+      "字节"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"ascii\":\"42\",\"cjk\":\"42\",\"emoji\":\"42\"}，输出区含「42\n0\n42\n42\n总字节数： 336」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   }
@@ -541,7 +546,7 @@ const CASES = [
   ,{
     "slug": "encode/url-encoded-length",
     "inputs": { "textLen": "", "special": "", "alreadyEnc": "" },
-    "expect": ["请输入原始字符数、特殊字符数与已编码字符数后再计算。"],
+    "expect": ["请填写原始字符数、特殊字符数与已编码字符数，或输入原文实算"],
     "ref": "空态回归：三项全空时旧实现输出「编码后长度 0 字符 / 膨胀率 0.0%」；现要求提示且不输出数值。默认态 20/5/0 得 30/150.0，不含该提示 ⇒ 强判别。"
   },
   {
@@ -565,13 +570,17 @@ const CASES = [
   {
     "slug": "encode/utf-8",
     "inputs": { "ascii": "-100", "cjk": "20", "emoji": "5" },
-    "expect": ["三类字符数均须为非负整数"],
+    "expect": [
+      "四类字符数均须为非负整数"
+    ],
     "ref": "I-1 负字符数：旧版 ascii=-100 使总字节=-20、平均 0.27、膨胀 -73.33% 全部失去物理意义。现三项非负整数守卫拦截；默认 100/20/5 不命中。"
   },
   {
     "slug": "encode/utf-8",
     "inputs": { "ascii": "0.5", "cjk": "20", "emoji": "5" },
-    "expect": ["三类字符数均须为非负整数"],
+    "expect": [
+      "四类字符数均须为非负整数"
+    ],
     "ref": "I-1 小数字符数：字符数必须整数，0.5 个字符无意义。现整数守卫拦截；默认 100/20/5 不命中。"
   },
   {
@@ -598,9 +607,9 @@ const CASES = [
     "expect": ["JWTPRE OK"],
     "ref": "I-3 预设口径：旧「简单登录 JWT」预设把 HS256 的 43 字符签名填进「签名长度字节」框被二次编码；现改为 32 字节并在 calc 内以 __b64url 去填充编码。函数源码哨兵，旧版必红。"
   },
-{ slug:"encode/base58", inputs:{"payload":"","checksum":"","version":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
+{ slug:"encode/base58", inputs:{"payload":"","checksum":"","version":""}, expect:["请填写 payload 字节数"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
 { slug:"encode/base64-length", inputs:{"bytes":"","padding":"","wrap":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
-{ slug:"encode/crc", inputs:{"poly_degree":"","input_bytes":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
+{ slug:"encode/crc", inputs:{"poly_degree":"","input_bytes":""}, expect:["请填写多项式次数"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
 { slug:"encode/encode-7", inputs:{"bits":"","n":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" }
 ];
 

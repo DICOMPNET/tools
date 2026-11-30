@@ -7,7 +7,7 @@
 <title>注意力头维度 - 免费在线人工智能工具</title>
 <link rel="canonical" href="https://tools.dicomp.net/tools/ai/attention-head-dim.html">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -34,10 +34,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -59,22 +59,22 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -125,12 +125,12 @@
       <button class="btn" onclick="copyResult()">复制结果</button>
       <button class="btn" onclick="__ahExport()">导出 CSV</button>
     </div>
-    <div class="result-box" id="result" data-viz="bar" data-viz-max="100" data-viz-min="0">
-    <div id="ahChart" role="img" aria-label="结果可视化"></div>
+    <div class="result-box" id="result" data-viz="bar" data-viz-max="100" data-viz-min="0"></div>
+<div id="ahChart" role="img" aria-label="结果可视化"></div>
     <div id="ahTable"></div>
     <div id="ahDiff"></div>
     <div id="ahHist"></div>
-</div>
+
   </div>
   <div class="card formula-box">
     <h3>📐 计算公式与说明</h3>
@@ -262,18 +262,19 @@
 </div>
 <script>
 function calc(){
-  const __fin=(v)=>Number.isFinite(v);
-  const d = +document.getElementById('d').value || 0;
-  const heads = +document.getElementById('heads').value || 0;
-  const ffn = +document.getElementById('ffn').value || 0;
-  let html = '';
-  const __v0 = (d/heads);
-  html += `<p>每头维度：<strong style="font-size:18px;color:var(--primary);">${__fin(__v0)?__v0.toFixed(0):'—'}</strong> </p>`;
-  const __v1 = (4*d*d + 2*d*ffn);
-  html += `<p>单层权重参数：<strong style="font-size:18px;color:var(--primary);">${__fin(__v1)?__v1.toFixed(0):'—'}</strong> </p>`;
-  const __bad = [__v0,__v1].some(v=>typeof v==='number'&&!Number.isFinite(v));
-  if (__bad) html += '<p style="color:var(--danger);">⚠ 部分结果无定义（分母为 0 或输入为空），请检查输入。</p>';
-  const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  function num(id){const e=document.getElementById(id);if(!e||e.value.trim()==='')return NaN;const v=Number(e.value);return Number.isFinite(v)&&Number.isInteger(v)?v:NaN;}
+  const d=num('d'),heads=num('heads'),ffn=num('ffn');
+  let err='';
+  if(!(d>=1&&heads>=1&&ffn>=1))err='模型维度、头数、FFN 维度必须为正整数';
+  else if(d<heads)err='头数不能大于模型维度';
+  else if(d%heads!==0)err='模型维度 '+d+' 不能被头数 '+heads+' 整除，等分头维度无整数解';
+  if(err){document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+err+'；已清除旧结果。</p>';return;}
+  const head=d/heads, params=4*d*d+2*d*ffn;
+  let html='';
+  html+=`<p>每头维度：<strong style="font-size:18px;color:var(--primary);">${head}</strong> </p>`;
+  html+=`<p>单层权重参数：<strong style="font-size:18px;color:var(--primary);">${params.toFixed(0)}</strong> </p>`;
+  html+='<p style="font-size:12px;color:var(--text-muted);">按标准多头等分 d/heads；单层权重含 4d²（Q/K/V/O）+ 2d·FFN（升维/降维）。</p>';
+  document.getElementById('result').innerHTML=html;
 }
 function copyResult() {
   const txt = document.getElementById('result').innerText;
@@ -295,7 +296,7 @@ function __ahExtras(){
     if(typeof TBKit==='undefined')return;
     try{
         var d=__ahN('d'), heads=__ahN('heads'), ffn=__ahN('ffn');
-        if(!(d>0&&heads>0&&ffn>0))return;
+        if(!(Number.isInteger(d)&&Number.isInteger(heads)&&Number.isInteger(ffn)&&d>0&&heads>0&&ffn>0&&d%heads===0))return;
         var perHead=d/heads, qkvo=4*d*d, ffnP=2*d*ffn, total=qkvo+ffnP;
         TBKit.chart.pie('#ahChart',{items:[
             {label:__ahL('QKVO projections','QKVO 投影'),value:qkvo},

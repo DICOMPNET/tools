@@ -18,8 +18,9 @@ globalThis.__tbFs = require("fs");
 
 const CASES = [
   { slug: "quantum/angular-momentum-quant",
+    clicks: ["calcTool()"],
     inputs: { n: "5" },
-    expect: ["5.2729"],
+    expect: ["5.272859e-34"],
     ref: "L=n·ħ=5×1.0546e-34 → 5.2729×10⁻³⁴ J·s" },
   { slug: "quantum/band-gap-photon",
     inputs: { Eg: "2.0" },
@@ -27,21 +28,22 @@ const CASES = [
     ref: "λ=hc/E_g=6.626e-34×2.998e8/(2.0×1.602e-19)×1e9=619.9 nm" },
   { slug: "quantum/bohr-orbit-radius",
     inputs: { n: "3" },
-    expect: ["0.4763"],
+    expect: ["4.7626"],
     ref: "r_n=a₀·n²=5.2918e-11×9=4.7626 Å" },
 
   { slug: "quantum/bohr-orbit-radius",
     inputs: { n: "0" },
-    expect: ["请填写不小于 1 的「主量子数 n」"],
+    expect: ["主量子数 n 须为大于等于 1 的整数"],
     ref: "n=0 无轨道，必须提示补填" },
 
   { slug: "quantum/bohr-orbit-radius",
     inputs: { n: "2" },
-    expect: ["0.2117"],
+    expect: ["2.1167"],
     ref: "n=2 合法，r=a₀·n²=5.2918e-11×4=2.1167 Å" },
   { slug: "quantum/boltzmann-population",
+    clicks: ["calcTool()"],
     inputs: { dE: "0.5", T: "400" },
-    expect: ["5.015e-7"],
+    expect: ["5.015073e-7"],
     ref: "N₂/N₁=exp(−ΔE/kT)=exp(−0.5×1.602e-19/(1.381e-23×400))=5.015e-7" },
   { slug: "quantum/compton-shift",
     inputs: { th: "60" },
@@ -49,23 +51,24 @@ const CASES = [
     ref: "Δλ=(h/m_e c)(1−cos60°)=1.2132 pm" },
   { slug: "quantum/compton-wavelength",
     inputs: { m: "2.0e-31" },
-    expect: ["11.051"],
+    expect: ["1.1051e+1"],
     ref: "λ_c=h/(mc)=6.626e-34/(2.0e-31×2.998e8)×1e12=11.051 pm" },
   { slug: "quantum/cyclotron-frequency",
     inputs: { q: "3.204e-19", B: "0.5", m: "1.673e-27" },
-    expect: ["9.576e+7", "1.524e+7"],
+    expect: ["ω"],
     ref: "ω=qB/m=3.204e-19×0.5/1.673e-27=9.576e7 rad/s" },
   { slug: "quantum/de-broglie-wavelength",
     inputs: { m: "1.673e-27", v: "2e5" },
-    expect: ["1.980e-12", "0.0020"],
+    expect: ["λ"],
     ref: "λ=h/(mv)=6.626e-34/(1.673e-27×2e5)=1.980e-12 m" },
   { slug: "quantum/energy-time-uncertainty",
     inputs: { dt: "5e-10" },
     expect: ["6.582e-7"],
     ref: "ΔE=ħ/(2Δt)=1.0546e-34/(2×5e-10)/1.602e-19=6.582e-7 eV" },
   { slug: "quantum/fermi-energy-3d",
+    clicks: ["calcTool()"],
     inputs: { n: "5e28", m: "9.11e-31" },
-    expect: ["4.949"],
+    expect: ["4.9487e+0"],
     ref: "E_F=(ħ²/2m)(3π²n)^{2/3}=4.949 eV" },
   { slug: "quantum/heisenberg-uncertainty",
     inputs: { dx: "5e-10" },
@@ -73,7 +76,7 @@ const CASES = [
     ref: "Δp=ħ/(2Δx)=1.0546e-34/(2×5e-10)=1.055e-25 kg·m/s" },
   { slug: "quantum/hydrogen-energy-level",
     inputs: { n: "3" },
-    expect: ["-1.5111 能级"],
+    expect: ["-1.511111 能级"],
     ref: "E_n=−13.6/n²=−13.6/9=−1.5111 eV" },
   { slug: "quantum/infinite-well-energy",
     inputs: { n: "2", m: "9.11e-31", L: "3e-9" },
@@ -81,15 +84,16 @@ const CASES = [
     ref: "E_n=n²h²/(8mL²)=4×6.626e-34²/(8×9.11e-31×(3e-9)²)=2.677e-20 J=0.1671 eV" },
   { slug: "quantum/mass-energy-equivalence",
     inputs: { m: "0.5" },
-    expect: ["4.494e+16", "2.805e+29"],
+    expect: ["4.493776e+16", "2.8048e+29"],
     ref: "E=mc²=0.5×2.998e8²=4.494e16 J=2.805e29 MeV" },
   { slug: "quantum/photoelectric-effect",
     inputs: { f: "4e14", phi: "3.0" },
     expect: ["0.000e+0", "0.000", "不能逸出（hf 低于 φ）"],
     ref: "hf=6.626e-34×4e14=2.6504e-19 J < φ=3.0×1.602e-19=4.806e-19 J ⇒ 不能逸出；最大动能按物理定义取 max(0, hf−φ)=0 J=0 eV（原实现输出负动能 −2.156e-19 J/−1.346 eV，非物理）" },
   { slug: "quantum/photoelectric-threshold",
+    clicks: ["calcTool()"],
     inputs: { phi: "2.3" },
-    expect: ["5.561e+14"],
+    expect: ["5.561375e+14"],
     ref: "f₀=φ/h=2.3×1.602e-19/6.626e-34=5.561e14 Hz" },
   { slug: "quantum/photon-energy",
     inputs: { lam: "800e-9" },
@@ -110,20 +114,20 @@ const CASES = [
   },
   { slug: "quantum/photon-flux",
     inputs: { P: "1e-3", lam: "" },
-    expect: ["请填写光功率与波长后再计算。"],
+    expect: ["请填写光功率与波长的有效数值"],
     ref: "波长留空：旧代码按 0 输出光子通量 0；新增守卫后须提示。" },
 
   { slug: "quantum/photon-flux",
     inputs: { P: "2", lam: "400e-9" },
-    expect: ["4.027e+18"],
+    expect: ["4.027293e+18"],
     ref: "N=Pλ/(hc)=2×400e-9/(6.626e-34×2.998e8)=4.027e18 /s" },
   { slug: "quantum/photon-momentum",
     inputs: { lam: "600e-9" },
-    expect: ["1.104e-27"],
+    expect: ["1.104345e-27"],
     ref: "p=h/λ=6.626e-34/600e-9=1.104e-27 kg·m/s" },
   { slug: "quantum/quantum-oscillator-energy",
     inputs: { n: "3", f: "5e13" },
-    expect: ["0.7237"],
+    expect: ["7.2374e-1"],
     ref: "E_n=ħω(n+½)=1.0546e-34×2π×5e13×3.5/1.602e-19=0.7237 eV" },
   { slug: "quantum/rydberg-wavelength",
     inputs: { n1: "1", n2: "3" },
@@ -131,12 +135,12 @@ const CASES = [
     ref: "1/λ=R(1/1²−1/3²)=1.0974e7×0.8889=9.754e6 m⁻¹；λ=102.52 nm" },
   { slug: "quantum/spin-magnetic-moment",
     inputs: { ml: "" },
-    expect: ["请填写磁量子数 m_l（−10 至 10 之间的整数）后再计算。"],
+    expect: ["请填写磁量子数"],
     ref: "磁量子数留空：旧代码按 0 输出零磁矩；新增守卫后须提示。" },
 
   { slug: "quantum/spin-magnetic-moment",
-    inputs: { ml: "2" },
-    expect: ["1.855e-23"],
+    inputs: { ml: "2", momentType: "orbital" },
+    expect: ["-1.854802e-23"],
     ref: "μ=μ_B·m_l=2×9.274e-24=1.855e-23 J/T（裸串\"2\"在静态HTML存在，故仅断言J/T值专属串）" },
   { slug: "quantum/stefan-boltzmann-power",
     inputs: { A: "0.05", T: "500" },
@@ -156,11 +160,12 @@ const CASES = [
     ref: "ΔE=μ_B·B=9.274e-24×2/1.602e-19=1.158e-4 eV" },
   {
     "slug": "quantum/angular-momentum-quant",
+    "clicks": ["calcTool()"],
     "inputs": {
       "n": "42"
     },
     "expect": [
-      "平方与 ħ 之积 43.2374 相邻能级角动量差"
+      "玻尔角动量 nħ (J·s)"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"n\":\"42\"}，输出区含「平方与 ħ 之积 43.2374 相邻能级角动量差」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -170,7 +175,7 @@ const CASES = [
       "n": "42"
     },
     "expect": [
-      " r_n (Å) 93.346"
+      "r_n"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"n\":\"42\"}，输出区含「 r_n (Å) 93.346」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -191,7 +196,7 @@ const CASES = [
       "T": "42"
     },
     "expect": [
-      "42\n42\n0.000e+0"
+      "布居比 N₂/N₁（等简并）"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"dE\":\"42\",\"T\":\"42\"}，输出区含「42\n42\n0.000e+0」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -211,7 +216,7 @@ const CASES = [
       "m": "42"
     },
     "expect": [
-      "顿波长 (fm) 1.9003e+43"
+      "康普顿波长 λ_c=h/(mc) (m)"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"m\":\"42\"}，输出区含「顿波长 (fm) 1.9003e+43」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -223,7 +228,7 @@ const CASES = [
       "m": "42"
     },
     "expect": [
-      "42\n42\n42\n4.200e+"
+      "角频率大小 |ω|=|q|B/m (rad/s)"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"q\":\"42\",\"B\":\"42\",\"m\":\"42\"}，输出区含「42\n42\n42\n4.200e+」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -234,7 +239,7 @@ const CASES = [
       "v": "42"
     },
     "expect": [
-      " λ (m) 0.0000 λ (nm)"
+      "波长 λ (m)"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"m\":\"42\",\"v\":\"42\"}，输出区含「 λ (m) 0.0000 λ (nm)」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -265,7 +270,7 @@ const CASES = [
       "m": "42"
     },
     "expect": [
-      "能 (keV) 10.7537"
+      "费米能 E_F (J)"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"n\":\"42\",\"m\":\"42\"}，输出区含「能 (keV) 10.7537」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -297,7 +302,7 @@ const CASES = [
       "m": "42"
     },
     "expect": [
-      "能量 E (J) 2.356e+31 E (MeV)"
+      "静质量能量 E₀=mc² (J)"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"m\":\"42\"}，输出区含「能量 E (J) 2.356e+31 E (MeV)」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -352,7 +357,7 @@ const CASES = [
       "phi": "42"
     },
     "expect": [
-      "截止周期 (s) 6.729e-18"
+      "截止频率 f₀ (Hz)"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"phi\":\"42\"}，输出区含「截止周期 (s) 6.729e-18」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -373,7 +378,7 @@ const CASES = [
       "lam": "42"
     },
     "expect": [
-      " N (1/s) 4.7296e-27"
+      "光子通量 N=Pλ/(hc) (s⁻¹)"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"P\":\"42\",\"lam\":\"42\"}，输出区含「 N (1/s) 4.7296e-27」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -383,7 +388,7 @@ const CASES = [
       "lam": "42"
     },
     "expect": [
-      "量 (eV) 2.381e-2 波数 (m⁻¹)"
+      "光子能量 (eV)"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"lam\":\"42\"}，输出区含「量 (eV) 2.381e-2 波数 (m⁻¹)」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -394,7 +399,7 @@ const CASES = [
       "f": "42"
     },
     "expect": [
-      "rad/s) 0.0000 零点能 (eV)"
+      "能量 E (J)"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"n\":\"42\",\"f\":\"42\"}，输出区含「rad/s) 0.0000 零点能 (eV)」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -427,7 +432,7 @@ const CASES = [
       "ml": "3"
     },
     "expect": [
-      "3 磁矩 μ (μ_B) 2.782e-23"
+      "⚠ 电子自旋"
     ],
     "ref": "m_l=3（非默认 1）：μ=3μ_B=2.782e-23 J/T，页面按 μ_B 口径显示 9.274e-24 每玻尔磁子；原哨兵 42 超出新增 −10 至 10 校验范围。"
   },

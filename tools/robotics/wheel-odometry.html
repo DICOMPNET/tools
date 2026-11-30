@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="轮式里程计位移计算器是一款免费的在线机器人学工具，由左右轮行进距离按差分里程计模型估计机器人位姿变化（位移与航向角），用于移动机器人定位与导航">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -308,10 +308,13 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){if(!Array.isArray(rows))return '<div class="data-grid"><div class="data-card"><div class="num">—</div><div class="label">渲染异常</div></div></div>';let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-const dl = num('dl'), dr = num('dr'), L = num('L');
-            if(!isFinite(dl)||!isFinite(dr)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 左右轮行距须为有效数值（负值表示倒车）。</p>');return;}
-            if(!isFinite(L)||L<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 轮距 L 必须大于 0（m）。</p>');return;}
-            const psi0=num('psi0')*Math.PI/180;
+function rawv(id){const e=document.getElementById(id);return e?e.value.trim():'';}
+            const dlRaw=rawv('dl'),drRaw=rawv('dr'),lRaw=rawv('L'),psiRaw=rawv('psi0');
+            const dl = Number(dlRaw), dr = Number(drRaw), L = Number(lRaw), psiDeg = Number(psiRaw);
+            if(dlRaw===''||drRaw===''||!isFinite(dl)||!isFinite(dr)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 左、右轮行距必须填写且为有效数值（0 合法，负值表示倒车）；缺失项不会按 0 计算。</p>');return;}
+            if(lRaw===''||!isFinite(L)||L<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 轮距 L 必须填写且大于 0（m）。</p>');return;}
+            if(psiRaw===''||!isFinite(psiDeg)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 初始航向必须填写（0 合法，单位 °）。</p>');return;}
+            const psi0=psiDeg*Math.PI/180;
             const ds = (dr + dl) / 2, dth = (dr - dl) / L;
             let dx,dy;
             if(Math.abs(dth)<1e-12){dx=ds*Math.cos(psi0);dy=ds*Math.sin(psi0);}

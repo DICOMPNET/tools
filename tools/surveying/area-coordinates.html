@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="坐标法面积是一款免费的在线测绘工程工具，坐标法多边形面积在线计算器，输入顶点顺时针或逆时针坐标序列用鞋带公式求闭合面积，用于地籍与土方，纯前端">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -161,12 +161,8 @@
       <button class="btn" onclick="__acExport()">导出 CSV</button>
     </div>
 
-    <div class="result-box" id="result">
-    <div id="acChart"></div>
-    <div id="acTable"></div>
-    <div id="acDiff"></div>
-    <div id="acHist"></div>
-</div>
+    <div class="result-box" id="result"></div>
+<div id="acChart"></div> <div id="acTable"></div> <div id="acDiff"></div> <div id="acHist"></div>
 
     <!-- Formula & Standard References -->
     <div class="card" id="constRefBox">
@@ -264,9 +260,10 @@ function calcTool(){
             if(__bad){ToolBox.setResult('result',__bad);return;}
             const xs=document.getElementById('xs').value.split(',').map(Number);
             const ys=document.getElementById('ys').value.split(',').map(Number);
-            const n=xs.length;
-            let s=0;
-            for(let i=0;i<n;i++){const j=(i+1)%n;s+=xs[i]*ys[j]-xs[j]*ys[i];}
+            // 与下方明细一致：只取 X/Y 的公共长度，并平移到首点局部坐标
+            const n=Math.min(xs.length,ys.length); if(n<3){ToolBox.setResult('result','<p style="color:var(--danger)">请至少输入 3 组有效坐标。</p>');return;}
+            let s=0; const ox=xs[0],oy=ys[0];
+            for(let i=0;i<n;i++){const j=(i+1)%n;s+=(xs[i]-ox)*(ys[j]-oy)-(xs[j]-ox)*(ys[i]-oy);}
             const __g1=dataGrid([
                 [(Math.abs(s)/2).toFixed(2),'面积 (m²)'],
                 [(Math.abs(s)/2/666.67).toFixed(4),'面积 (亩)']
@@ -294,7 +291,9 @@ function __acExtras(){
         var n=Math.min(xs.length,ys.length);
         if(n<3)return;
         var s=0,i;
-        for(i=0;i<n;i++){var j=(i+1)%n;s+=xs[i]*ys[j]-xs[j]*ys[i];}
+        // 平移到首点局部坐标，避免大坐标小地块的浮点消减
+        var ox=xs[0],oy=ys[0];
+        for(i=0;i<n;i++){var j=(i+1)%n;s+=(xs[i]-ox)*(ys[j]-oy)-(xs[j]-ox)*(ys[i]-oy);}
         var area=Math.abs(s)/2;
         var edges=[],peri=0;
         for(i=0;i<n;i++){var j=(i+1)%n;var e=Math.sqrt((xs[j]-xs[i])*(xs[j]-xs[i])+(ys[j]-ys[i])*(ys[j]-ys[i]));edges.push(Number(e.toFixed(3)));peri+=e;}

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="贷款首月利息计算器是一款免费的在线银行学工具，输入贷款本金、年利率与期限，按等额本息方式计算首期还款中的利息金额，帮助看清月供的利息构成。办理等额本息房贷后，想看清首期月供里有多少是利息、多少是本金。">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -109,7 +109,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">首月利息 I₁ = 贷款本金 × 月利率，月利率 = 年利率% ÷ 100 ÷ 12；首月偿还本金 = 本金 − I₁；利息占本金比 = I₁ ÷ 本金 × 100%（本金按 1 兜底防除零）。校验：本金与年利率数值输入无强校验。判据：等额本息首月利息最重，随本金摊还逐月递减。</div>
+      <div class="formula-eq">首月利息 I₁ = 贷款本金 × 月利率，月利率 = 年利率% ÷ 100 ÷ 12；本页不推算首月还本金（还需月供、期限与还款方式）；利息占本金比 = I₁ ÷ 本金 × 100%（本金须大于 0）。校验：本金须大于 0、利率不得为负。判据：等额本息首月利息最重，随本金摊还逐月递减。</div>
       <p class="formula-desc">首月利息=贷款总额×月利率，月利率=年利率÷12。等额本息首期剩余本金即全额，故首月利息最高，之后随本金摊还逐月递减。</p>
     </div>
 
@@ -172,7 +172,7 @@
 <div class="tool-notes">
       <div class="tool-notes-title">📌 计算说明</div>
       <ul>
-        <li>50 万、4.9% → 首月利息约 2041.67。</li>
+        <li>50 万、4.9% → 首月利息约 2041.67；首月还本金需另输入月供与期限后才能算。</li>
         <li>等额本息前期利息占比高。</li>
       </ul>
     </div>
@@ -216,13 +216,13 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 /* TOOLBOX-REQ-GUARD */function __tbReq(ids,names){for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);var v=el?el.value:'';if(v===''||v==null||!isFinite(parseFloat(v))){ToolBox.setResult('result','<p class="tip-error">请填写「'+names[i]+'」后再计算。</p>');return false;}}return true;}
 function calcTool(){
    if(!__tbReq(['p','r'],['贷款本金 P','年利率 r']))return;
-            const P = num('p'), r = num('r') / 100 / 12;
+            const P = num('p'), rPct = num('r'), r = rPct / 100 / 12;
+            if(!isFinite(P)||P<=0||!isFinite(rPct)||rPct<0){ToolBox.setResult('result','<p style="color:var(--danger)">贷款本金须大于 0，年利率不得为负。</p>');return;}
             const I1 = P * r;
             const __g1=dataGrid([
                 [I1.toFixed(2), '首月利息 I₁'],
-                [(P - I1).toFixed(2), '首月还本金'],
                 [(r*12*100).toFixed(3), '年利率 (%)'],
-                [(I1/(P||1)*100).toFixed(4), '首月利息占本金比 (%)']
+                [(I1/P*100).toFixed(4), '首月利息占本金比 (%)']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('p').value = '500000';

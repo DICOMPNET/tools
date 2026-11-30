@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="车辆保养周期排程是一款免费的在线汽车交通工具，输入当前里程自动排程各保养项目并显示到期状态，避免漏保延误。新车按保养手册的里程/时间双阈值制定首保、二保及后续周期计划。">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 <style>
 .maint-row{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px;transition:all 0.2s;background:var(--card-bg);}
@@ -87,27 +87,27 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script src="../../js/i18n.js" defer></script>
 <script src="../../js/tool-i18n.js" defer></script>
 <!-- TOOLBOX-I18N-SCRIPT -->
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -144,6 +144,7 @@
     <div class="input-row">
       <div><label for="sdate">上次保养日期</label><input type="date" id="sdate" oninput="calc()"></div>
       <div><label for="mon">距上次保养已过 (月)</label><input type="number" id="mon" value="8" oninput="calc()" min="0" step="1" placeholder="如 8"></div>
+      <div><label for="lastSvc">上次保养里程（可选，记录口径）</label><input type="number" id="lastSvc" oninput="calc()" min="0" step="500" placeholder="如 40000"></div>
     </div>
     <div class="input-row">
       <div><label for="veh">车辆类型</label>
@@ -288,11 +289,11 @@
     </a>
     <a href="calc-2.html" class="related-tool-card">
       <span class="rt-icon">⚡</span>
-      <span class="rt-info"><span class="rt-name">发动机功率/扭矩换算</span><span class="rt-desc">根据功率、扭矩与转速之间的物理关系进行换算，支持 kW 与 PS（公制马力）互转</span></span>
+      <span class="rt-info"><span class="rt-name">发动机功率/扭矩换算</span><span class="rt-desc">以 kW 为功率输入，换算 PS/hp；也可由扭矩与转速计算功率或由功率反推扭矩。</span></span>
     </a>
     <a href="oil-change-countdown.html" class="related-tool-card">
       <span class="rt-icon">📅</span>
-      <span class="rt-info"><span class="rt-name">机油更换倒计时</span><span class="rt-desc">输入已行驶里程、机油周期与驾驶习惯系数，估算下次机油更换的剩余里程或天数，避免过度保养或超期损伤</span></span>
+      <span class="rt-info"><span class="rt-name">机油更换倒计时</span><span class="rt-desc">输入上次换油日期与里程、当前里程和机油周期，估算剩余里程与时间；</span></span>
     </a>
     <a href="countdown-engine-oil.html" class="related-tool-card">
       <span class="rt-icon">📅</span>
@@ -304,7 +305,7 @@
     </a>
     <a href="transport-calculator.html" class="related-tool-card">
       <span class="rt-icon">🚚</span>
-      <span class="rt-info"><span class="rt-name">交通物流计算器</span><span class="rt-desc">涵盖刹车距离、油耗成本、货物换算、燃油效率、行驶时间、轮胎尺寸等多种交通物流常用计算</span></span>
+      <span class="rt-info"><span class="rt-name">交通物流计算器</span><span class="rt-desc">按里程、油耗、载重/装载率或货物重量拆分燃油吨公里成本，并可录入其他成本查看总成本；</span></span>
     </a>
   </div>
 </div>
@@ -321,8 +322,16 @@ function calc(){
   var evMode=!!(document.getElementById('evMode')&&document.getElementById('evMode').checked);
   var op=str('oil').split('|');
   var oilKm=parseFloat(op[0]), oilMon=parseFloat(op[1]);
-  var sd=str('sdate');
-  if(sd){var __sd=new Date(sd+'T00:00:00'); if(!isNaN(__sd.getTime())){var __now=new Date(); var __cal=(__now.getFullYear()-__sd.getFullYear())*12+(__now.getMonth()-__sd.getMonth())-(__now.getDate()<__sd.getDate()?1:0); mon=Math.max(0,__cal); var __monEl=document.getElementById('mon'); if(__monEl)__monEl.value=mon;}}
+  var sd=str('sdate'), dateBad=false;
+  if(sd){var __sd=new Date(sd+'T00:00:00');var __now=new Date();__now.setHours(0,0,0,0);
+    if(isNaN(__sd.getTime())||__sd>__now){dateBad=true;}
+    else {var __cal=(__now.getFullYear()-__sd.getFullYear())*12+(__now.getMonth()-__sd.getMonth())-(__now.getDate()<__sd.getDate()?1:0); mon=Math.max(0,__cal); var __monEl=document.getElementById('mon'); if(__monEl)__monEl.value=mon;}
+  }
+  var lastSvcRaw=String((document.getElementById('lastSvc')||{}).value||'').trim();
+  var lastSvc=lastSvcRaw===''?null:Number(lastSvcRaw);
+  if(lastSvc!==null&&(!isFinite(lastSvc)||lastSvc<0||lastSvc>km)){
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">上次保养里程须为非负数且不大于当前里程</div>';G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
+  }
 
   var ITEMS=[
     ['机油 + 机油滤芯', oilKm, oilMon, cond],
@@ -336,22 +345,35 @@ function calc(){
     ['正时皮带', 80000, 60, 1.0]
   ];
 
-  var rows='', soon=[], overdue=[], minLeft=Infinity, minName='';
+  var rows='', soon=[], overdue=[], minLeft=Infinity, minName='', minTime=Infinity, minTimeName='';
+  var estimate=(lastSvc===null);
   for(var i=0;i<ITEMS.length;i++){
     var name=ITEMS[i][0], base=ITEMS[i][1], monBase=ITEMS[i][2], k=ITEMS[i][3];
-    if(evMode&&/机油|机滤|火花塞|正时皮带/.test(name))continue;
-    var cyc=base*k*veh;
-    if(cyc<1000) cyc=1000;
-    var next=Math.ceil(km/cyc)*cyc;
-    var left=next-km;
-    var timeLeft=monBase-mon;
-    var leftMon=(kmM>0)?left/kmM:Infinity;
+    if(evMode&&/机油|机滤|火花塞|正时皮带|汽油滤芯/.test(name))continue;
+    var cyc=base*k*veh; if(cyc<1000) cyc=1000;
+    var next,left;
+    if(lastSvc!==null){
+      var since=km-lastSvc;
+      next=(since>cyc)?lastSvc+cyc:lastSvc+Math.max(1,Math.ceil(since/cyc))*cyc;
+      if(since===0)next=km;
+      left=next-km;
+    }else{
+      next=Math.ceil(km/cyc)*cyc;
+      if(next<km)next=km+cyc;
+      left=next-km;
+    }
+    var timeOn=monBase>0&&!dateBad;
+    var timeLeft=timeOn?(monBase-mon):Infinity;
+    var leftMon=(kmM>0&&left>0)?left/kmM:Infinity;
     if(isFinite(leftMon)&&isFinite(timeLeft))leftMon=Math.min(leftMon,timeLeft);
-    var st, cls;
-    if(left===0||timeLeft<=0){ st='已到期'; overdue.push(name); }
-    else if(left<=ahead||timeLeft<=3){ st='即将到期'; soon.push(name); }
-    else { st='正常'; }
+    var st;
+    if(timeOn&&timeLeft<=0){ st='已超期（时间）'; overdue.push(name); }
+    else if(!estimate&&left<=0){ st=(left===0?'已到期':'已逾期'); overdue.push(name); }
+    else if(estimate&&left<=0){ st='推算到期（无记录）'; soon.push(name); }
+    else if(left<=ahead||(timeOn&&timeLeft<=3)){ st='即将到期'; soon.push(name); }
+    else { st=estimate?'推算（无记录）':'正常'; }
     if(left<minLeft){ minLeft=left; minName=name; }
+    if(timeOn&&timeLeft<minTime){ minTime=timeLeft; minTimeName=name; }
     rows+='<tr><td style="padding:5px 8px;">'+name+'</td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(cyc,0)+'</td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(next,0)+'</td>'
@@ -363,21 +385,25 @@ function calc(){
   var dueCnt=overdue.length+soon.length;
   const __g1='<div class="result-grid">'
     +'<div class="result-item"><div class="result-label">当前里程</div><div class="result-value">'+fmtLocal(km,0)+' km</div></div>'
-    +'<div class="result-item"><div class="result-label">最近到期项目</div><div class="result-value">'+minName+'</div></div>'
-    +'<div class="result-item"><div class="result-label">距最近到期</div><div class="result-value">'+fmtLocal(minLeft,0)+' km</div></div>'
+    +'<div class="result-item"><div class="result-label">里程最近项目'+(estimate?'（推算）':'')+'</div><div class="result-value">'+minName+'</div></div>'
+    +'<div class="result-item"><div class="result-label">距里程到期</div><div class="result-value">'+(minLeft<0?'已超 '+fmtLocal(-minLeft,0)+' km':fmtLocal(minLeft,0)+' km')+'</div></div>'
+    +'<div class="result-item"><div class="result-label">时间最近项目</div><div class="result-value">'+(dateBad?'日期无效':(minTimeName||'无时间周期'))+'</div></div>'
+    +'<div class="result-item"><div class="result-label">距时间到期</div><div class="result-value">'+(isFinite(minTime)?fmtLocal(minTime,0)+' 个月':'—')+'</div></div>'
     +'<div class="result-item"><div class="result-label">待办项目</div><div class="result-value">'+dueCnt+' 项</div></div>'
+    +(dateBad?'<div class="result-item" style="grid-column:1/-1"><div class="result-value" style="font-size:14px;color:#B91C1C;">时间维度已暂停：上次保养日期晚于今天</div></div>':'')
     +'</div>';R.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
   const __g2='<div class="dist-grid">'
-    +'<div class="dist-card"><h4>机油周期</h4><p>'+fmtLocal(oilKm*cond*veh,0)+' km</p><p>时间上限 '+fmtLocal(oilMon,0)+' 个月</p></div>'
-    +'<div class="dist-card"><h4>已过时间</h4><p>'+fmtLocal(mon,0)+' 个月</p><p>'+(mon>=oilMon?'已超时间上限':'距时间上限 '+(oilMon-mon)+' 个月')+'</p></div>'
+    +(evMode?'<div class="dist-card"><h4>动力类型</h4><p>纯电</p><p>不适用机油与汽油滤芯</p></div>':'<div class="dist-card"><h4>机油周期</h4><p>'+fmtLocal(oilKm*cond*veh,0)+' km</p><p>时间上限 '+fmtLocal(oilMon,0)+' 个月</p></div>')
+    +'<div class="dist-card"><h4>已过时间</h4><p>'+(dateBad?'日期无效':fmtLocal(mon,0)+' 个月')+'</p><p>'+(dateBad?'请修正日期':(mon>=oilMon?'已超时间上限':'距时间上限 '+(oilMon-mon)+' 个月'))+'</p></div>'
     +'<div class="dist-card"><h4>即将到期</h4><p>'+(soon.length?soon.join('、'):'无')+'</p><p>提前量 '+fmtLocal(ahead,0)+' km</p></div>'
     +'<div class="dist-card"><h4>已逾期</h4><p>'+(overdue.length?overdue.join('、'):'无')+'</p><p>'+(overdue.length?'尽快进店':'状态良好')+'</p></div>'
     +'</div>';G.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
-  const __g3='<div class="formula-title">📐 排程口径</div> <div class="formula-eq">建议保养里程 = 基准周期 × 使用强度系数 × 车型系数；下次保养里程 = ⌈当前里程 ÷ 周期⌉ × 周期</div>'
+  const __g3='<div class="formula-title">📐 排程口径</div> <div class="formula-eq">建议保养里程 = 基准周期 × 使用强度系数 × 车型系数</div>'
     +'<div class="formula-line">实际周期 = 手册基础周期 × 工况系数 × 车型系数</div>'
-    +'<div class="formula-line">下次到期里程 = ⌈当前里程 ÷ 实际周期⌉ × 实际周期（按周期整倍数滚动）</div>'
+    +'<div class="formula-line">有上次保养里程记录：下次到期里程 = 上次实际保养里程 + 实际周期（超过一个周期仍保留最早未完成点）</div>'
+    +'<div class="formula-line">无记录：下次到期里程 = 当前里程向上取整到实际周期整倍数，并标注“推算（无记录）”</div>'
     +'<div class="formula-line">剩余里程 = 下次到期里程 − 当前里程；剩余月数 = 剩余里程 ÷ (月均里程)</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
     +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">项目</th>'

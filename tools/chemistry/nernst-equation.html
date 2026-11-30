@@ -2,20 +2,20 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="toolbox" content="cat=chemistry,industry=chemistry,icon=🧮,bg=from-emerald-500 to-teal-600">
-<title>非标准状态下的电极电势 - 转移电子数 n</title>
+<title>能斯特方程计算器 - 非标准电极电势</title>
 <link rel="canonical" href="https://tools.dicomp.net/tools/chemistry/nernst-equation.html">
-<meta property="og:title" content="非标准状态下的电极电势 - 转移电子数 n">
+<meta property="og:title" content="能斯特方程计算器 - 非标准电极电势">
 <meta property="og:description" content="能斯特方程计算器是一款免费的在线化学工具，输入标准电极电势、转移电子数 n、反应商 Q 与温度，按能斯特方程求非标准状态下的实际电极电势，用于电化学分析">
 <meta property="og:url" content="https://tools.dicomp.net/tools/chemistry/nernst-equation.html">
 <meta name="twitter:card" content="summary">
 <meta name="description" content="能斯特方程计算器是一款免费的在线化学工具，输入标准电极电势、转移电子数 n、反应商 Q 与温度，按能斯特方程求非标准状态下的实际电极电势，用于电化学分析">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -26,7 +26,7 @@
 <meta name="twitter:image" content="https://tools.dicomp.net/og-image.png">
 <meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
     <meta property="og:type" content="website">
-    <meta name="twitter:title" content="非标准状态下的电极电势 - 转移电子数 n">
+    <meta name="twitter:title" content="能斯特方程计算器 - 非标准电极电势">
     <meta name="twitter:description" content="能斯特方程计算器是一款免费的在线化学工具，输入标准电极电势、转移电子数 n、反应商 Q 与温度，按能斯特方程求非标准状态下的实际电极电势，用于电化学分析">
 <!-- TOOLBOX-WEBAPP-LD -->
 <script type="application/ld+json">
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -467,7 +467,7 @@ else document.addEventListener('DOMContentLoaded', __nernst_equationBoot);
 </section>
 <script>
 function __neSweep(){
-  var E0=num('E0'), n=num('n'), T=num('T');
+  var E0=__nernst_equationNum('E0'), n=__nernst_equationNum('n'), T=__nernst_equationNum('T');
   if(!isFinite(E0)||!isFinite(n)||!isFinite(T)||n<=0||T<=0)return null;
   var R=NERNST_R, F=NERNST_F;
   var labels=[],dE=[],dStd=[],rows=[];
@@ -483,8 +483,9 @@ function __neSweep(){
 }
 function __neChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__neSweep(); if(!s)return;
+  var s=__neSweep();
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
+  if(!s){ document.getElementById('neChart').innerHTML='<p style="color:var(--text-muted);">'+(en?'Enter a finite standard potential, positive electron count and positive temperature to draw the curve.':'请输入有效的标准电势、正电子转移数与正温度后绘制曲线。')+'</p>'; return; }
   TBKit.chart.line('#neChart',{title:en?'Cell Potential vs Reaction Quotient (logarithmic Nernst)':'电极电势随反应商对数下降（Nernst 方程 E=E°-RT/nF·lnQ）',labels:s.labels,series:[{name:en?'Potential E (V)':'电极电势 (V)',data:s.dE},{name:en?'Standard E° (V)':'标准电势 (V)',data:s.dStd}],min:Math.min.apply(null,s.dE.concat(s.dStd,[0]))-0.05});
 }
 

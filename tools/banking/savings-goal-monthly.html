@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="储蓄目标月存额计算器是一款免费的在线银行学工具，输入储蓄目标金额、预期年利率与达成期限，反推每月需定额存入的金额，辅助制定切实可行的攒钱方案">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -52,8 +52,8 @@
 <!-- TOOLBOX-I18N-SCRIPT -->
 
 
-<meta name="title-en" content="Savings Goal Monthly">
-<meta name="desc-en" content="Compute the monthly deposit needed to reach a savings goal by a deadline">
+<meta name="title-en" content="Monthly Savings Goal Calculator">
+<meta name="desc-en" content="Work backward from a savings target, expected annual return and horizon to the monthly deposit needed.">
 <!-- TOOLBOX-HREFLANG -->
 <link rel="alternate" hreflang="zh-CN" href="https://tools.dicomp.net/tools/banking/savings-goal-monthly.html">
 <link rel="alternate" hreflang="zh-TW" href="https://tools.dicomp.net/zh-tw/tools/banking/savings-goal-monthly.html">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -282,6 +282,7 @@ function calcTool(){
 const __rawR=String(document.getElementById('r').value).trim(), __rawY=String(document.getElementById('y').value).trim(); const __rPct=__rawR===''?NaN:parseFloat(__rawR); const __yrs=__rawY===''?NaN:parseFloat(__rawY); const __Nchk=__yrs*12;
             if(!(__rPct>=0)||!(__yrs>0)||Math.abs(__Nchk-Math.round(__Nchk))>1e-9){ToolBox.setResult('result','<p style="color:var(--danger)">利率不得为负，年限必须为正且换算后为整数个月。</p>');return;}
             const fv = num('fv'), i = num('r') / 100 / 12, N = Math.round(__yrs * 12);
+            if(!isFinite(fv)||fv<0){ToolBox.setResult('result','<p style="color:var(--danger)">目标金额须为不小于 0 的数值。</p>');return;}
             const pmt = savingsPMT(fv,i,N);
             if(!isFinite(pmt)){ToolBox.setResult('result','<p style="color:var(--danger)">计算结果超出数值范围，请检查目标、利率或期限。</p>');return;}
             const __g2=dataGrid([
@@ -327,16 +328,39 @@ calcTool();
 <li>在给定年限与收益率下反推攒钱节奏。</li>
 <li>调整目标金额或期限看月存变化。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">3 年攒 100,000、月利率 0.3% 的月存额</div><div class="dd-ex-body">PMT=FV×r÷((1+r)^n−1)=100,000×0.003÷((1.003)^36−1)=300÷(1.1133−1)=300÷0.1133≈2,648 元/月。36 个月共存约 95,328，利息补足至 100,000。</div></div>
+<div class="dd-example"><div class="dd-ex-title">3 年攒 100,000、年利率 3.6%（月利率 0.3%）的月存额</div><div class="dd-ex-body">以 3 年攒 100,000 元、年利率 3.6%（月利率 0.3%）为例：i=0.036÷12=0.003，N=36，PMT=FV×i÷((1+i)^N−1)=100,000×0.003÷((1.003)^36−1)=300÷0.113295≈2,634.64 元/月；36 个月累计存入约 94,846.96 元，其余由利息补足至 100,000 元。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>收益率设高了会怎样？</dt><dd>设定收益越高，所需月存越低，但实现更难。保守起见按无风险利率（货基/定存）测算，避免目标落空。</dd>
+<dt>收益率设高了会怎样？</dt><dd>设定收益越高，所需月存越低，但实现更难。保守起见可按存款、国债等保本类产品利率测算，避免目标落空；货币基金不保本，不应视为无风险利率。</dd>
 <dt>能中途暂停或追加吗？</dt><dd>能。公式给的是「恒定月存」基准，实际可用不定额（如年终奖追加）更快达成，用现金流折现逐期核对即可。</dd>
 </dl>
 </div>
 </section>
 
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "收益率设高了会怎样？", "acceptedAnswer": {"@type": "Answer", "text": "设定收益越高，所需月存越低，但实现更难。保守起见按无风险利率（货基/定存）测算，避免目标落空。"}}, {"@type": "Question", "name": "能中途暂停或追加吗？", "acceptedAnswer": {"@type": "Answer", "text": "能。公式给的是「恒定月存」基准，实际可用不定额（如年终奖追加）更快达成，用现金流折现逐期核对即可。"}}]}</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "收益率设高了会怎样？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "设定收益越高，所需月存越低，但实现更难。保守起见可按存款、国债等保本类产品利率测算，避免目标落空；货币基金不保本，不应视为无风险利率。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "能中途暂停或追加吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "能。公式给的是「恒定月存」基准，实际可用不定额（如年终奖追加）更快达成，用现金流折现逐期核对即可。"
+      }
+    }
+  ]
+}
+</script>
 <script>
 function __savings_goal_monthlyNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __savings_goal_monthlyExtras(){

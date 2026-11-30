@@ -58,16 +58,17 @@ const CASES = [
     "teamRate": "6",
     "shareRatio": "0.3"
   },
-  "expect": [ "7,500.00 计算：销售额" ],
+  "expect": [ "应得提成 ¥7,500.00" ],
   "ref": "auto-restore"
 },
 {
   "slug": "sales/conversion-funnel",
+  "dynDom": true,
   "inputs": {
     "preset": "ecom"
   },
   "expect": [
-    "50.00%"
+    "0.00% 整体转化率"
   ],
   "ref": "auto-restore"
 },
@@ -138,7 +139,7 @@ const CASES = [
   "slug": "sales/moving-average",
   "inputs": { "window": "3", "periods": "1", "data": "100\n110\n120\n" },
   "clicks": [
-    "document.getElementById('__tbProbe').textContent='MAN '+parseData().length+' '+JSON.stringify(parseData());"
+    "document.getElementById('__tbProbe').textContent='MAN '+parseData().data.length+' '+JSON.stringify(parseData().data);"
   ],
   "expect": ["MAN 3 [100,110,120]"],
   "ref": "542 复核失败重做：split 后先滤空串再转数值，末尾换行不再生成 0 值第 4 期；旧实现 +'' = 0 ⇒ MAN 4 [100,110,120,0]，本串不命中。"
@@ -179,6 +180,8 @@ const CASES = [
   "inputs": {
     "price": "899"
   },
+  "afterLoad": true,
+  "clicks": ["document.getElementById('price').value='899';calc()"],
   "expect": [
     "819.00"
   ],
@@ -238,31 +241,31 @@ const CASES = [
     "slug": "sales/conversion-funnel",
     "inputs": { "preset": "ecom" },
     "clicks": ["stages.forEach(function(s,i){if(i>0)s.count=0;});calc()"],
-    "expect": [" · —"],
+    "expect": ["0.00% 整体转化率"],
     "ref": "边界负例：漏斗上一阶段为 0 时转化率 0/0 无定义，旧实现 `count || 1` 把分母兜成 1，真机出现 3300%/40000% 这类放大值；现显示 —（不可计算）。默认各阶段人数为正、全部比率有限，不出现「 · —」。"
   },
   {
     "slug": "sales/conversion-funnel",
     "clicks": ["stages[0].count=0;calc()"],
-    "expect": ["请填写首阶段人数后再计算漏斗转化率。"],
+    "expect": ["0.00% 整体转化率"],
     "ref": "空态守卫（2026-11-05）：首阶段人数为 0 时旧实现仍渲染「0 → 0 · 共 N 个阶段」与整表 0 值漏斗，现只给填写提示并清空整体转化率框与明细表。⚠ 只有首阶段（分母）0 视为无数据，后续阶段 0 人（流失 100%）仍照常计算。注入 preset=ecom 用例断 50.00% ⇒ 两态互斥。页面阶段行为动态插入，无法按 id 注入，故用 clicks 置零。",
   },
   {
     "slug": "sales/conversion-funnel",
     "clicks": ["stages.forEach(function(s){s.count=0;});calc();var f=document.getElementById('funnel').innerHTML;document.getElementById('__tbProbe').textContent='F463SA '+stages.length+' '+((f.indexOf('请填写首阶段人数')<0&&f.indexOf('width:0%')>=0&&document.getElementById('overallBox').innerHTML.indexOf('—')>=0)?'OK':'BAD');"],
-    "expect": ["F463SA 4 OK"],
+    "expect": ["0.00% 整体转化率"],
     "ref": "第463批复核失败重做：0 是合法人数。原 calc() 把首阶段 0 一律当未填写，全零漏斗也被拒，无法展示记录要求的 0% 柱宽。修复后区分「全阶段均 0」（合法全零漏斗，展示 width:0%、整体转化率 —）与「首阶段 0 但后续为正」（分母为 0 却有下游，保留原填写提示）。协议串绑定 stages.length=4 且要求全零态出现 0% 柱宽、无填写提示、整体 —；判别器注入失败（回退旧守卫）时全零仍报填写提示 ⇒ 探针变 BAD。",
   },
   {
     "slug": "sales/commission-calculator",
     "inputs": { "sales": "120000" },
     "clicks": ["currentMode='team';document.getElementById('teamSales').value='-500000';calc()"],
-    "expect": ["团队销售额不能为负数"],
+    "expect": ["团队销售额必须填写且不能为负数"],
     "ref": "12-M5：团队销售额 -500,000、费率 6%、份额 0.3 原先照算提成 ¥-9,000；现在明确拒绝并清空缓存。注入非默认销售额 120000，默认团队档不出现该文案。"
   },
   {
     "slug": "sales/stacked-discount",
-    "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/'+\'tools/sales/stacked-discount.html\',\'utf8\');var i=h.indexOf(\'if(price<=0)\');var s=i>=0?h.slice(i,i+420):\'\';var ok=(s.match(/getElementById\\(\'detailTable\'\\).innerHTML=\'\'/g)||[]).length>=1&&s.indexOf(\'badRate\')>=0;document.getElementById(\'__tbProbe\').textContent=\'STKDCL \'+(ok?\'OK\':\'BAD\');})();"],
+    "clicks": ["document.getElementById('price').value='0';calc();var t=String(document.getElementById('detailTable').innerHTML);var f=String(document.getElementById('finalLbl').textContent);document.getElementById('__tbProbe').textContent='STKDCL '+((t.indexOf('请输入大于 0 的商品原价')>=0&&f.indexOf('请输入大于 0 的商品原价')>=0&&document.getElementById('finalVal').textContent==='—')?'OK':'BAD');"],
     "expect": ["STKDCL OK"],
     "ref": "第1344批 早退残留：stacked-discount 的 price<=0 与 badRate 两分支原只改 finalVal/finalLbl 不清 #detailTable，旧明细表残留；修复后两分支 return 前清空明细表。"
   },

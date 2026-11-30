@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="粉底色号匹配是一款免费的在线美容护肤工具，根据肤色深浅与冷暖色调推荐粉底色号与选色技巧，提升底妆自然度。专柜试色困难，想根据肤色明度与冷暖调选接近的粉底色号。">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -38,10 +38,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -63,18 +63,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -207,12 +207,12 @@
   <h3 class="related-tools-title">🔗 相关工具</h3>
   <div class="related-tools-grid">
     <a href="recommender-cycle.html" class="related-tool-card">
-      <span class="rt-icon">🧑⚕️</span>
-      <span class="rt-info"><span class="rt-name">护理（产品/手法/周期）推荐</span><span class="rt-desc">输入肤质与目标，按规则生成配套的护肤产品、手法步骤与护理周期建议，结果可直接复制作为日常护理方案</span></span>
+      <span class="rt-icon">🎲</span>
+      <span class="rt-info"><span class="rt-name">护理流程随机参考（产品/手法/周期）</span><span class="rt-desc">从固定资料库（8 条）随机抽取护理流程，逐条展示部位、手法与周期建议，仅作随机参考；</span></span>
     </a>
     <a href="recommender-face-shape.html" class="related-tool-card">
-      <span class="rt-icon">💄</span>
-      <span class="rt-info"><span class="rt-name">脸型与发型匹配推荐系统</span><span class="rt-desc">输入脸型特征，推荐相匹配的发型轮廓与修剪要点，帮助根据五官比例挑选显脸小、更协调的发型方案</span></span>
+      <span class="rt-icon">🎲</span>
+      <span class="rt-info"><span class="rt-name">脸型发型随机参考（非匹配推荐）</span><span class="rt-desc">从 7 条脸型方案中随机抽取，列出脸型、发型、妆容与注意事项，仅作随机参考；</span></span>
     </a>
     <a href="hair-dye-ratio.html" class="related-tool-card">
       <span class="rt-icon">💄</span>
@@ -276,21 +276,23 @@ function determineUndertone() {
   votes[jewelry]++;
   votes[sun]++;
 
-  let max = 'neutral';
-  if (votes.cool >= votes.neutral && votes.cool >= votes.warm) max = 'cool';
-  else if (votes.warm >= votes.neutral && votes.warm >= votes.cool) max = 'warm';
-  return max;
+  const maxVotes=Math.max(votes.cool,votes.neutral,votes.warm);
+  const tops=['cool','neutral','warm'].filter(function(k){return votes[k]===maxVotes;});
+  return tops.length===1?tops[0]:'undetermined';
 }
 
 function calculate() {
   const tone = document.getElementById('tone').value;
   const undertone = determineUndertone();
-  const shade = SHADE_MAP[tone][undertone];
+  const tie = undertone==='undetermined';
+  const shade = tie ? '待试色（无法唯一判定）' : SHADE_MAP[tone][undertone];
+  const candidates = tie ? [SHADE_MAP[tone].cool, SHADE_MAP[tone].neutral, SHADE_MAP[tone].warm] : [];
 
   const undertoneText = {
     cool: '冷调（Cool / Pink）',
     neutral: '中性调（Neutral）',
-    warm: '暖调（Warm / Yellow / Olive）'
+    warm: '暖调（Warm / Yellow / Olive）',
+    undetermined: '不确定（三项投票并列）'
   }[undertone];
 
   const toneText = {
@@ -302,7 +304,7 @@ function calculate() {
       <div style="font-size:24px;font-weight:700;color:var(--primary);">${shade}</div>
     </div>
     <p>肤色深浅：<strong>${toneText}</strong> · 肤色调：<strong>${undertoneText}</strong></p>
-    <p>选色建议：${undertone === 'cool' ? '选择粉调（C/Pink/Rose）底色，避免过黄。' : undertone === 'warm' ? '选择黄调/暖调（W/Yellow/Golden）底色，避免发灰。' : '选择中性底色（N/Neutral），兼容度最高。'}</p>
+    ${tie ? `<p>候选色号：<strong>${candidates.join(' / ')}</strong>。三项投票各一票，无法唯一判定冷暖；建议在自然光下分别试色，并注意不同品牌的同号色存在差异。</p>` : `<p>选色建议：${undertone === 'cool' ? '选择粉调（C/Pink/Rose）底色，避免过黄。' : undertone === 'warm' ? '选择黄调/暖调（W/Yellow/Golden）底色，避免发灰。' : '选择中性底色（N/Neutral），兼容度最高。'} 建议在自然光下试色，并注意不同品牌同号色存在差异。</p>`}
   `;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h0;
   saveInputs();
 }

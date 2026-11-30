@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="弹簧-质量系统固有频率计算器是一款免费的在线声学工具，输入刚度 k 与质量 m，按 f=(1/2π)·√(k/m) 求无阻尼固有频率，用于隔振与共振分析">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -319,14 +319,16 @@ function __spring_natural_freqExtras(){
     if (typeof TBKit === 'undefined') return;
     var k = num('k'), m = num('m');
     var f = (1 / (2 * Math.PI)) * Math.sqrt(k / m);
-    if (!(k>0) || !(m>0) || !isFinite(__spring_natural_freqNum('k')) || !isFinite(__spring_natural_freqNum('m'))) return;
+    var rawK=__spring_natural_freqRaw('k'), rawM=__spring_natural_freqRaw('m');
+    if (rawK===''||rawM===''||!(k>0)||!(m>0)||!isFinite(__spring_natural_freqNum('k'))||!isFinite(__spring_natural_freqNum('m'))) {var tbl=document.getElementById('spring_natural_freqTable');if(tbl)tbl.innerHTML='';return;}
     var en=TBKit.util.isEn();
+    function __sfFmt(x){if(!isFinite(x))return '—';if(x>0&&x<0.001)return x.toExponential(3);return x.toFixed(4);}
     TBKit.matrix.table('#spring_natural_freqTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['固有频率 f (Hz)', f.toFixed(4)],
+            ['固有频率 f (Hz)', __sfFmt(f)],
             ['角频率 ω (rad/s)', (2 * Math.PI * f).toFixed(4)],
-            ['固有周期 T (s)', (1/f).toFixed(4)],
+            ['固有周期 T (s)', __sfFmt(1/f)],
             ['每分钟振动次数 (cpm)', (f*60).toFixed(1)],
         ]
     });
@@ -342,9 +344,9 @@ function __spring_natural_freqExport(){
 function __spring_natural_freqPresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#spring_natural_freqPresets',[
-        {label:'默认',labelEn:'Default',values:{k:'100', m:'1'}},
-        {label:'示例 2×',labelEn:'Example 2×',values:{k:'200', m:'2'}},
-        {label:'示例 0.5×',labelEn:'Example 0.5×',values:{k:'50', m:'0.5'}},
+        {label:'默认（k=100，m=1）',labelEn:'Default (k=100, m=1)',values:{k:'100', m:'1'}},
+        {label:'固定质量，刚度 4 倍（频率 2 倍）',labelEn:'Same mass, 4× stiffness (2× frequency)',values:{k:'400', m:'1'}},
+        {label:'固定刚度，质量 4 倍（频率减半）',labelEn:'Same stiffness, 4× mass (half frequency)',values:{k:'100', m:'4'}},
     ],function(){ calcTool(); });
 }
 var __tb_fn0 = calcTool;

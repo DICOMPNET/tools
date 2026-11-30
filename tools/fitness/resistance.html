@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://tools.dicomp.net/tools/fitness/resistance.html">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -38,10 +38,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -63,18 +63,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <script type="application/ld+json">
 {
@@ -196,6 +196,7 @@
   return __r;
 }
 function __tbInputGuardCore(_ids,_labels){
+  _ids=_ids||[];_labels=_labels||[];
   var __TPL='请填写「%s」后再计算。';
   var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
   var _vals=[],_firstBad=-1;
@@ -266,11 +267,19 @@ var sex=val('sex'),age=num('age'),h=num('h'),w=num('w'),z=num('z');
   setInvalid(document.getElementById('h'),h<120||h>230);
   setInvalid(document.getElementById('w'),w<30||w>300);
   setInvalid(document.getElementById('z'),z<200||z>1200);
+  if(!isFinite(age)||age<18||age>80||!isFinite(h)||h<120||h>230||!isFinite(w)||w<30||w>300||!isFinite(z)||z<200||z>1200){
+    lastResult='';
+    document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请输入有效年龄（18–80 岁）、身高（120–230 cm）、体重（30–300 kg）与生物电阻抗（200–1200 Ω）。</p>';
+    ['resistanceTable','resistanceDiff','resistanceChart','resistanceHist'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+    return;
+  }
   var index=(h*h)/z;
   var tbw=1.20+0.45*index+0.18*w;
   var ffm=tbw/0.732;
   if(tbw>w || ffm>w){
+    lastResult='';
     document.getElementById('res').innerHTML='<p style="color:var(--danger)">测量值组合不合理：估算总体水 '+tbw.toFixed(1)+' L 已超过体重 '+w+' kg，或去脂体重超过体重。请检查身高、体重与阻抗，或换用皮脂钳/双能 X 线等方法。</p>';
+    ['resistanceTable','resistanceDiff','resistanceChart','resistanceHist'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
     return;
   }
   var bf=(w-ffm)/w*100;
@@ -296,7 +305,7 @@ var sex=val('sex'),age=num('age'),h=num('h'),w=num('w'),z=num('z');
 function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
 function resetAll(){document.getElementById('sex').value='m';document.getElementById('age').value=30;document.getElementById('h').value=175;document.getElementById('w').value=70;document.getElementById('z').value=450;HIST_IDS.forEach(function(id){setInvalid(document.getElementById(id),false);});calc();ToolBox.showToast(i18nText(),'info');}
 function snap(){var o={};HIST_IDS.forEach(function(id){o[id]=val(id);});return o;}
-function applySnap(o){HIST_IDS.forEach(function(id){var el=document.getElementById(id);if(el&&o[id]!==undefined)el.value=o[id];});}
+function applySnap(o){o=o||{};HIST_IDS.forEach(function(id){var el=document.getElementById(id);if(el&&o[id]!==undefined)el.value=o[id];});}
 function sumStr(){return (val('sex')==='m'?'男':'女')+' '+val('h')+'cm '+val('w')+'kg Z='+val('z')+'Ω';}
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_bia';}}
 function saveHistory(){try{var a=num('age'),h=num('h'),w=num('w'),z=num('z');if(a<18||a>80||h<120||h>230||w<30||w>300||z<200||z>1200)return;var list=JSON.parse(localStorage.getItem(historyKey())||'[]');list.unshift({snap:snap(),label:sumStr(),time:new Date().toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit'})});if(list.length>8)list=list.slice(0,8);localStorage.setItem(historyKey(),JSON.stringify(list));renderHistory();}catch(e){}}

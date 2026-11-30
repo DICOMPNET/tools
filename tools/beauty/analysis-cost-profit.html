@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://tools.dicomp.net/tools/beauty/analysis-cost-profit.html">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -38,10 +38,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -63,18 +63,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -217,23 +217,33 @@
 <script>
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function calc(){
+var ids=['cus','price','mat','labor','fixed'];
+for(var i=0;i<ids.length;i++){var e=document.getElementById(ids[i]);if(!e||String(e.value).trim()===''){document.getElementById('res').innerHTML='<p class="tip-error">请填写客数、客单价、单客耗材、人工与固定费用；若某项确为 0，请明确填 0。</p>';return;}}
 var cus=num("cus"),price=num("price"),mat=num("mat"),labor=num("labor"),fixed=num("fixed");
-if(cus<=0||price<=0){document.getElementById("res").innerHTML='<p>请输入客数与客单价</p>';return;}
+if(cus<0||price<=0||mat<0||labor<0||fixed<0){document.getElementById('res').innerHTML='<p class="tip-error">客数、耗材、人工与固定费用须为非负数，客单价须大于 0。</p>';return;}
 var rev=cus*price, varc=cus*mat, gross=rev-varc, gm=gross/rev*100;
 var fixc=labor+fixed, profit=gross-fixc, nm=profit/rev*100;
 var cm=price-mat;
-var be=cm>0?fixc/cm:0, mos=cus-be, mosRate=cus>0?mos/cus*100:0;
 var rows='<tr><td>耗材（变动）</td><td>'+varc.toFixed(2)+'</td><td>'+(varc/rev*100).toFixed(2)+'%</td></tr>'+
 '<tr><td>人工成本</td><td>'+labor.toFixed(2)+'</td><td>'+(labor/rev*100).toFixed(2)+'%</td></tr>'+
 '<tr><td>房租及固定费用</td><td>'+fixed.toFixed(2)+'</td><td>'+(fixed/rev*100).toFixed(2)+'%</td></tr>';
-var tip=profit>0?'当前客数高于盈亏平衡客数，门店处于盈利区间。':'当前客数低于盈亏平衡客数，门店处于亏损区间，需拓客或压降固定成本。';
+var tip,beText='—',mosText='—',mosRateText='—';
+if(cm>0){
+  var be=fixc/cm, mos=cus-be, mosRate=cus>0?mos/cus*100:0;
+  beText=be.toFixed(2)+' 人'; mosText=mos.toFixed(2)+' 人'; mosRateText=mosRate.toFixed(2)+'%';
+  tip=profit>0?'当前客数高于盈亏平衡客数，门店处于盈利区间。':'当前客数低于盈亏平衡客数，门店处于亏损区间，需拓客或压降固定成本。';
+}else if(cm===0){
+  tip='单客边际贡献为 0：每多服务一位顾客都无法覆盖新增固定成本，增加客数不能达到盈亏平衡；需提高客单价或降低单客耗材。';
+}else{
+  tip='单客边际贡献为负：每多服务一位顾客都会扩大亏损，不能靠拓客达到盈亏平衡；需先调整定价或耗材成本。';
+}
 const __g2='<p>营业收入：<strong>'+rev.toFixed(2)+'</strong> 元（'+cus+' 客 × '+price.toFixed(2)+' 元）</p>'+
 '<p>毛利：<strong>'+gross.toFixed(2)+'</strong> 元（毛利率 '+gm.toFixed(2)+'%）</p>'+
 '<p>固定成本合计：<strong>'+fixc.toFixed(2)+'</strong> 元</p>'+
 '<p>营业利润：<strong style="color:var(--primary);">'+profit.toFixed(2)+'</strong> 元（净利率 '+nm.toFixed(2)+'%）</p>'+
 '<p>单客边际贡献：<strong>'+cm.toFixed(2)+'</strong> 元</p>'+
-'<p>盈亏平衡客数：<strong>'+be.toFixed(2)+'</strong> 人</p>'+
-'<p>安全边际：<strong>'+mos.toFixed(2)+'</strong> 人（'+mosRate.toFixed(2)+'%）</p>'+
+'<p>盈亏平衡客数：<strong>'+beText+'</strong></p>'+
+'<p>安全边际：<strong>'+mosText+(mosRateText!=='—'?'（'+mosRateText+'）':'')+'</strong></p>'+
 '<p style="font-size:13px;color:var(--text-muted);">'+tip+'</p>'+
 '<table><thead><tr><th>成本项目</th><th>金额（元）</th><th>占营收</th></tr></thead><tbody>'+rows+'</tbody></table>';document.getElementById("res").innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
@@ -252,12 +262,12 @@ calc();function copyRes(){ToolBox.copyText(document.getElementById("res").innerT
   <h3 class="related-tools-title">🔗 相关工具</h3>
   <div class="related-tools-grid">
     <a href="recommender-cycle.html" class="related-tool-card">
-      <span class="rt-icon">🧑⚕️</span>
-      <span class="rt-info"><span class="rt-name">护理（产品/手法/周期）推荐</span><span class="rt-desc">输入肤质与目标，按规则生成配套的护肤产品、手法步骤与护理周期建议，结果可直接复制作为日常护理方案</span></span>
+      <span class="rt-icon">🎲</span>
+      <span class="rt-info"><span class="rt-name">护理流程随机参考（产品/手法/周期）</span><span class="rt-desc">从固定资料库（8 条）随机抽取护理流程，逐条展示部位、手法与周期建议，仅作随机参考；</span></span>
     </a>
     <a href="recommender-face-shape.html" class="related-tool-card">
-      <span class="rt-icon">💄</span>
-      <span class="rt-info"><span class="rt-name">脸型与发型匹配推荐系统</span><span class="rt-desc">输入脸型特征，推荐相匹配的发型轮廓与修剪要点，帮助根据五官比例挑选显脸小、更协调的发型方案</span></span>
+      <span class="rt-icon">🎲</span>
+      <span class="rt-info"><span class="rt-name">脸型发型随机参考（非匹配推荐）</span><span class="rt-desc">从 7 条脸型方案中随机抽取，列出脸型、发型、妆容与注意事项，仅作随机参考；</span></span>
     </a>
     <a href="hair-dye-ratio.html" class="related-tool-card">
       <span class="rt-icon">💄</span>

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 
-<script src="../../js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer></script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="description" content="声学多普勒效应计算器是一款免费的在线声学工具，计算声源与观察者相对运动时的多普勒频移，输入声速、源频与相对速度，输出观测频率，适用于雷达测速、医学超声与声学实验">
 <link rel="stylesheet" href="../../css/common.css">
-<script src="../../js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 
 
@@ -37,10 +37,10 @@
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
 <!-- TOOLBOX-SECURITY -->
 
-<script src="../../js/privacy.js" defer></script>
+<script src="/js/privacy.js" defer></script>
 <!-- TOOLBOX-PRIVACY-SCRIPT -->
 
-<script src="../../js/metrics.js" defer></script>
+<script src="/js/metrics.js" defer></script>
 <!-- TOOLBOX-METRICS-SCRIPT -->
 
 <script type="application/ld+json">
@@ -62,18 +62,18 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<link rel="preload" as="style" href="../../css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="../../css/nav-menu.css"></noscript>
-<script src="../../js/industry-info.js" defer></script>
-<script src="../../js/nav-menu.js" defer></script>
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
 
-<script src="../../js/tool-ux.js" defer></script>
+<script src="/js/tool-ux.js" defer></script>
 <!-- TOOLBOX-TOOL-UX -->
 
-<script src="../../js/analytics.js" defer></script>
+<script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 
-<script src="../../js/tool-kit.js" defer></script>
+<script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
@@ -110,7 +110,7 @@
       <div class="formula-title">📐 计算公式</div>
       <div class="formula-eq">声学多普勒（声源趋近）：f′ = f·v ÷ (v − v_s)（Hz）；远离情形 f′ = f·v ÷ (v + v_s)；频率偏移 = f′ − f、声源速度比 = v_s ÷ v。校验：f、v、v_s 三项非空守卫，v 为分母、=0 报错，全 0 报错；v_s = v 时除零落 «—»。判据：无固定分级，趋近升调、远离降调。</div>
     </div>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="声源以速度 v_s 朝向静止观察者运动时，观测频率升高。">Compute the observed frequency from source and receiver motion and the speed of sound.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="Mobile sound source toward a stationary observer; only the source moves and the model is single-pass.">Compute the observed frequency for a stationary observer when a sound source moves toward or away, using a single-pass, subsonic model.</p>
 
     <div class="input-row">
       <div>
@@ -336,7 +336,8 @@ function __doppler_acousticExtras(){
     if (typeof TBKit === 'undefined') return;
     var f = num('f'), v = num('v'), vs = num('vs');
     var fp = f * v / (v - vs);
-    if (!isFinite(__doppler_acousticNum('f')) || !isFinite(__doppler_acousticNum('v')) || !isFinite(__doppler_acousticNum('vs'))) return;
+    var rawF=__doppler_acousticRaw('f'), rawV=__doppler_acousticRaw('v'), rawVs=__doppler_acousticRaw('vs');
+    if (rawF===''||rawV===''||rawVs===''||!isFinite(__doppler_acousticNum('f'))||!isFinite(__doppler_acousticNum('v'))||!isFinite(__doppler_acousticNum('vs'))||f<=0||v<=0||Math.abs(vs)>=v) {['doppler_acousticTable','daChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#doppler_acousticTable',{
         head: en?['Item','Value']:['项目','数值'],
