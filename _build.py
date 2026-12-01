@@ -954,7 +954,7 @@ def localized_i18n_url(abs_url, locale):
     if locale == 'en-US':
         return abs_url + ('&' if '?' in abs_url else '?') + 'lang=en-US'
     prefix = I18N_STATIC_DIRS[locale]
-    base = 'https://tools.dicomp.net'
+    base = 'https://chenguangwu.github.io'
     suffix = abs_url[len(base):] if abs_url.startswith(base) else abs_url
     if suffix in ('', '/'):
         return base + '/' + prefix + '/'
@@ -1005,7 +1005,7 @@ def _xhtml_alternates(abs_url):
     会忽略或当作中文处理，无害。
     """
     base = re.sub(r'^https://chenguangwu\.github\.io/zh-(?:tw|hk)(?=/|$)',
-                  'https://tools.dicomp.net', abs_url)
+                  'https://chenguangwu.github.io', abs_url)
     return '\n'.join(
         '    <xhtml:link rel="alternate" hreflang="%s" href="%s"/>'
         % (loc, localized_i18n_url(base, loc))
@@ -2514,7 +2514,7 @@ def _canon_sitemap_url(url):
     映射表键域只有 zh-CN 形式，故查表前先剥掉 /zh-tw 前缀。
     """
     return re.sub(r'^https://chenguangwu\.github\.io/zh-tw(?=/|$)',
-                  'https://tools.dicomp.net', url)
+                  'https://chenguangwu.github.io', url)
 
 
 def _local_file_for(url):
@@ -2586,13 +2586,13 @@ def generate_sitemap(tools, category_inds=None):
     today = datetime.now().strftime('%Y-%m-%d')
     lines = ['<?xml version="1.0" encoding="UTF-8"?>']
     lines.append('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">')
-    lines.extend(_localized_url_blocks('https://tools.dicomp.net/', today, 'daily', '1.0'))
-    lines.extend(_localized_url_blocks('https://tools.dicomp.net/sitemap.html', today, 'weekly', '0.9'))
-    lines.extend(_localized_url_blocks('https://tools.dicomp.net/search.html', today, 'weekly', '0.9'))
+    lines.extend(_localized_url_blocks('https://chenguangwu.github.io/', today, 'daily', '1.0'))
+    lines.extend(_localized_url_blocks('https://chenguangwu.github.io/sitemap.html', today, 'weekly', '0.9'))
+    lines.extend(_localized_url_blocks('https://chenguangwu.github.io/search.html', today, 'weekly', '0.9'))
     # Category index pages
     if category_inds:
         for ind in sorted(category_inds):
-            lines.extend(_localized_url_blocks('https://tools.dicomp.net/tools/%s/index.html' % ind, today, 'weekly', '0.9'))
+            lines.extend(_localized_url_blocks('https://chenguangwu.github.io/tools/%s/index.html' % ind, today, 'weekly', '0.9'))
     # guides/ 指南页（自动扫描，避免重跑构建后丢失）
     # 若某指南存在同名 .en.html 英文版，则声明双向 hreflang（zh 文件 <-> en 文件）；
     # 否则沿用既有 ?lang=en 约定（与工具页一致），保持旧行为、最小 diff。
@@ -2609,19 +2609,16 @@ def generate_sitemap(tools, category_inds=None):
                     _head = ''
                 if re.search(r'<meta\s+name="robots"\s+content="[^"]*noindex', _head, re.I):
                     continue
-                abs_url = 'https://tools.dicomp.net/guides/%s' % fn
+                abs_url = 'https://chenguangwu.github.io/guides/%s' % fn
                 lines.extend(_localized_url_blocks(abs_url, today, 'monthly', '0.8'))
     # chains.html 工具链页（B3-05）
     if os.path.isfile(os.path.join(ROOT, 'chains.html')):
-        lines.extend(_localized_url_blocks('https://tools.dicomp.net/chains.html', today, 'weekly', '0.8'))
+        lines.extend(_localized_url_blocks('https://chenguangwu.github.io/chains.html', today, 'weekly', '0.8'))
     # about.html 关于我们
     if os.path.isfile(os.path.join(ROOT, 'about.html')):
-        lines.extend(_localized_url_blocks('https://tools.dicomp.net/about.html', today, 'monthly', '0.7'))
-    # disclaimer.html 免责声明（本地新增页，需持续进 sitemap）
-    if os.path.isfile(os.path.join(ROOT, 'disclaimer.html')):
-        lines.extend(_localized_url_blocks('https://tools.dicomp.net/disclaimer.html', today, 'monthly', '0.5'))
+        lines.extend(_localized_url_blocks('https://chenguangwu.github.io/about.html', today, 'monthly', '0.7'))
     for t in tools:
-        url = 'https://tools.dicomp.net/' + t['url']
+        url = 'https://chenguangwu.github.io/' + t['url']
         lines.extend(_localized_url_blocks(url, today, 'monthly', '0.8'))
     lines.append('</urlset>')
     return '\n'.join(lines) + '\n'
@@ -2677,14 +2674,11 @@ def generate_core_sitemap(today):
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
              'xmlns:xhtml="http://www.w3.org/1999/xhtml">']
-    lines.extend(_localized_url_blocks('https://tools.dicomp.net/', today, 'daily', '1.0'))
-    lines.extend(_localized_url_blocks('https://tools.dicomp.net/sitemap.html', today, 'weekly', '0.9'))
-    lines.extend(_localized_url_blocks('https://tools.dicomp.net/search.html', today, 'weekly', '0.9'))
+    lines.extend(_localized_url_blocks('https://chenguangwu.github.io/', today, 'daily', '1.0'))
+    lines.extend(_localized_url_blocks('https://chenguangwu.github.io/sitemap.html', today, 'weekly', '0.9'))
+    lines.extend(_localized_url_blocks('https://chenguangwu.github.io/search.html', today, 'weekly', '0.9'))
     if os.path.isfile(os.path.join(ROOT, 'about.html')):
-        lines.extend(_localized_url_blocks('https://tools.dicomp.net/about.html', today, 'monthly', '0.7'))
-    # disclaimer.html 免责声明（本地新增页，需持续进 sitemap）
-    if os.path.isfile(os.path.join(ROOT, 'disclaimer.html')):
-        lines.extend(_localized_url_blocks('https://tools.dicomp.net/disclaimer.html', today, 'monthly', '0.5'))
+        lines.extend(_localized_url_blocks('https://chenguangwu.github.io/about.html', today, 'monthly', '0.7'))
     # guides/ 目录下的指南页（自动扫描，避免重跑构建后丢失）
     guides_dir = os.path.join(ROOT, 'guides')
     if os.path.isdir(guides_dir):
@@ -2692,7 +2686,7 @@ def generate_core_sitemap(today):
             if fn.endswith('.en.html'):
                 continue  # 孤儿化：英文副本 .en.html 不进 sitemap（2026-09-21 老板指令，保留文件一个月后删）
             if fn.endswith('.html') and fn != 'index.html':
-                lines.extend(_localized_url_blocks('https://tools.dicomp.net/guides/%s' % fn,
+                lines.extend(_localized_url_blocks('https://chenguangwu.github.io/guides/%s' % fn,
                                                    today, 'monthly', '0.8'))
     lines.append('</urlset>')
     return '\n'.join(lines) + '\n'
@@ -2703,9 +2697,9 @@ def generate_industry_sitemap(ind, ind_tools, today):
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
              'xmlns:xhtml="http://www.w3.org/1999/xhtml">']
-    lines.extend(_localized_url_blocks('https://tools.dicomp.net/tools/%s/index.html' % ind, today, 'weekly', '0.9'))
+    lines.extend(_localized_url_blocks('https://chenguangwu.github.io/tools/%s/index.html' % ind, today, 'weekly', '0.9'))
     for t in sorted(ind_tools, key=lambda x: x['name']):
-        url = 'https://tools.dicomp.net/' + t['url']
+        url = 'https://chenguangwu.github.io/' + t['url']
         lines.extend(_localized_url_blocks(url, today, 'monthly', '0.8'))
     lines.append('</urlset>')
     return '\n'.join(lines) + '\n'
@@ -2765,21 +2759,21 @@ def generate_html_sitemap(tools):
 <meta property="og:title" content="站点地图 - ToolBox 免费在线工具集合">
 <meta property="og:description" content="ToolBox 在线工具站点地图：按 268 个行业分类浏览全部 5000+ 免费在线工具，支持搜索与繁体中文，快速定位需要的计算器与转换器。">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://tools.dicomp.net/sitemap.html">
+<meta property="og:url" content="https://chenguangwu.github.io/sitemap.html">
 <meta property="og:site_name" content="ToolBox">
-<meta property="og:image" content="https://tools.dicomp.net/og-image.png">
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="站点地图 - ToolBox 免费在线工具集合">
 <meta name="twitter:description" content="ToolBox 在线工具站点地图：按 268 个行业分类浏览全部 5000+ 免费在线工具，支持搜索与繁体中文，快速定位需要的计算器与转换器。">
-<meta name="twitter:image" content="https://tools.dicomp.net/og-image.png">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
 <meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
-<link rel="canonical" href="https://tools.dicomp.net/sitemap.html">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"站点地图 - ToolBox 免费在线工具集合","description":"ToolBox 在线工具站点地图：按 268 个行业分类浏览全部 5000+ 免费在线工具。","url":"https://tools.dicomp.net/sitemap.html","inLanguage":"zh-CN","isPartOf":{"@type":"WebSite","name":"ToolBox","url":"https://tools.dicomp.net/"}}</script>
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="stylesheet" href="css/site-chrome.css">
+<link rel="canonical" href="https://chenguangwu.github.io/sitemap.html">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"站点地图 - ToolBox 免费在线工具集合","description":"ToolBox 在线工具站点地图：按 268 个行业分类浏览全部 5000+ 免费在线工具。","url":"https://chenguangwu.github.io/sitemap.html","inLanguage":"zh-CN","isPartOf":{"@type":"WebSite","name":"ToolBox","url":"https://chenguangwu.github.io/"}}</script>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/css/site-chrome.css">
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #FFFAF7; color: #1E1E2E; line-height: 1.6; padding: 20px; max-width: 1200px; margin: 0 auto; }
@@ -2799,13 +2793,13 @@ html[lang="en-US"] .tool-link .t-zh{display:none !important;}
 html:not([lang="en-US"]) .tool-link .t-en{display:none !important;}
 </style>
 <script>window.__tbq=window.__tbq||[];window.ToolBox=window.ToolBox||{};['initToolTheme','addToolStyles','showToast','toast','copyText','copyToClipboard','copyFromElement','downloadText','injectPrivacyBadge','toggleFavTool','addToRecentTool','toggleToolTheme','applyTheme'].forEach(function(k){if(typeof window.ToolBox[k]!=='function')window.ToolBox[k]=function(){window.__tbq.push([k,[].slice.call(arguments)]);};});(function(){var T=window.ToolBox;if(typeof T.escHtml!=='function')T.escHtml=function(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML;};if(typeof T.formatNumber!=='function')T.formatNumber=function(n,dec){if(typeof n!=='number'||isNaN(n))return String(n);dec=dec!=null?dec:0;return n.toLocaleString('zh-CN',{minimumFractionDigits:dec,maximumFractionDigits:dec});};if(typeof T.createTable!=='function')T.createTable=function(h,r){var x='<table><thead><tr>';h.forEach(function(t){x+='<th>'+T.escHtml(t)+'</th>';});x+='</tr></thead><tbody>';r.forEach(function(row){x+='<tr>';row.forEach(function(c){x+='<td>'+(c!=null?T.escHtml(String(c)):'')+'</td>';});x+='</tr>';});return x+'</tbody></table>';};if(typeof T.debounce!=='function')T.debounce=function(fn,ms){var t;return function(){var a=arguments,s=this;clearTimeout(t);t=setTimeout(function(){fn.apply(s,a);},ms);};};})();</script><!-- TOOLBOX-API-STUB -->
-<script src="js/i18n.js" defer></script>
-<script src="js/common.js" defer></script>
+<script src="/js/i18n.js" defer></script>
+<script src="/js/common.js" defer></script>
 </head>
 <body>
 <main>
-<a href="index.html" class="back" data-i18n="sitemap.back" data-i18n-fb="← 返回首页">← 返回首页</a>
-<h1><a href="index.html">🧰 ToolBox</a></h1>
+<a href="/" class="back" data-i18n="sitemap.back" data-i18n-fb="← 返回首页">← 返回首页</a>
+<h1><a href="/">🧰 ToolBox</a></h1>
 <p class="subtitle"><span data-i18n="sitemap.subtitle_a" data-i18n-fb="站点地图 · 共 ">站点地图 · 共 </span>%d<span data-i18n="sitemap.subtitle_b" data-i18n-fb=" 个免费在线工具 · 更新于 "> 个免费在线工具 · 更新于 </span>%s</p>
 ''' % (len(tools), today)
     
@@ -2819,9 +2813,9 @@ html:not([lang="en-US"]) .tool-link .t-en{display:none !important;}
         html += f'<h2>{icon} <span data-i18n="ind_{ind}" data-i18n-fb="{name}">{name}</span><span class="count">({len(tlist)}<span data-i18n="sitemap.count_suffix" data-i18n-fb="个工具">个工具</span>)</span></h2>\n'
         html += '<div class="grid">\n'
         for t in sorted(tlist, key=hot_sort_key):
-            html += f'  <a class="tool-link" href="{t["url"]}"><span class="t-zh">{t["icon"]} {t["name"]}</span><span class="t-en">{t["icon"]} {t.get("en") or t["name"]}</span></a>\n'
+            html += f'  <a class="tool-link" href="/{t["url"]}"><span class="t-zh">{t["icon"]} {t["name"]}</span><span class="t-en">{t["icon"]} {t.get("en") or t["name"]}</span></a>\n'
         html += '</div>\n'
-
+    
     for ind in sorted(ind_tools.keys(), key=lambda i: -agg_hot.get(i, 0)):
         if ind not in ind_order:
             tlist = ind_tools[ind]
@@ -2829,18 +2823,18 @@ html:not([lang="en-US"]) .tool-link .t-en{display:none !important;}
             html += f'<h2>{_def[0]} <span data-i18n="ind_{ind}" data-i18n-fb="{_def[1]}">{_def[1]}</span><span class="count">({len(tlist)}<span data-i18n="sitemap.count_suffix" data-i18n-fb="个工具">个工具</span>)</span></h2>\n'
             html += '<div class="grid">\n'
             for t in sorted(tlist, key=hot_sort_key):
-                html += f'  <a class="tool-link" href="{t["url"]}"><span class="t-zh">{t["icon"]} {t["name"]}</span><span class="t-en">{t["icon"]} {t.get("en") or t["name"]}</span></a>\n'
+                html += f'  <a class="tool-link" href="/{t["url"]}"><span class="t-zh">{t["icon"]} {t["name"]}</span><span class="t-en">{t["icon"]} {t.get("en") or t["name"]}</span></a>\n'
             html += '</div>\n'
     
     html += '''</main>
 <div class="footer">
-<p><a href="sitemap.xml">XML Sitemap</a> · <a href="index.html" data-i18n="sitemap.back_home" data-i18n-fb="返回首页">返回首页</a></p>
+<p><a href="/sitemap.xml">XML Sitemap</a> · <a href="/" data-i18n="sitemap.back_home" data-i18n-fb="返回首页">返回首页</a></p>
 <p data-i18n="sitemap.copyright" data-i18n-fb="© 2026 ToolBox - 免费在线工具集合">© 2026 ToolBox - 免费在线工具集合</p>
 </div>
 </body>
 </html>'''
     # 模板里的 ToolBox 桩为硬编码旧版，统一走升级函数，与 TOOLBOX_API_STUB 常量保持同步
-    html = inject_hreflang(html, 'https://tools.dicomp.net/sitemap.html')
+    html = inject_hreflang(html, 'https://chenguangwu.github.io/sitemap.html')
     return _upgrade_toolbox_api_stub(html)
 
 
@@ -3043,10 +3037,9 @@ def _build_consistency_check(tools, category_inds):
             guides_count += 1
     has_chains = 1 if os.path.isfile(os.path.join(ROOT, 'chains.html')) else 0
     has_about = 1 if os.path.isfile(os.path.join(ROOT, 'about.html')) else 0
-    has_disclaimer = 1 if os.path.isfile(os.path.join(ROOT, 'disclaimer.html')) else 0
     # 孤儿化(2026-09-21 老板指令): .en.html 英文副本不再进 sitemap，仅保留文件一个月后删
     expected_sitemap_urls = (
-        (expected_tools + 3 + len(category_inds) + guides_count + has_chains + has_about + has_disclaimer)
+        (expected_tools + 3 + len(category_inds) + guides_count + has_chains + has_about)
         * len(I18N_STATIC_LOCALES)
     )
     actual_sitemap_urls = _count_xml_urls(SITEMAP_FILE)
@@ -3427,11 +3420,11 @@ def sync_guide_article_ld():
             continue
         if 'name="robots" content="noindex' in src or 'TOOLBOX-REDIRECT' in src:
             continue
-        abs_url = 'https://tools.dicomp.net/guides/%s' % fn
+        abs_url = 'https://chenguangwu.github.io/guides/%s' % fn
         lang_m = re.search(r'<html[^>]*\blang="([^"]+)"', src)
         page_lang = lang_m.group(1) if lang_m else 'zh-CN'
         og_img = re.search(r'<meta property="og:image" content="([^"]+)"', src)
-        image_url = og_img.group(1) if og_img else 'https://tools.dicomp.net/og-image.png'
+        image_url = og_img.group(1) if og_img else 'https://chenguangwu.github.io/og-image.png'
         changed = [0]
 
         def _sub(m):
@@ -3455,7 +3448,7 @@ def sync_guide_article_ld():
                 obj['publisher'] = {
                     '@type': 'Organization', 'name': 'ToolBox',
                     'logo': {'@type': 'ImageObject',
-                             'url': 'https://tools.dicomp.net/logo-512.png'}}
+                             'url': 'https://chenguangwu.github.io/logo-512.png'}}
                 dirty = True
             _date = lastmods.get(abs_url)
             if _date:
@@ -3561,7 +3554,7 @@ def sync_guide_breadcrumb_ld():
                           'name': _txt(label), 'item': href})
         items.append({'@type': 'ListItem', 'position': len(items) + 1,
                       'name': _txt(span.group(1)),
-                      'item': 'https://tools.dicomp.net/guides/%s' % fn})
+                      'item': 'https://chenguangwu.github.io/guides/%s' % fn})
         obj = {'@context': 'https://schema.org', '@type': 'BreadcrumbList',
                'itemListElement': items}
         block = ('<script type="application/ld+json">%s</script>\n'
@@ -3779,7 +3772,7 @@ def inject_core_hreflang():
             continue
         if '<head' not in src:
             continue
-        abs_url = 'https://tools.dicomp.net/' + fn
+        abs_url = 'https://chenguangwu.github.io/' + fn
         if I18N_HREFLANG_MARKER in src:
             out = inject_hreflang(src, abs_url)
         else:
@@ -3816,7 +3809,7 @@ def inject_guide_hreflang():
             continue
         if 'TOOLBOX-REDIRECT' in src or '<head' not in src:
             continue
-        abs_url = 'https://tools.dicomp.net/guides/%s' % fn
+        abs_url = 'https://chenguangwu.github.io/guides/%s' % fn
         # 有 marker 的页交给 inject_hreflang 整体替换：它会连同旧 alternate 与
         # og:locale 一起替换。旧实现先删 link 再注入，会留下"只有 marker 没有
         # link"的半截块，使 inject_hreflang 走 end_pos 兜底分支，把 marker 到
@@ -5107,7 +5100,7 @@ def fix_tool_pages_seo(tools, target_tools=None, report=True, existing_html_path
 
         # 3. Add BreadcrumbList structured data (idempotent)
         if 'BreadcrumbList' not in content:
-            bc_json = '\n<script type="application/ld+json">\n{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://tools.dicomp.net/"},{"@type":"ListItem","position":2,"name":"%s","item":"https://tools.dicomp.net/tools/%s/index.html"},{"@type":"ListItem","position":3,"name":"%s","item":"https://tools.dicomp.net/%s"}]}\n</script>' % (ind_name, industry, esc_html_py(t['name']), t['url'])
+            bc_json = '\n<script type="application/ld+json">\n{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"%s","item":"https://chenguangwu.github.io/tools/%s/index.html"},{"@type":"ListItem","position":3,"name":"%s","item":"https://chenguangwu.github.io/%s"}]}\n</script>' % (ind_name, industry, esc_html_py(t['name']), t['url'])
             content = _inject_into_document_head(content, bc_json + '\n')
 
         # 3.5 Add shared tool runtime bootstrap (SW + theme + tool-intro interaction)
@@ -5241,7 +5234,7 @@ def fix_tool_pages_seo(tools, target_tools=None, report=True, existing_html_path
         app_desc_ld = json.dumps(
             html.unescape(_clip_zh_desc(_seo_desc_raw, 150)), ensure_ascii=False)
         tool_name_ld = json.dumps(html.unescape(t['name']), ensure_ascii=False)
-        app_json_block = '\n<!-- TOOLBOX-WEBAPP-LD -->\n<script type="application/ld+json">\n{"@context":"https://schema.org","@type":"WebApplication","name":%s,"url":"https://tools.dicomp.net/%s","applicationCategory":"%s","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":%s,"description":%s,"image":"https://tools.dicomp.net/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}\n</script>' % (tool_name_ld, t['url'], app_cat, json.dumps(I18N_LOCALES, ensure_ascii=False), app_desc_ld)
+        app_json_block = '\n<!-- TOOLBOX-WEBAPP-LD -->\n<script type="application/ld+json">\n{"@context":"https://schema.org","@type":"WebApplication","name":%s,"url":"https://chenguangwu.github.io/%s","applicationCategory":"%s","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":%s,"description":%s,"image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}\n</script>' % (tool_name_ld, t['url'], app_cat, json.dumps(I18N_LOCALES, ensure_ascii=False), app_desc_ld)
 
         def _replace_webapp_ld(src):
             # 注意：标记注释位于 <script> 之外，必须一并纳入匹配范围，
@@ -5293,7 +5286,7 @@ def fix_tool_pages_seo(tools, target_tools=None, report=True, existing_html_path
 
         # 4. Add og:image / twitter:image (idempotent)
         if 'og:image' not in content:
-            image_meta = '\n<meta property="og:image" content="https://tools.dicomp.net/og-image.png">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">\n<meta name="twitter:image" content="https://tools.dicomp.net/og-image.png">\n<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">\n'
+            image_meta = '\n<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">\n<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">\n<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">\n'
             content = content.replace('</head>', image_meta + '</head>', 1)
         # 已有 og:image 但缺 alt 的页面（历史页面 86 个）：单独补齐，避免重复整块注入。
         if 'og:image:alt' not in content:
@@ -5446,11 +5439,11 @@ def fix_tool_pages_seo(tools, target_tools=None, report=True, existing_html_path
                 lambda m: re.sub(r'content="[^"]*"', lambda mm: 'content="%s"' % seo_desc, m.group(0), count=1),
                 content, count=1)
         if 'rel="canonical"' not in content:
-            seo_tags += '\n<link rel="canonical" href="https://tools.dicomp.net/%s">' % t['url']
+            seo_tags += '\n<link rel="canonical" href="https://chenguangwu.github.io/%s">' % t['url']
         if 'og:type' not in content:
             seo_tags += '\n<meta property="og:type" content="website">'
         if 'og:url' not in content:
-            seo_tags += '\n<meta property="og:url" content="https://tools.dicomp.net/%s">' % t['url']
+            seo_tags += '\n<meta property="og:url" content="https://chenguangwu.github.io/%s">' % t['url']
         if 'twitter:card' not in content:
             seo_tags += '\n<meta name="twitter:card" content="summary">'
         if seo_tags:
@@ -5481,7 +5474,7 @@ def fix_tool_pages_seo(tools, target_tools=None, report=True, existing_html_path
             content = content.replace('</head>', i18n_script + '</head>', 1)
 
         # 4.9 多语言 SEO：hreflang + og:locale（构建期常量，幂等，批次4）
-        abs_url = 'https://tools.dicomp.net/' + t['url']
+        abs_url = 'https://chenguangwu.github.io/' + t['url']
         content = inject_hreflang(content, abs_url)
 
         # 5. Related tools section — 修剪模式（根治删除工具后残留死链，且不引入算法回归）
@@ -6085,19 +6078,19 @@ def generate_category_indexes(tools):
         parts.append('<meta property="og:title" content="%s">\n' % esc_html_py(title_zh))
         parts.append('<meta property="og:description" content="%s">\n' % esc_html_py(desc_meta_zh))
         parts.append('<meta property="og:type" content="website">\n')
-        parts.append('<meta property="og:url" content="https://tools.dicomp.net/tools/%s/index.html">\n' % ind)
+        parts.append('<meta property="og:url" content="https://chenguangwu.github.io/tools/%s/index.html">\n' % ind)
         parts.append('<meta property="og:site_name" content="ToolBox">\n')
-        parts.append('<meta property="og:image" content="https://tools.dicomp.net/og-image.png">\n')
+        parts.append('<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">\n')
         parts.append('<meta property="og:image:width" content="1200">\n')
         parts.append('<meta property="og:image:height" content="630">\n')
         parts.append('<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">\n')
         parts.append('<meta name="twitter:card" content="summary_large_image">\n')
         parts.append('<meta name="twitter:title" content="%s">\n' % esc_html_py(title_zh))
         parts.append('<meta name="twitter:description" content="%s">\n' % esc_html_py(desc_meta_zh))
-        parts.append('<meta name="twitter:image" content="https://tools.dicomp.net/og-image.png">\n')
+        parts.append('<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">\n')
         parts.append('<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">\n')
         parts.append('<title>%s</title>\n' % esc_html_py(title_zh))
-        parts.append('<link rel="canonical" href="https://tools.dicomp.net/tools/%s/index.html">\n' % ind)
+        parts.append('<link rel="canonical" href="https://chenguangwu.github.io/tools/%s/index.html">\n' % ind)
         parts.append('<link rel="icon" type="image/svg+xml" href="/favicon.svg">\n')
         # critical CSS 不再内联：其规则 100% 被下方阻塞加载的 common.css 覆盖（详见 2804 行注释）。
         parts.append('<link rel="stylesheet" href="../../css/common.css">\n')
@@ -6117,11 +6110,11 @@ def generate_category_indexes(tools):
         parts.append('<script src="/js/nav-menu.js" defer></script>\n')
         parts.append('<script src="/js/category-index.js" defer></script>\n')
         # 多语言 SEO：hreflang + og:locale（构建期常量，批次4）
-        parts.append(build_hreflang_block('https://tools.dicomp.net/tools/%s/index.html' % ind))
+        parts.append(build_hreflang_block('https://chenguangwu.github.io/tools/%s/index.html' % ind))
         # CollectionPage structured data
-        parts.append('<script type="application/ld+json">\n{"@context":"https://schema.org","@type":"CollectionPage","name":"%s工具","url":"https://tools.dicomp.net/tools/%s/index.html","description":"%s"}\n</script>\n' % (esc_html_py(ind_name), ind, esc_html_py(desc_meta_zh)))
+        parts.append('<script type="application/ld+json">\n{"@context":"https://schema.org","@type":"CollectionPage","name":"%s工具","url":"https://chenguangwu.github.io/tools/%s/index.html","description":"%s"}\n</script>\n' % (esc_html_py(ind_name), ind, esc_html_py(desc_meta_zh)))
         # BreadcrumbList structured data
-        parts.append('<script type="application/ld+json">\n{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://tools.dicomp.net/"},{"@type":"ListItem","position":2,"name":"%s","item":"https://tools.dicomp.net/tools/%s/index.html"}]}\n</script>\n' % (esc_html_py(ind_name), ind))
+        parts.append('<script type="application/ld+json">\n{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"%s","item":"https://chenguangwu.github.io/tools/%s/index.html"}]}\n</script>\n' % (esc_html_py(ind_name), ind))
         # FAQPage 结构化数据：与页面可见 FAQ 文本一致，强化索引信号（全站覆盖）
         parts.append(CAUTO.faq_ld(_seo, count))
         parts.append('</head>\n<body>\n')
@@ -7021,7 +7014,7 @@ def main():
     with open(INDEX_FILE, 'r', encoding='utf-8') as f:
         idx_html = f.read()
     if 'og:image' not in idx_html:
-        image_meta = '<meta property="og:image" content="https://tools.dicomp.net/og-image.png">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">\n<meta name="twitter:image" content="https://tools.dicomp.net/og-image.png">\n<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">\n'
+        image_meta = '<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">\n<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">\n<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">\n'
         idx_html = idx_html.replace('<meta property="og:type" content="website">',
                                     '<meta property="og:type" content="website">\n' + image_meta, 1)
         with open(INDEX_FILE, 'w', encoding='utf-8') as f:
@@ -7031,33 +7024,12 @@ def main():
     # 多语言 SEO：首页注入 hreflang + og:locale（构建期常量，幂等，批次4）
     with open(INDEX_FILE, 'r', encoding='utf-8') as f:
         idx_html = f.read()
-    new_idx_html = inject_hreflang(idx_html, 'https://tools.dicomp.net/')
+    new_idx_html = inject_hreflang(idx_html, 'https://chenguangwu.github.io/')
     if new_idx_html != idx_html:
         idx_html = new_idx_html
         with open(INDEX_FILE, 'w', encoding='utf-8') as f:
             f.write(idx_html)
         print('Updated hreflang in index.html')
-
-    # 其他根页面也注入 hreflang（zh-tw 版本有简中必须有，双向一致）
-    _ROOT_PAGES_FOR_HREFLANG = [
-        ('about.html',    'https://tools.dicomp.net/about.html'),
-        ('disclaimer.html', 'https://tools.dicomp.net/disclaimer.html'),
-        ('search.html',   'https://tools.dicomp.net/search.html'),
-        ('chains.html',   'https://tools.dicomp.net/chains.html'),
-        ('embed.html',    'https://tools.dicomp.net/embed.html'),
-        ('404.html',      'https://tools.dicomp.net/404.html'),
-    ]
-    for _fn, _abs in _ROOT_PAGES_FOR_HREFLANG:
-        _fp = os.path.join(ROOT, _fn)
-        if not os.path.isfile(_fp):
-            continue
-        with open(_fp, 'r', encoding='utf-8') as _f:
-            _content = _f.read()
-        _new = inject_hreflang(_content, _abs)
-        if _new != _content:
-            with open(_fp, 'w', encoding='utf-8') as _f:
-                _f.write(_new)
-            print('Updated hreflang in %s' % _fn)
 
     # Generate one root sitemap. Per-industry sitemap files duplicated the same
     # URLs and added hundreds of generated files to every build and commit.
@@ -7068,27 +7040,25 @@ def main():
         by_industry.setdefault(t['industry'], []).append(t)
 
     # 构建全站 URL 序列（与根 sitemap 顺序一致），一次性分配/补全 lastmod 映射
-    all_urls = ['https://tools.dicomp.net/',
-                'https://tools.dicomp.net/sitemap.html',
-                'https://tools.dicomp.net/search.html']
+    all_urls = ['https://chenguangwu.github.io/',
+                'https://chenguangwu.github.io/sitemap.html',
+                'https://chenguangwu.github.io/search.html']
     if category_inds:
         for ind in sorted(category_inds):
-            all_urls.append('https://tools.dicomp.net/tools/%s/index.html' % ind)
+            all_urls.append('https://chenguangwu.github.io/tools/%s/index.html' % ind)
     guides_dir = os.path.join(ROOT, 'guides')
     if os.path.isdir(guides_dir):
         for fn in sorted(os.listdir(guides_dir)):
             if fn.endswith('.en.html'):
                 continue  # 孤儿化：与 generate_sitemap() 键域保持一致，英文副本不入 lastmod 映射
             if fn.endswith('.html') and fn != 'index.html':
-                all_urls.append('https://tools.dicomp.net/guides/%s' % fn)
+                all_urls.append('https://chenguangwu.github.io/guides/%s' % fn)
     if os.path.isfile(os.path.join(ROOT, 'chains.html')):
-        all_urls.append('https://tools.dicomp.net/chains.html')
+        all_urls.append('https://chenguangwu.github.io/chains.html')
     if os.path.isfile(os.path.join(ROOT, 'about.html')):
-        all_urls.append('https://tools.dicomp.net/about.html')
-    if os.path.isfile(os.path.join(ROOT, 'disclaimer.html')):
-        all_urls.append('https://tools.dicomp.net/disclaimer.html')
+        all_urls.append('https://chenguangwu.github.io/about.html')
     for t in tools:
-        all_urls.append('https://tools.dicomp.net/' + t['url'])
+        all_urls.append('https://chenguangwu.github.io/' + t['url'])
     global _LASTMOD_MAP
     _LASTMOD_MAP = ensure_lastmod_map(all_urls, today)
 

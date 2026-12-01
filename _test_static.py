@@ -295,7 +295,7 @@ def check_i18n_foundation():
             # 校验至少一个非 x-default 的 hreflang 指向可达绝对 URL
             import re as _re
             alts = _re.findall(r'hreflang="([^"]+)"\s+href="(https?://[^"]+)"', idx)
-            bad = [h for h in alts if not h[1].startswith('https://tools.dicomp.net/')]
+            bad = [h for h in alts if not h[1].startswith('https://chenguangwu.github.io/')]
             if bad:
                 print('  ⚠️ 发现不可达 hreflang 链接: %s' % ', '.join(b[0] for b in bad))
             else:
@@ -536,8 +536,8 @@ def check_deadlink_map():
             if 'TOOLBOX-REDIRECT' not in src:
                 continue
             rel = os.path.relpath(fp, ROOT).replace(os.sep, '/')
-            simp = 'https://tools.dicomp.net/' + rel
-            trad = 'https://tools.dicomp.net/zh-tw/' + rel
+            simp = 'https://chenguangwu.github.io/' + rel
+            trad = 'https://chenguangwu.github.io/zh-tw/' + rel
             if simp not in have:
                 missing.append('简体 ' + rel)
             if trad not in have:
