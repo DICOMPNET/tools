@@ -272,6 +272,10 @@ def git(*args):
     return r.stdout.strip()
 
 
+# 仓库根目录（sync_upstream.py 在 scripts/ 下）
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
 # 0. 前置检查：已跟踪文件不允许有未提交修改（untracked 新文件不受同步影响，放行）
 if git("status", "--porcelain", "--untracked-files=no"):
     sys.exit("工作区有未提交的修改。先 commit（或 stash）再同步，防止你的样式被覆盖丢失。")
@@ -516,6 +520,24 @@ for i in range(0, len(ttzz_files), 100):
     git("add", "--", *ttzz_files[i:i + 100])
 if ttzz_files:
     print("已清 ttzz push.js 块: %d 个文件" % len(ttzz_files))
+
+# 7.6 子路径部署（GitHub Pages /tools/）补丁：
+# 上游同步会把 _build.py 产出的绝对路径 /css//js//json/ 与 sitemap.html 的
+# /tools/xxx.html 链接全部带回本地。这里自动跑两道幂等补丁，
+# 让本地工作区同步后直接就是「预览站可直接部署」状态，不需要人工记忆。
+# 与 CI gates（run_gates.py 的 subpath asset paths / subpath sitemap links）同构。
+def _run_helper(name, *args):
+    print("\n=== %s ===" % name)
+    rc = subprocess.call([sys.executable, os.path.join(ROOT, "scripts", *args)])
+    if rc != 0:
+        print("⚠️  %s 退出码 %d（请人工核对）" % (name, rc))
+    return rc
+
+_run_helper("subpath asset paths", "fix_absolute_asset_paths.py", "--apply")
+_run_helper("subpath sitemap links", "_fix_sitemap_subpath.py")
+
+# 批量 add 补丁改写过的文件（fix_absolute_asset_paths 直接落盘但不 add）
+git("add", "--", "tools/", "zh-tw/", "sitemap.html", "zh-tw/sitemap.html")
 
 # 8. 提交
 git("commit", "-m", "同步上游内容（css 样式保持本地版本）")

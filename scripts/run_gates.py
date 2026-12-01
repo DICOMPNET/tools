@@ -44,6 +44,9 @@ GATES = (
     # 的预览站会全量 404（详见 sync_upstream.py 的 FILE_PATCHES）。
     ("subpath asset paths", (sys.executable, "scripts/fix_absolute_asset_paths.py", "--apply")),
     ("subpath sitemap links", (sys.executable, "scripts/_fix_sitemap_subpath.py")),
+    # 断言两道补丁真的生效：sitemap.html 全相对、zh-tw/sitemap.html 全 ../、404 页含运行时适配。
+    # 2026-11-30 预览站全量 404 即漏这一步（CI 产物仍是绝对 / 链接）。
+    ("subpath links shape", (sys.executable, "scripts/check_subpath_links.py")),
     ("service worker kill switch", ("node", "scripts/verify_sw_kill.cjs")),
     ("clarity privacy integration", ("node", "scripts/verify_clarity_privacy.cjs")),
     ("static tests", (sys.executable, "_test_static.py")),
